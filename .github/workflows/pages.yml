@@ -1,0 +1,57 @@
+name: GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - site/**
+      - assets/brand/**
+      - assets/fonts/**
+      - examples/**
+      - .github/workflows/pages.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assemble the static site
+        run: |
+          for script in site/*.js; do node --check "$script"; done
+          node --test site/film.test.cjs
+          node site/catalog.cjs --check
+          mkdir -p _site/{site,assets/{brand,fonts,aws},examples}
+          cp index.html LICENSE NOTICE _site/
+          cp site/*.css site/*.js _site/site/
+          cp assets/brand/{icon,logo-dark}.svg assets/brand/social-preview.png _site/assets/brand/
+          cp assets/fonts/{Inter-Regular.woff2,Inter-SemiBold.woff2,OFL.txt} _site/assets/fonts/
+          cp assets/aws/LICENSE _site/assets/aws/
+          cp examples/*.{svg,d6s} _site/examples/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
