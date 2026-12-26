@@ -1,0 +1,237 @@
+// Sample a height field in page coordinates. Each row of the mesh is used
+// twice, so even on a large display only two rows need to stay in memory.
+function drawContours(canvas) {
+  const { offsetWidth: width, offsetHeight: height } = canvas;
+  const scale = Math.min(devicePixelRatio, 2);
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  function elevation(x, y) {
+    const u = x + .036 * Math.sin(11 * y + 3 * x) + .018 * Math.sin(21 * x + 7 * y);
+    const v = y + .064 * Math.sin(10 * x + 2 * y) + .019 * Math.cos(24 * x - 9 * y);
+    const peak = (cx, cy, w, h) => Math.exp(-(((u - cx) / w) ** 2 + ((v - cy) / h) ** 2));
+    return peak(.065, 1.09, .43, .32) + .51 * peak(.34, .94, .22, .21)
+      + .87 * peak(1.05, .18, .24, .45) + .36 * peak(.8, 1, .52, .17)
+      + .31 * peak(-.04, -.12, .41, .32);
+  }
+
+  const size = 5;
+  const columns = Math.ceil(width / size);
+  const levels = Math.min(42, Math.round(width / 36));
+  const paths = Array.from({ length: 2 * levels }, () => new Path2D());
+  let above = new Float32Array(columns + 1);
+  let below = new Float32Array(columns + 1);
+  for (let y = 0; y < height + size; y += size) {
+    for (let i = 0; i <= columns; i++) {
+      const x = i * size;
+      below[i] = elevation(x / width, y / height) * levels;
+      if (!i || !y) continue;
+      const a = above[i - 1], b = above[i], c = below[i], d = below[i - 1];
+      const max = Math.max(a, b, c, d);
+      for (let k = Math.floor(Math.min(a, b, c, d)) + 1; k <= max; k++) {
+        const path = paths[k];
+        let first = true;
+        function crossing(u, v) {
+          if (first) path.moveTo(x + size * (u - 1), y + size * (v - 1));
+          else path.lineTo(x + size * (u - 1), y + size * (v - 1));
+          first = !first;
+        }
+        if ((a < k) !== (b < k)) crossing((k - a) / (b - a), 0);
+        if ((b < k) !== (c < k)) crossing(1, (k - b) / (c - b));
+        if ((c < k) !== (d < k)) crossing((k - d) / (c - d), 1);
+        if ((d < k) !== (a < k)) crossing(0, (k - a) / (d - a));
+      }
+    }
+    [above, below] = [below, above];
+  }
+
+  ctx.lineCap = 'round';
+  paths.forEach((path, i) => {
+    ctx.globalAlpha = Math.min(1, i / levels) ** .85;
+    ctx.strokeStyle = i % 5 === 0 ? '#3d9bff' : '#1864d1';
+    ctx.lineWidth = i % 5 === 0 ? 1.15 : .85;
+    ctx.stroke(path);
+  });
+}
+const terrain = document.querySelector('.contours');
+new ResizeObserver(() => drawContours(terrain)).observe(terrain);
+
+const scoring = document.querySelector('.method');
+document.addEventListener('pointerdown', event => {
+  if (!scoring.contains(event.target)) scoring.open = false;
+});
+scoring.addEventListener('focusout', event => {
+  if (event.relatedTarget && !scoring.contains(event.relatedTarget)) scoring.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && scoring.open) {
+    event.preventDefault();
+    scoring.open = false;
+    scoring.querySelector('summary').focus();
+  }
+});
+
+// Preserve whitespace and the exact source when copying from the highlighted view.
+function highlight(code, text) {
+  const tokens = /"[^"\n]*"|^\s*[a-z][\w-]*\b|[\w-]+(?=:)|[-.<=>]+>/gm;
+  const fragment = document.createDocumentFragment();
+  let end = 0;
+  for (const match of text.matchAll(tokens)) {
+    const token = document.createElement('span');
+    token.className = match[0].startsWith('"') ? 'literal' : 'keyword';
+    token.textContent = match[0];
+    fragment.append(text.slice(end, match.index), token);
+    end = match.index + match[0].length;
+  }
+  fragment.append(text.slice(end));
+  code.replaceChildren(fragment);
+}
+
+const featured = examples.find((example) => example.file === 'order-processing');
+highlight(document.querySelector('#source'), featured.source);
+// Local previews have opaque origins. Keep downloads working over file:// too.
+if (location.protocol === 'file:') {
+  for (const link of document.querySelectorAll('#download-source, #save-source')) {
+    link.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(featured.source);
+  }
+}
+
+const notice = document.querySelector('#notice');
+let messageTimer;
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.onclick = async () => {
+    const target = document.getElementById(button.dataset.copy);
+    (button.closest('dialog') || document.body).append(notice);
+    try {
+      await navigator.clipboard.writeText(target.textContent);
+      button.querySelector('use').setAttribute('href', '#check');
+      setTimeout(() => button.querySelector('use').setAttribute('href', '#copy'), 1600);
+      notice.textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      notice.textContent = 'Text selected. Use the copy shortcut.';
+    }
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => notice.textContent = '', 2000);
+  };
+}
+
+const kinds = document.querySelector('.kinds');
+const kind = document.querySelector('#kind');
+const example = document.querySelector('#example');
+const code = document.querySelector('#example-code');
+const rendered = document.querySelector('#rendered');
+const raw = document.querySelector('#raw');
+const fullSize = document.querySelector('#full-size');
+const download = document.querySelector('#export');
+
+const viewport = document.querySelector('.viewport');
+// The single-column preview follows the SVG's aspect ratio. Keep its size
+// when zooming so a tap stays centered on the same part of the drawing.
+example.onload = () => {
+  const ratio = example.naturalHeight / example.naturalWidth;
+  example.closest('figure').style.setProperty('--preview-height', (ratio * 90) + 'vw');
+};
+const zoom = document.querySelector('#zoom');
+zoom.onclick = (event) => {
+  const enlarge = zoom.getAttribute('aria-pressed') === 'false';
+  const bounds = zoom.getBoundingClientRect();
+  const scale = Math.min(bounds.width / example.naturalWidth, bounds.height / example.naturalHeight);
+  // Center the enlarged diagram on the tapped point, or its center for keyboard activation.
+  const x = event.detail ? (event.clientX - bounds.left - bounds.width / 2) / scale : 0;
+  const y = event.detail ? (event.clientY - bounds.top - bounds.height / 2) / scale : 0;
+  zoom.setAttribute('aria-pressed', enlarge);
+  viewport.scrollLeft = x + (viewport.scrollWidth - viewport.clientWidth) / 2;
+  viewport.scrollTop = y + (viewport.scrollHeight - viewport.clientHeight) / 2;
+};
+
+function showSource(show) {
+  raw.setAttribute('aria-pressed', show);
+  rendered.setAttribute('aria-pressed', !show);
+  zoom.setAttribute('aria-pressed', false);
+  viewport.hidden = fullSize.hidden = show;
+  code.parentElement.hidden = document.querySelector('[data-copy="example-code"]').hidden = !show;
+  download.href = 'examples/' + examples[kind.selectedIndex].file + (show ? '.d6s' : '.svg');
+  download.title = show ? 'Download source' : 'Download SVG';
+  download.setAttribute('aria-label', download.title);
+}
+
+function selectExample(index) {
+  const item = examples[index];
+  kind.selectedIndex = index;
+  Array.from(kinds.children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  example.src = fullSize.href = 'examples/' + item.file + '.svg';
+  example.alt = item.title + ' (' + item.label + ')';
+  document.querySelector('#filename').textContent = item.file + '.d6s';
+  document.querySelector('#reference').href = 'https://github.com/hector-lachambre/d6s/blob/main/docs/kinds/' + item.kind + '.md';
+  highlight(code, item.source);
+  code.parentElement.scrollTo(0, 0);
+  showSource(viewport.hidden);
+}
+
+// The same node, link and branch shapes as the diagram families.
+const kindIcons = {
+  architecture: 'M8 3h8v5H8zM2 16h7v5H2zm13 0h7v5h-7zM12 8v4m-6.5 4v-4h13v4',
+  flowchart: 'M2 9h6v6H2zM8 12h4m5-5 5 5-5 5-5-5zM17 7V3h-5m5 14v4h-5',
+  sequence: 'M2 3h6v4H2zm14 0h6v4h-6zM5 7v14M19 7v14M5 12h11l-2-2m5 7H8l2-2',
+  aws: 'M7 18H6a4.5 4.5 0 0 1-1-8.9A7 7 0 0 1 18.5 10 4 4 0 1 1 18 18H7Z',
+  entities: 'M2 3h8v8H2zM2 6h8m4 7h8v8h-8zm0 3h8M10 8h7v5',
+  classes: 'M8 2h13v13H8zM8 6h13M8 10h13M5 9H3v12h13v-3',
+  timeline: 'M2 12h4m4 0h4m4 0h4M8 10a2 2 0 1 0 .01 0M16 10a2 2 0 1 0 .01 0M8 10V4h4m4 10v6h-4',
+  gantt: 'M3 3v18h18M6 4h9v3H6zm4 6h11v3H10zm-4 6h7v2H6z',
+  'git-graph': 'M6 7v10M6 3a2 2 0 1 0 .01 0M6 17a2 2 0 1 0 .01 0M18 3a2 2 0 1 0 .01 0M18 7c0 8-12 3-12 10',
+  states: 'M5 9a3 3 0 1 0 .01 0M19 9a3 3 0 1 0 .01 0M8 12h8m-3-3 3 3-3 3M5 6q7-7 14 0',
+  swimlane: 'M2 4h20v16H2zM2 9h20M12 9v11M5 13h4v3H5zm10 1h4v3h-4z',
+  layers: 'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+  sankey: 'M3 5c12 0 6 8 18 8M3 10c12 0 6 8 18 8M3 16c10 0 7-11 18-11M3 19c11 0 8-11 18-11',
+  tree: 'M4 3v15h9M4 6h9M8 12h5m-5-6v6M13 4h7v4h-7zm0 6h7v4h-7zm0 6h7v4h-7z',
+  mindmap: 'M9 9h6v6H9zM9 11C5 11 8 5 2 5m7 8c-4 0-1 6-7 6m13-8c4 0 1-6 7-6m-7 8c4 0 1 6 7 6',
+  quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
+};
+
+function kindIcon(kind) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', kindIcons[kind]);
+  svg.append(path);
+  return svg;
+}
+
+examples.forEach(({ label, kind: type }, index) => {
+  kind.add(new Option(label, type));
+  const button = document.createElement('button');
+  button.append(kindIcon(type), label);
+  button.onclick = () => selectExample(index);
+  kinds.append(button);
+});
+kind.onchange = () => selectExample(kind.selectedIndex);
+rendered.onclick = () => showSource(false);
+raw.onclick = () => showSource(true);
+selectExample(examples.findIndex(item => item.kind === 'git-graph'));
+
+const platform = document.querySelector('#platform');
+const archives = {
+  'linux-x64': 'x86_64-unknown-linux-gnu.tar.gz',
+  'linux-arm64': 'aarch64-unknown-linux-gnu.tar.gz',
+  'darwin-arm64': 'aarch64-apple-darwin.tar.gz',
+  'darwin-x64': 'x86_64-apple-darwin.tar.gz',
+  'win32-x64': 'x86_64-pc-windows-msvc.zip'
+};
+const releases = 'https://github.com/hector-lachambre/d6s/releases/latest/download/d6s-';
+function updateDownloads() {
+  document.querySelector('#compiler').href = releases + archives[platform.value];
+  document.querySelector('#extension').href = releases + 'vscode-' + platform.value + '.vsix';
+  document.querySelector('#binary').textContent = platform.value === 'win32-x64' ? 'd6s.exe' : 'd6s';
+}
+platform.onchange = updateDownloads;
+if (navigator.platform.startsWith('Win')) platform.value = 'win32-x64';
+else if (navigator.platform.startsWith('Mac')) platform.value = 'darwin-arm64';
+else if (/aarch64|arm64/i.test(navigator.platform)) platform.value = 'linux-arm64';
+updateDownloads();

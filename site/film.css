@@ -1,0 +1,284 @@
+.film-info, #filmstrip, .controls #previous-layout, .controls #next-layout { display: none }
+
+[data-animation=film] {
+  --frame-ink: #2351b6;
+  --frame-line: #b6c6df;
+  --frame-bg: #f0f5ff;
+  --frame-active: #064ac9;
+  --store-ink: #095584;
+  --store-fill: #d9f1ff;
+}
+[data-animation=film][data-palette=dark] {
+  --bg: #091524;
+  --panel: #132339;
+  --paper: #101f34;
+  --ink: #edf5ff;
+  --secondary: #b6c8df;
+  --blue: #70b6ff;
+  --inverse: #041d39;
+  --hover: #1d3654;
+  --border: #2b4563;
+  --frame-ink: #a7c7ea;
+  --frame-line: #395c84;
+  --frame-bg: #142b48;
+  --frame-active: var(--blue);
+  --store-ink: #70d8ff;
+  --store-fill: #0c3452;
+}
+[data-animation=film][data-palette=ink] {
+  --frame-ink: #2c3029;
+  --frame-line: #a4a599;
+  --frame-bg: #e6e7df;
+  --frame-active: #23281e;
+  --store-ink: #494b44;
+  --store-fill: #e4e6de;
+}
+[data-animation=film][data-layout=split] .hero {
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.34fr);
+  gap: 4vw;
+  padding: clamp(18px, 12vh - 65px, 90px) max(5%, (100% - 1300px)/2);
+  min-height: min(81vh, 880px);
+}
+[data-animation=film][data-layout=split] h1 { font-size: clamp(54px, 6.7vw, 100px) }
+[data-animation=film][data-layout=split] .intro p { max-width: 385px }
+[data-animation=film] header.wrap { width: min(1300px,90%) }
+[data-animation=film] .output { position: relative; min-width: 0 }
+[data-animation=film] .stage {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: none;
+  padding: 18px;
+}
+[data-animation=film]:not([data-layout=editor], [data-layout=site]) .demo .stage { padding: 0 }
+[data-animation=film]:not([data-layout=editor], [data-layout=site]) .demo .output .bar {
+  top: 0;
+  height: 40px;
+  z-index: 2;
+}
+[data-animation=film]:not([data-layout=editor], [data-layout=site]) .demo .film-info { padding-right: 52px }
+[data-animation=film] .film-info {
+  display: flex;
+  gap: clamp(8px,1vw,18px);
+  align-items: center;
+  font: 500 14px/1.3 Inter,sans-serif;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  min-height: 40px;
+}
+.film-info strong { font-weight: 600; color: var(--ink) }
+.film-info > span:last-child { display: flex; gap: 9px; align-items: baseline; margin-left: auto }
+.film-info #film-score { color: var(--store-ink); font-size: 26px; letter-spacing: -.045em }
+.film-info label { position: relative; display: flex; align-items: center; color: var(--frame-ink) }
+.film-info select {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 6px 19px 6px 3px;
+  appearance: none;
+  field-sizing: content;
+  border-radius: 6px;
+}
+.film-info select:hover { background: var(--hover) }
+.film-info select option { background: var(--bg); color: var(--ink) }
+.film-info label svg { position: absolute; right: 0; pointer-events: none }
+[data-animation=film] #drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.96;
+  margin: clamp(8px,2vh,28px) auto;
+  min-height: 0;
+  font-size: 24px;
+  background: radial-gradient(circle, color-mix(in srgb,var(--frame-line) 58%,transparent) 1px, transparent 1px) center / 20px 20px;
+}
+[data-animation=film][data-palette=dark] .primary {
+  box-shadow: inset 0 1px #ffffff57, 0 3px 6px #04132b66;
+}
+[data-animation=film][data-palette=dark] .button:hover { border-color: var(--blue) }
+[data-animation=film][data-palette=dark] .primary:hover { color: var(--inverse) }
+#next-nodes { fill: var(--ink); stroke-width: 1.75 }
+#next-nodes > g:nth-child(2) { fill: var(--inverse) }
+#next-nodes > g:nth-child(2) g { stroke: var(--inverse) }
+#next-routes { fill: none; marker-end: url(#arrow) }
+[data-animation=film] :is(#nodes, #next-nodes) use { fill: var(--frame-bg); stroke: var(--frame-ink); stroke-width: 2 }
+[data-animation=film] :is(#nodes, #next-nodes) > g:nth-child(2) use { fill: var(--frame-active); stroke: var(--frame-active) }
+[data-animation=film] :is(#nodes, #next-nodes) > g:not(:nth-child(2)) g { stroke: var(--frame-ink) }
+/* Avoid large changes in brightness during fast cuts. */
+[data-animation=film] #drawing.fast :is(#nodes, #next-nodes) > g:nth-child(2) use {
+  fill: color-mix(in srgb, var(--frame-active) 26%, var(--frame-bg));
+}
+[data-animation=film] #drawing.fast :is(#nodes, #next-nodes) > g:nth-child(2) { fill: var(--ink) }
+[data-animation=film] #drawing.fast :is(#nodes, #next-nodes) > g:nth-child(2) g { stroke: var(--frame-ink) }
+[data-animation=film] :is(#nodes, #next-nodes) > g:has(> use[href^="#store"]) { fill: var(--store-ink) }
+[data-animation=film] :is(#nodes, #next-nodes) > g use[href^="#store"] { --database: var(--store-fill); --line: var(--store-ink) }
+[data-animation=film] :is(#routes, #next-routes) { stroke: var(--frame-ink); stroke-width: 3.5 }
+[data-animation=film] #arrow path { fill: var(--frame-ink) }
+
+[data-animation=film] #filmstrip {
+  display: grid;
+  grid-auto-columns: minmax(0,1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 8px 0;
+  border-block: 1px solid var(--frame-line);
+}
+#filmstrip button[hidden] { display: none }
+#filmstrip button {
+  display: block;
+  min-width: 0;
+  padding: 9px 5px 5px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--frame-bg) 72%, transparent);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.2;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#filmstrip button:hover { border-color: var(--frame-line); background: var(--hover) }
+#filmstrip button[aria-current=true] {
+  color: var(--store-ink);
+  background: var(--store-fill);
+  border-color: currentColor;
+  font-weight: 600;
+}
+#filmstrip svg {
+  display: block;
+  width: 100%;
+  height: clamp(29px, 2.7vw, 42px);
+  overflow: visible;
+  margin-bottom: 8px;
+  opacity: .73;
+}
+#filmstrip [aria-current=true] svg, #filmstrip button:hover svg { opacity: 1 }
+#filmstrip path { stroke-linecap: round; stroke-width: 24; stroke: currentColor }
+#filmstrip rect { fill: currentColor; stroke: none }
+#filmstrip rect.accent { fill: var(--frame-ink) }
+
+[data-animation=film]:not([data-layout=site]) .stage .controls, [data-animation=film]:not([data-layout=editor], [data-layout=site]) .demo .controls {
+  margin: 14px 0 0;
+  width: 100%;
+  padding: 0;
+  gap: 7px;
+  background: transparent;
+}
+[data-animation=film] .controls #previous-layout, [data-animation=film] .controls #next-layout {
+  display: flex;
+  background: none;
+  width: 31px;
+  color: var(--ink);
+  margin: 0;
+}
+[data-animation=film] .controls #toggle { margin: 0; color: var(--inverse); background: var(--frame-active) }
+[data-animation=film] .controls #toggle:hover { filter: brightness(1.09) }
+[data-animation=film] .controls :is(#previous-layout,#next-layout):hover { background: var(--hover) }
+[data-animation=film] .controls button:disabled { opacity: .35; cursor: default }
+[data-animation=film] #position { margin-inline: 8px }
+[data-animation=film] #stage-name { min-width: 6em; text-align: center }
+[data-animation=film] #stage-name.winner { color: var(--store-ink) }
+[data-animation=film] dialog { width: min(95vw, 125vh) }
+[data-animation=film] dialog #drawing { aspect-ratio: auto; height: clamp(180px, 100dvh - 365px, 65vw) }
+
+.timeline { display: contents }
+#score-plot, #score-point, [data-highlights] #filmstrip { display: none }
+
+[data-highlights] .film-info > span:last-child { color: var(--secondary) }
+[data-highlights] .film-info #film-score { color: var(--blue); font-size: clamp(22px,2.1vw,32px) }
+[data-highlights] .film-info, [data-highlights] .controls { position: relative; z-index: 1 }
+[data-highlights] #drawing {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--frame-line) 60%,transparent) 1px, transparent 1.15px) center / 20px 20px,
+    radial-gradient(ellipse, color-mix(in srgb, var(--store-fill) 42%,transparent), transparent 72%);
+}
+[data-highlights] .stage { grid-template-rows: auto minmax(0, 1fr) auto }
+[data-highlights] .timeline {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  margin: 0 17px;
+  color: var(--store-ink);
+}
+[data-highlights] #score-plot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#score-plot path { vector-effect: non-scaling-stroke }
+#score-trail { stroke: var(--frame-line); stroke-width: 1.5 }
+#score-line { stroke-width: 2.25 }
+[data-highlights] #score-point {
+  display: block;
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%,-50%);
+  background: currentColor;
+  box-shadow: 0 0 0 5px color-mix(in srgb,currentColor 16%,transparent);
+}
+[data-highlights] .timeline #position {
+  position: absolute;
+  inset: -4px -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 8px);
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+}
+[data-highlights] .timeline:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 6px;
+}
+[data-highlights] .controls #stage-name { color: var(--secondary) }
+[data-highlights] .controls #stage-name.winner { color: var(--blue) }
+@media (prefers-reduced-motion: no-preference) {
+  [data-highlights] :is(#nodes, #next-nodes) > g:nth-child(2) use { transition: fill .24s }
+}
+@media (min-width: 841px) {
+  [data-animation=film][data-layout=split] .demo #drawing { max-height: max(230px, 100dvh - 376px) }
+}
+@media (max-width: 1020px) {
+  [data-animation=film][data-layout=split] .actions { gap: 7px }
+  [data-animation=film][data-layout=split] .button { padding-inline: 9px; font-size: 13px }
+  [data-animation=film] .film-info { font-size: 13px }
+}
+@media (max-width: 840px) {
+  [data-animation=film][data-layout=split] .hero { padding: 16px 0; gap: 22px; min-height: 0 }
+  [data-animation=film][data-layout=split] .intro { text-align: center }
+  [data-animation=film][data-layout=split] h1 { font-size: min(10vw, 61px) }
+  [data-animation=film][data-layout=split] .intro p { max-width: 545px; margin: 12px auto 16px }
+  [data-animation=film][data-layout=split] .demo { max-width: 670px }
+  [data-animation=film] .stage { padding: 12px }
+}
+@media (max-width: 840px) and (max-height: 820px) {
+  [data-animation=film][data-layout=split] .demo #drawing { max-height: max(160px, 100dvh - 510px) }
+}
+@media (max-width: 580px) {
+  [data-animation=film] #drawing { aspect-ratio: 1.75; font-size: 26px; margin: 6px auto }
+  [data-animation=film] .film-info { font-size: 12px; min-height: 36px; gap: 6px }
+  [data-animation=film] .film-info #film-score { font-size: 19px }
+  [data-animation=film] .film-info > span:last-child { gap: 4px }
+  [data-animation=film]:not([data-layout=editor], [data-layout=site]) .demo .film-info { padding-right: 36px }
+  [data-animation=film]:not([data-layout=site]) .stage .controls, [data-animation=film]:not([data-layout=editor], [data-layout=site]) .demo .controls { gap: 3px }
+  [data-animation=film] #filmstrip button { font-size: 11px }
+  [data-animation=film] #position { margin-inline: 4px }
+}
+@media (max-width: 370px) {
+  [data-animation=film] .film-info { flex-wrap: wrap; gap: 2px 6px }
+  [data-animation=film] .film-info label { order: 2; flex-basis: 100%; justify-content: center }
+  [data-animation=film] .film-info label svg { position: static; margin-left: -19px }
+}
+
+/* Include the diagram title and legend in the available height. */
+[data-animation=film] #drawing:has(.composition) { aspect-ratio: 1.67 }
+@media (min-width: 841px) {
+  [data-animation=film][data-layout=split] .demo #drawing:has(.composition) {
+    max-height: max(260px, 100dvh - 322px);
+  }
+}

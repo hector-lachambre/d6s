@@ -36,6 +36,8 @@ jobs:
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
         continue-on-error: true
+      - run: node --test site/film.test.cjs
+      - run: node site/catalog.cjs --check
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
 
