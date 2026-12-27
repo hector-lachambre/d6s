@@ -88,3 +88,49 @@ pub fn named<'a>(d: &'a Diagram, word: &str) -> Vec<&'a Record> {
 pub fn children<'a>(d: &'a Diagram, parent: &Record) -> impl Iterator<Item = &'a Record> {
     d.records.iter().filter(move |r| d.nodes[r.id].holder == Some(parent.id))
 }
+
+/// Resolve a typed reference without relying on declaration order.
+pub fn reference<'a>(d: &'a Diagram, r: &Record, key: &str, target: &str) -> Result<Option<&'a Record>> {
+    let Some((name, span)) = r.options.value(key) else { return Ok(None) };
+    d.records
+        .iter()
+        .find(|candidate| candidate.word == target && d.nodes[candidate.id].name == name)
+        .map(Some)
+        .ok_or_else(|| {
+            Diagnostic::at(span, format!("the reference `{name}` needs a `{target}` declaration"))
+                .help(format!("declare `{target} {name}` or change the reference"))
+        })
+}
+
+/// One labelled assignment per ordered pair of records.
+pub struct Assignment<'a> {
+    pub from: &'a Record,
+    pub to: &'a Record,
+    pub label: &'a str,
+    pub span: crate::diagnostic::Span,
+}
+pub fn assignments(d: &Diagram) -> Result<Vec<Assignment<'_>>> {
+    use crate::model::Endpoint;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut entries = Vec::new();
+    for edge in d.edges() {
+        let (Endpoint::Node(a), Endpoint::Node(b)) = (edge.from, edge.to) else {
+            unreachable!("record assignments do not use groups")
+        };
+        if edge.dashed || edge.both_ways || edge.label.as_ref().is_none_or(|s| s.trim().is_empty()) {
+            return Err(
+                Diagnostic::at(edge.span, "this link needs a direction and a label").help("write `a -> b \"label\"`")
+            );
+        }
+        if !seen.insert((a, b)) {
+            return Err(Diagnostic::at(edge.span, "duplicate assignment").help("write one label for this pair"));
+        }
+        entries.push(Assignment {
+            from: &d.records[a],
+            to: &d.records[b],
+            label: edge.label.as_deref().unwrap(),
+            span: edge.span,
+        });
+    }
+    Ok(entries)
+}

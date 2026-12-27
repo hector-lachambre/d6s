@@ -43,7 +43,10 @@ const examples = [
   ['Dependency graph', 'editor-packages'],
   ['Wardley map', 'rail-planning'],
   ['Axonometric plan', 'library-campus'],
-  ['Exploded view', 'pocket-console']
+  ['Exploded view', 'pocket-console'],
+  ['Access matrix', 'research-access'],
+  ['Platform integration', 'archive-platform'],
+  ['Requirement traceability', 'ticket-requirements']
 ].map(([label, file]) => {
   const base = join(__dirname, '../examples', file);
   const source = readFileSync(base + '.d6s', 'utf8').replaceAll('\r\n', '\n');

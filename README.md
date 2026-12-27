@@ -152,6 +152,9 @@ source of a page in a file of your own, ready to change.
 | [`wardley`](docs/kinds/wardley.md) | Visibility and evolution of components in a value chain |
 | [`axonometric-plan`](docs/kinds/axonometric-plan.md) | A projected site plan with building heights and open spaces |
 | [`exploded`](docs/kinds/exploded.md) | Parts separated vertically in a dimetric projection |
+| [`dp-security-matrix`](docs/kinds/dp-security-matrix.md) | Access levels by role and platform component |
+| [`dp-integration`](docs/kinds/dp-integration.md) | Sources and consumers connected to platform interfaces by protocol |
+| [`requirement-traceability`](docs/kinds/requirement-traceability.md) | Requirements, their sources, design elements and verification evidence |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

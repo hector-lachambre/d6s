@@ -14,6 +14,8 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Axonometric plan](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-axonometric-plan.md) | [`axonometric-plan`](kinds/axonometric-plan.md) | Regular plots with building heights and open squares. |
 | [Bar chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-bar.md) | [`bar`](kinds/bar.md) | Horizontal bars. |
 | [Dependency graph](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dependency.md) | [`dependency`](kinds/dependency.md) | Dependency ranks, fan-in counts and one optional cycle. |
+| [DP integration](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-integration.md) | [`dp-integration`](kinds/dp-integration.md) | Protocol-labelled inputs and outputs grouped by interface. |
+| [DP security matrix](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-security-matrix.md) | [`dp-security-matrix`](kinds/dp-security-matrix.md) | Four effective permission levels. Missing grants default to no access. |
 | [Entity relationship model](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-er.md) | [`entities`](kinds/entities.md) |  |
 | [Event modeling](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-event-modeling.md) | [`event-modeling`](kinds/event-modeling.md) | A command, an event and a read model per stage. |
 | [Exploded axonometric](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-exploded.md) | [`exploded`](kinds/exploded.md) | Two to five rectangular parts on one vertical axis. |
@@ -31,6 +33,7 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Pyramid and funnel](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-pyramid.md) | [`pyramid`](kinds/pyramid.md) | Ranked levels or proportional funnel widths. |
 | [Quadrant](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-quadrant.md) | [`quadrant`](kinds/quadrant.md) |  |
 | [Radar](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-radar.md) | [`radar`](kinds/radar.md) | Three to five axes on a 0 to 100 scale. |
+| [Requirement traceability](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-requirement-traceability.md) | [`requirement-traceability`](kinds/requirement-traceability.md) | One source, optional design and optional test per requirement. |
 | [Sankey](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sankey.md) | [`sankey`](kinds/sankey.md) |  |
 | [Scatter plot](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-scatter.md) | [`scatter`](kinds/scatter.md) | Two independent linear scales. |
 | [Sequence](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sequence.md) | [`sequence`](kinds/sequence.md) |  |
@@ -68,8 +71,5 @@ These kinds cover part of the subject. They do not implement the full notation.
 
 ## Types without a dedicated layout
 
-- [DP integration](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-integration.md)
-- [DP security matrix](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-security-matrix.md)
 - [Procedure chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-procedure-chart.md)
-- [Requirement traceability](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-requirement-traceability.md)
 - [SBGN](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sbgn.md)

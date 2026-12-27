@@ -13,6 +13,8 @@ mod chart;
 mod classes;
 mod dependency;
 mod donut;
+mod dp_integration;
+mod dp_security_matrix;
 mod entities;
 mod event_modeling;
 mod exploded;
@@ -35,6 +37,7 @@ mod pyramid;
 pub mod quadrant;
 mod radar;
 mod ranks;
+mod requirement_traceability;
 mod sankey;
 mod scale;
 mod scatter;
@@ -60,7 +63,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 40] = [
+pub static ALL: [&Kind; 43] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -101,6 +104,9 @@ pub static ALL: [&Kind; 40] = [
     &wardley::KIND,
     &axonometric_plan::KIND,
     &exploded::KIND,
+    &dp_security_matrix::KIND,
+    &dp_integration::KIND,
+    &requirement_traceability::KIND,
 ];
 
 /// Draws a whole diagram.

@@ -215,6 +215,9 @@ const kindIcons = {
   'wardley': 'M3 3v18h18M6 6l6 5 6-4m-6 4v6M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   'axonometric-plan': 'M2 14l10-5 10 5-10 5zM7 11V6l5-3 5 3v5M7 6l5 3 5-3m-5 3v5',
   'exploded': 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  'dp-security-matrix': 'M3 4h18v16H3zM3 9h18M9 4v16m6-11v11M3 15h18',
+  'dp-integration': 'M2 5h4v5H2zm16 9h4v5h-4zM9 3h6v18H9zM6 8h3m6 8h3',
+  'requirement-traceability': 'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M2 12h20',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

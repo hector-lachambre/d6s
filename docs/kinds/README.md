@@ -244,4 +244,23 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="exploded.md"><img src="../../examples/pocket-console.svg" alt="Pocket console"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="dp-security-matrix.md"><code>dp-security-matrix</code></a><br>
+      Access levels by role and platform component<br><br>
+      <a href="dp-security-matrix.md"><img src="../../examples/research-access.svg" alt="Research data access"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="dp-integration.md"><code>dp-integration</code></a><br>
+      Sources and consumers connected to platform interfaces by protocol<br><br>
+      <a href="dp-integration.md"><img src="../../examples/archive-platform.svg" alt="Digital archive"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="requirement-traceability.md"><code>requirement-traceability</code></a><br>
+      Requirements, their sources, design elements and verification evidence<br><br>
+      <a href="requirement-traceability.md"><img src="../../examples/ticket-requirements.svg" alt="Ticket reservations"></a>
+    </td>
+  </tr>
 </table>

@@ -279,5 +279,26 @@ const examples = [
     "file": "pocket-console",
     "title": "Pocket console",
     "source": "exploded \"Pocket console\" [subtitle: \"Enclosure and internal assemblies\"]\n\npart base \"Rear shell\" [width: 18, depth: 10, thickness: 2, surface: vent, description: \"Air intake and lower enclosure\"]\npart board \"Logic board\" [width: 16, depth: 8, thickness: 1, surface: chips, highlight, description: \"Processor, memory and connectors\"]\npart panel \"Display\" [width: 13, depth: 7, thickness: 1, surface: glass, description: \"LCD and backlight\"]\npart bezel \"Front panel\" [width: 18, depth: 10, thickness: 1, surface: controls, description: \"Screen window and buttons\"]\n"
+  },
+  {
+    "kind": "dp-security-matrix",
+    "label": "Access matrix",
+    "file": "research-access",
+    "title": "Research data access",
+    "source": "dp-security-matrix \"Research data access\" [subtitle: \"Effective permissions by team\"]\n\nrole admin \"Administrators\"\nrole curator \"Curators\"\nrole analyst \"Analysts\"\nrole guest \"Visitors\"\n\ncomponent originals \"Original files\"\ncomponent clean \"Prepared data\"\ncomponent catalog \"Catalogue\"\ncomponent lab \"Notebooks\"\ncomponent public \"Public extracts\"\n\nadmin -> originals, clean, catalog, lab, public \"full\"\ncurator -> originals \"read\"\ncurator -> clean, catalog, lab, public \"write\"\nanalyst -> clean, catalog, public \"read\"\nanalyst -> lab \"write\"\nguest -> public \"read\"\n"
+  },
+  {
+    "kind": "dp-integration",
+    "label": "Platform integration",
+    "file": "archive-platform",
+    "title": "Digital archive",
+    "source": "dp-integration \"Digital archive\" [subtitle: \"Source systems, platform interfaces and applications\"]\n\nsource scanner \"Scan stations\"\nsource library \"Library system\"\nsource museum \"Collections\"\nsource field \"Field records\"\n\ninterface files \"Object storage\" [description: \"Original documents\"]\ninterface search \"Search index\" [description: \"Catalogue metadata\", highlight]\ninterface stream \"Event stream\" [description: \"Change notifications\"]\n\nconsumer reader \"Document reader\"\nconsumer portal \"Public catalogue\"\nconsumer staff \"Staff portal\"\nconsumer jobs \"Index workers\"\n\nscanner -> files \"S3\"\nlibrary -> search \"OAI-PMH\"\nmuseum -> search \"HTTPS\"\nfield -> stream \"MQTT\"\nfiles -> reader \"HTTPS\"\nsearch -> portal \"REST\"\nsearch -> staff \"GraphQL\"\nstream -> jobs \"AMQP\"\n"
+  },
+  {
+    "kind": "requirement-traceability",
+    "label": "Requirement traceability",
+    "file": "ticket-requirements",
+    "title": "Ticket reservations",
+    "source": "requirement-traceability \"Ticket reservations\" [subtitle: \"Coverage of the booking rules\"]\n\nsource policy \"Booking policy, section 4\"\nsource audit \"Audit checklist, item 7\"\ndesign seat \"Seat allocation\"\ndesign ledger \"Payment journal\"\ntest parallel \"Concurrent requests\"\ntest retry \"Duplicate callback\"\n\nrequirement r01 \"Reserve a seat only once\" [source: policy, design: seat, test: parallel]\nrequirement r02 \"Record each payment once\" [source: audit, design: ledger, test: retry]\nrequirement r03 \"Release a seat after ten minutes\" [source: policy, design: seat]\nrequirement r04 \"Keep a cancellation receipt\" [source: audit]\n"
   }
 ];
