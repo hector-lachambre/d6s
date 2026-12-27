@@ -140,3 +140,19 @@ fn long_links_and_cycles_use_distinct_ports() {
         assert_eq!(tips.len(), body.matches('>').count() + body.matches(',').count());
     }
 }
+
+#[test]
+fn opposing_turns_do_not_share_vertical_tracks() {
+    let source = "dependency \"T\"\npackage a\npackage b\npackage c\npackage d\na -> d\nb -> c";
+    let svg = drawn(source).unwrap();
+    let starts: Vec<_> = svg
+        .lines()
+        .filter(|s| s.starts_with("<path d=\"M") && s.contains("fill=\"none\""))
+        .map(|s| s.split_once("\"M").unwrap().1.split_whitespace().next().unwrap())
+        .collect();
+    let tips: Vec<_> =
+        svg.split("transform=\"translate(").skip(1).map(|p| p.split_whitespace().next().unwrap()).collect();
+    assert_eq!(starts.len(), 2);
+    assert_eq!(tips.len(), 2);
+    assert!(tips.iter().all(|tip| !starts.contains(tip)));
+}

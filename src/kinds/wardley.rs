@@ -62,6 +62,8 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
     let left = MARGIN + gutter;
     let right = width - MARGIN;
     let band = (right - left) / 4.0;
+    // The shallowest diagonal must clear an adjacent dot in the same row.
+    pitch = pitch.max((if graph.rows.iter().any(|r| r.len() > 4) { 50.0 } else { 30.0 }) * 4.0 * band / cell);
     let bottom = top + pitch * graph.rows.len() as f64;
     let centers: Vec<_> = cells
         .iter()

@@ -43,7 +43,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
     let chip = f.widest(&badges, LABEL) + 22.0;
     let degree = g.incoming.iter().chain(&g.outgoing).map(Vec::len).max().unwrap();
     let w = d.nodes.iter().map(|n| f.width(&n.title, NAME)).fold(106.0, f64::max) + chip + 64.0;
-    let w = w.max(degree as f64 * 28.0 + 64.0);
+    let w = w.max(degree as f64 * 28.0 + 88.0);
     let h = 86.0;
     let columns = g.rows.iter().map(Vec::len).max().unwrap();
     let core = columns as f64 * (w + 38.0) - 38.0;
@@ -84,6 +84,24 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         let slot = edges.iter().position(|&j| j == other).unwrap();
         boxes[i].center().x + (slot as f64 - (edges.len() - 1) as f64 / 2.0) * 28.0
     };
+    // A turn whose arrival is directly under a different departure would
+    // share a vertical segment, turning a crossing into a false junction.
+    let mut departures = vec![Vec::new(); g.rows.len()];
+    for (i, edges) in g.outgoing.iter().enumerate() {
+        for &j in edges {
+            departures[g.depth[i]].push((port(i, edges, j), i, j));
+        }
+    }
+    let arrival = |i: usize, j: usize| {
+        let x = port(j, &g.incoming[j], i);
+        if let Some(&(other, _, _)) =
+            departures[g.depth[j] - 1].iter().find(|&&(other, a, b)| (a, b) != (i, j) && (x - other).abs() < 9.0)
+        {
+            x + if x >= other { 9.0 } else { -9.0 }
+        } else {
+            x
+        }
+    };
     let mut outside = x0 - 46.0;
     let mut arrivals = vec![0; g.rows.len()];
     for row in &g.rows {
@@ -91,7 +109,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         for &i in row {
             for &j in &g.outgoing[i] {
                 let a = Point::new(port(i, &g.outgoing[i], j), boxes[i].bottom());
-                let b = Point::new(port(j, &g.incoming[j], i), boxes[j].y);
+                let b = Point::new(arrival(i, j), boxes[j].y);
                 let mid = a.y + 34.0 + 16.0 * index as f64;
                 index += 1;
                 let points = if g.depth[j] > g.depth[i] + 1 {
