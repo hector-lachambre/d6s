@@ -230,5 +230,26 @@ const examples = [
     "file": "library-releases",
     "title": "Library self-service",
     "source": "story-map \"Library self-service\" [subtitle: \"From finding a title to managing a loan\"]\n\nrelease first \"Pilot\"\nrelease next \"Public launch\"\nrelease later \"Follow-up\"\n\nactivity find \"Discover\" [step: \"Find a title\"] {\n  story search \"Search by title\" [release: first]\n  story author \"Filter by author\" [release: next]\n  story save \"Save a search\" [release: later]\n}\nactivity reserve \"Reserve\" [step: \"Choose a copy\"] {\n  story branch \"Check availability\" [release: first]\n  story hold \"Place a hold\" [release: next, highlight]\n  story transfer \"Request a transfer\" [release: later]\n}\nactivity borrow \"Borrow\" [step: \"Collect the book\"] {\n  story code \"Scan a card\" [release: first]\n  story slip \"Email the receipt\" [release: next]\n}\nactivity renew \"Manage\" [step: \"Review loans\"] {\n  story due \"View due dates\" [release: first]\n  story extend \"Renew a loan\" [release: next]\n  story alert \"Set a reminder\" [release: later]\n}\n"
+  },
+  {
+    "kind": "fishbone",
+    "label": "Fishbone diagram",
+    "file": "dispatch-delays",
+    "title": "Dispatch delays",
+    "source": "fishbone \"Dispatch delays\" [subtitle: \"Orders received before the 4 pm cut-off\"]\n\neffect result \"Late dispatch\"\ncategory picking \"Picking\" {\n  cause aisles \"Long walking routes\"\n  cause bins \"Unlabelled bins\"\n}\ncategory staff \"Staffing\" {\n  cause shift \"Shift handover\"\n  cause rotation \"New starters\"\n}\ncategory equipment \"Equipment\" [highlight] {\n  cause printer \"Printer queue\"\n  cause scanner \"Shared scanners\"\n  cause stock \"Label supply\"\n}\ncategory packing \"Packing\" {\n  cause boxes \"Missing cartons\"\n  cause check \"Manual checks\"\n}\ncategory transport \"Transport\" {\n  cause dock \"Occupied dock\"\n  cause truck \"Early collection\"\n}\ncategory software \"Software\" {\n  cause sync \"Stock updates\"\n  cause batch \"Batch processing\"\n}\n"
+  },
+  {
+    "kind": "venn",
+    "label": "Venn diagram",
+    "file": "shared-workshop",
+    "title": "Community workshop",
+    "source": "venn \"Community workshop\" [subtitle: \"Activities by area of interest\"]\n\nset craft \"Woodworking\" [only: \"Joinery\"]\nset tech \"Electronics\" [only: \"Radio\"]\nset art \"Design\" [only: \"Drawing\"]\noverlap pair \"Robotics\" [sets: craft, tech]\noverlap design \"Furniture\" [sets: craft, art]\noverlap signals \"Lighting\" [sets: tech, art]\noverlap all \"Exhibits\" [sets: craft, tech, art, highlight]\n"
+  },
+  {
+    "kind": "loop",
+    "label": "Feedback loop",
+    "file": "field-feedback",
+    "title": "Field observations",
+    "source": "loop \"Field observations\" [subtitle: \"Each survey updates the same record\"]\n\nhub record \"Field journal\"\nstation plan \"Plan a route\"\nstation observe \"Identify species\"\nstation collect \"Take notes\"\nstation review \"Review sightings\"\nstation compare \"Compare seasons\"\nstation revise \"Update the map\"\n"
   }
 ];

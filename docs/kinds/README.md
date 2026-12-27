@@ -202,5 +202,22 @@ See also the [Diagram Design type index](../diagram-types.md).
       User activities in order, sliced by release<br><br>
       <a href="story-map.md"><img src="../../examples/library-releases.svg" alt="Library self-service"></a>
     </td>
+    <td width="50%" valign="top">
+      <a href="fishbone.md"><code>fishbone</code></a><br>
+      Possible causes of an observed effect, grouped by category<br><br>
+      <a href="fishbone.md"><img src="../../examples/dispatch-delays.svg" alt="Dispatch delays"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="venn.md"><code>venn</code></a><br>
+      Intersections between two or three sets<br><br>
+      <a href="venn.md"><img src="../../examples/shared-workshop.svg" alt="Community workshop"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="loop.md"><code>loop</code></a><br>
+      A repeating sequence that updates a shared record<br><br>
+      <a href="loop.md"><img src="../../examples/field-feedback.svg" alt="Field observations"></a>
+    </td>
   </tr>
 </table>

@@ -145,6 +145,9 @@ source of a page in a file of your own, ready to change.
 | [`event-modeling`](docs/kinds/event-modeling.md) | Commands, domain events and the read models they update |
 | [`kanban`](docs/kinds/kanban.md) | Work items by state with optional work in progress limits |
 | [`story-map`](docs/kinds/story-map.md) | User activities in order, sliced by release |
+| [`fishbone`](docs/kinds/fishbone.md) | Possible causes of an observed effect, grouped by category |
+| [`venn`](docs/kinds/venn.md) | Intersections between two or three sets |
+| [`loop`](docs/kinds/loop.md) | A repeating sequence that updates a shared record |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

@@ -13,6 +13,8 @@ mod classes;
 mod donut;
 mod entities;
 mod event_modeling;
+mod feedback_loop;
+mod fishbone;
 mod flowchart;
 pub mod gantt;
 pub mod git_graph;
@@ -42,6 +44,7 @@ mod timeline;
 mod tree;
 mod treemap;
 mod unit_grid;
+mod venn;
 pub mod waterfall;
 
 use crate::diagnostic::{Diagnostic, Result, closest};
@@ -51,7 +54,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 33] = [
+pub static ALL: [&Kind; 36] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -85,6 +88,9 @@ pub static ALL: [&Kind; 33] = [
     &event_modeling::KIND,
     &kanban::KIND,
     &story_map::KIND,
+    &fishbone::KIND,
+    &venn::KIND,
+    &feedback_loop::KIND,
 ];
 
 /// Draws a whole diagram.

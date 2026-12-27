@@ -208,6 +208,9 @@ const kindIcons = {
   'event-modeling': 'M5 2h14v4H5zm0 8h14v4H5zm0 8h14v4H5zM12 6v4m0 4v4',
   'kanban': 'M2 3h20v18H2zM9 3v18m6-18v18M5 7h1m6 0h0m6 0h1M5 11h1',
   'story-map': 'M2 4h20v5H2zm0 9h20M3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z',
+  'fishbone': 'M2 12h20m-4-4 4 4-4 4M5 4l5 8-5 8m7-16 5 8-5 8',
+  'venn': 'M15 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M21 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+  'loop': 'M19 7a9 9 0 1 0 1 9m-1-14v5h-5M9 12h6m-3-3v6',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

@@ -1,0 +1,9 @@
+venn "Community workshop" [subtitle: "Activities by area of interest"]
+
+set craft "Woodworking" [only: "Joinery"]
+set tech "Electronics" [only: "Radio"]
+set art "Design" [only: "Drawing"]
+overlap pair "Robotics" [sets: craft, tech]
+overlap design "Furniture" [sets: craft, art]
+overlap signals "Lighting" [sets: tech, art]
+overlap all "Exhibits" [sets: craft, tech, art, highlight]
