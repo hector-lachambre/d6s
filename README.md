@@ -148,6 +148,8 @@ source of a page in a file of your own, ready to change.
 | [`fishbone`](docs/kinds/fishbone.md) | Possible causes of an observed effect, grouped by category |
 | [`venn`](docs/kinds/venn.md) | Intersections between two or three sets |
 | [`loop`](docs/kinds/loop.md) | A repeating sequence that updates a shared record |
+| [`dependency`](docs/kinds/dependency.md) | Dependencies by depth with incoming counts and an optional cycle |
+| [`wardley`](docs/kinds/wardley.md) | Visibility and evolution of components in a value chain |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

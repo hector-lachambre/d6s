@@ -251,5 +251,19 @@ const examples = [
     "file": "field-feedback",
     "title": "Field observations",
     "source": "loop \"Field observations\" [subtitle: \"Each survey updates the same record\"]\n\nhub record \"Field journal\"\nstation plan \"Plan a route\"\nstation observe \"Identify species\"\nstation collect \"Take notes\"\nstation review \"Review sightings\"\nstation compare \"Compare seasons\"\nstation revise \"Update the map\"\n"
+  },
+  {
+    "kind": "dependency",
+    "label": "Dependency graph",
+    "file": "editor-packages",
+    "title": "Editor packages",
+    "source": "dependency \"Editor packages\" [subtitle: \"Arrows point to the packages each module imports\"]\n\npackage desktop \"Desktop\"\npackage web \"Web client\"\npackage cli \"CLI\"\npackage editor \"Editor core\"\npackage export \"Export\"\npackage syntax \"Parser\"\npackage document \"Document\"\nexternal fonts \"Font metrics\"\n\ndesktop -> editor\nweb -> editor, export\ncli -> export\neditor -> syntax, document\nexport -> document, fonts\ndocument ..> editor\n"
+  },
+  {
+    "kind": "wardley",
+    "label": "Wardley map",
+    "file": "rail-planning",
+    "title": "Rail journey planning",
+    "source": "wardley \"Rail journey planning\" [subtitle: \"From the passenger need to the underlying services\"]\n\ncomponent trip \"Plan a trip\" [stage: product]\ncomponent routes \"Route search\" [stage: custom, evolving]\ncomponent times \"Timetables\" [stage: product]\ncomponent access \"Accessibility\" [stage: genesis]\ncomponent booking \"Seat inventory\" [stage: custom]\ncomponent data \"Open data\" [stage: commodity]\ncomponent cloud \"Compute\" [stage: commodity]\n\ntrip -> routes, times\nroutes -> access, booking\ntimes -> data\nbooking, data -> cloud\n"
   }
 ];

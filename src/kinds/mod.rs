@@ -10,6 +10,7 @@ mod bar;
 pub mod boards;
 mod chart;
 mod classes;
+mod dependency;
 mod donut;
 mod entities;
 mod event_modeling;
@@ -30,6 +31,7 @@ mod polar;
 mod pyramid;
 pub mod quadrant;
 mod radar;
+mod ranks;
 mod sankey;
 mod scale;
 mod scatter;
@@ -45,6 +47,7 @@ mod tree;
 mod treemap;
 mod unit_grid;
 mod venn;
+mod wardley;
 pub mod waterfall;
 
 use crate::diagnostic::{Diagnostic, Result, closest};
@@ -54,7 +57,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 36] = [
+pub static ALL: [&Kind; 38] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -91,6 +94,8 @@ pub static ALL: [&Kind; 36] = [
     &fishbone::KIND,
     &venn::KIND,
     &feedback_loop::KIND,
+    &dependency::KIND,
+    &wardley::KIND,
 ];
 
 /// Draws a whole diagram.

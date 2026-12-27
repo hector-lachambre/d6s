@@ -62,3 +62,81 @@ fn empty_titles_are_rejected_before_wrapping() {
     rejects("loop \"T\"\nstation a \"\"", "title");
     rejects("fishbone \"T\"\ncategory two {\ncause three \"   \"\n}", "title");
 }
+
+#[test]
+fn feedback_must_close_an_existing_path() {
+    let source = "dependency \"T\"\npackage a\npackage b\npackage c\na -> b\nb -> c";
+    rejects(&format!("{source}\nc -> a"), "cycle");
+    rejects(&format!("{source}\na ..> c"), "does not close");
+    rejects(&format!("{source}\nb ..> a\nc ..> b"), "one return");
+    rejects(&format!("{source}\na -> b"), "unique");
+    let svg = drawn(&format!("{source}\nc ..> a")).unwrap();
+    assert_eq!(svg.matches(">1 in<").count(), 3);
+    assert!(svg.contains(">Cycle<"));
+    let svg = drawn(&format!("{source}\na -> c")).unwrap();
+    assert!(svg.contains(">2 in<"));
+}
+
+#[test]
+fn wardley_bands_and_dependencies_are_explicit() {
+    let source = "wardley \"T\"\ncomponent a [stage: custom]\ncomponent b [stage: commodity]\na -> b";
+    rejects(&format!("{source}\nb -> a"), "cycle");
+    rejects(&source.replace("commodity", "commodity, evolving"), "last stage");
+    rejects(&source.replace(" [stage: custom]", ""), "needs");
+    rejects(&source.replace(" -> ", " ..> "), "directed");
+    let svg = drawn(&source.replace("commodity", "custom")).unwrap();
+    for title in ["Genesis", "Custom-built", "Product", "Commodity", "Visible", "Invisible"] {
+        assert!(svg.contains(&format!(">{title}<")));
+    }
+}
+
+#[test]
+fn component_graphs_support_two_languages_and_long_names() {
+    for kind in ["dependency", "wardley"] {
+        let source = d6s::starter(kind).unwrap();
+        for options in ["language: fr, theme: dark", "language: en, theme: light"] {
+            let input = source
+                .replacen('[', &format!("[{options}, "), 1)
+                .replace("Parser", "The document parser with a very long name")
+                .replace("Timetables", "The municipal and national timetable revisions");
+            drawn(&input).unwrap();
+        }
+    }
+}
+
+#[test]
+fn wardley_skip_links_clear_the_middle_component() {
+    for bands in [["custom"; 3], ["genesis", "custom", "product"]] {
+        let [a, b, c] = bands;
+        let svg=drawn(&format!("wardley \"T\"\ncomponent a [stage: {a}]\ncomponent b [stage: {b}]\ncomponent c [stage: {c}]\na -> b, c\nb -> c")).unwrap();
+        let coords: Vec<_> = svg
+            .split("<ellipse cx=\"")
+            .skip(1)
+            .step_by(2)
+            .map(|p| {
+                let mut numbers = p.split('"');
+                let x = numbers.next().unwrap().parse::<f64>().unwrap();
+                let y = numbers.nth(1).unwrap().parse::<f64>().unwrap();
+                (x, y)
+            })
+            .collect();
+        let [(ax, ay), (bx, by), (cx, cy)] = coords[..] else {
+            panic!("expected three components");
+        };
+        let d = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)).abs() / (cx - ax).hypot(cy - ay);
+        assert!(d > 16.0, "clearance {d}");
+    }
+}
+
+#[test]
+fn long_links_and_cycles_use_distinct_ports() {
+    for body in ["a -> b\nb -> c, d\na -> c, d", "a -> b\nb -> c\nc ..> b\na -> d", "a -> d\nb -> c"] {
+        let svg = drawn(&format!("dependency \"T\"\npackage a\npackage b\npackage c\npackage d\n{body}")).unwrap();
+        let mut tips = std::collections::BTreeSet::new();
+        for tip in svg.split("transform=\"translate(").skip(1) {
+            let at = tip.split(')').next().unwrap();
+            assert!(tips.insert(at), "duplicate arrow at {at}");
+        }
+        assert_eq!(tips.len(), body.matches('>').count() + body.matches(',').count());
+    }
+}

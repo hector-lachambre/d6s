@@ -220,4 +220,16 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="loop.md"><img src="../../examples/field-feedback.svg" alt="Field observations"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="dependency.md"><code>dependency</code></a><br>
+      Dependencies by depth with incoming counts and an optional cycle<br><br>
+      <a href="dependency.md"><img src="../../examples/editor-packages.svg" alt="Editor packages"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="wardley.md"><code>wardley</code></a><br>
+      Visibility and evolution of components in a value chain<br><br>
+      <a href="wardley.md"><img src="../../examples/rail-planning.svg" alt="Rail journey planning"></a>
+    </td>
+  </tr>
 </table>
