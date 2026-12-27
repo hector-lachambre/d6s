@@ -55,7 +55,7 @@ api ..> events
 | `direction: down`, `direction: right` | The way a [tree](kinds/tree.md) is read, chosen by the compiler without it |
 | `legend-dashed: "…"`, `legend-highlight: "…"` | What the dashed links or the highlight mean |
 | `start: 2027-03-01` | The first day of a [Gantt chart](kinds/gantt.md) |
-| `unit: "k€"` | The unit of the quantities, in a [Sankey diagram](kinds/sankey.md) |
+| `unit: "k€"` | The unit of the quantities, in [Sankey diagrams](kinds/sankey.md), [bar charts](kinds/bar.md) and [donut charts](kinds/donut.md) |
 | `numbered` | A number on each step, link or layer, see [Numbers](#numbers) |
 | `delta` | Two versions in one drawing, see [Two versions](versions.md) |
 

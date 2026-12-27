@@ -128,6 +128,8 @@ source of a page in a file of your own, ready to change.
 | [`tree`](docs/kinds/tree.md) | A hierarchy where each element has one parent |
 | [`mindmap`](docs/kinds/mindmap.md) | The ideas around one subject |
 | [`quadrant`](docs/kinds/quadrant.md) | Items on two axes, such as effort and value |
+| [`bar`](docs/kinds/bar.md) | Quantities compared on a common scale |
+| [`donut`](docs/kinds/donut.md) | Each quantity as a share of the total |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

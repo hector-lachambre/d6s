@@ -69,6 +69,23 @@ impl Theme {
         &self.groups[depth.min(self.groups.len() - 1)]
     }
 
+    /// Four shades of ink, keeping a contrast of at least 3:1 on the page and on an empty track.
+    pub fn shades(&self) -> [String; 4] {
+        let mix = |percent: usize| {
+            let channel = |at: usize| {
+                let read = |s: &str| usize::from_str_radix(&s[at..at + 2], 16).expect("validated colour");
+                (read(&self.ink) * (100 - percent) + read(&self.shape) * percent + 50) / 100
+            };
+            format!("#{:02X}{:02X}{:02X}", channel(1), channel(3), channel(5))
+        };
+        let visible = |percent: &usize| {
+            let shade = mix(*percent);
+            [&self.canvas, &self.shape].iter().all(|bg| contrast(&shade, bg).is_some_and(|ratio| ratio >= 3.0))
+        };
+        let limit = (1..=100).take_while(visible).count();
+        std::array::from_fn(|i| mix(i * limit / 3))
+    }
+
     fn validate(&self, name: &str) -> Result<()> {
         if self.groups.is_empty() {
             return Err(Diagnostic::new(format!("the theme `{name}` has no group colour")));
@@ -137,6 +154,20 @@ mod tests {
         let last = theme.groups.len() - 1;
         assert_eq!(theme.group(last), theme.groups[last]);
         assert_eq!(theme.group(last + 1), theme.groups[last]);
+    }
+
+    #[test]
+    fn shades_are_distinct_on_the_page_and_on_a_track() {
+        for name in ["light", "dark"] {
+            let theme = Theme::load(name, Path::new(".")).unwrap();
+            let shades = theme.shades();
+            for (i, shade) in shades.iter().enumerate() {
+                assert!(!shades[..i].contains(shade));
+                for bg in [&theme.canvas, &theme.shape] {
+                    assert!(contrast(shade, bg).unwrap() >= 3.0);
+                }
+            }
+        }
     }
 
     #[test]

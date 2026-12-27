@@ -662,7 +662,18 @@ impl Reader {
                 Some(_) => return Err(Diagnostic::at(here, "expected the name of an option")),
             }
             match self.peek() {
-                Some(Token::Comma) => self.position += 1,
+                Some(Token::Comma) => {
+                    let comma = self.here();
+                    self.position += 1;
+                    if let Some(Setting { value: Some((Token::Word(whole), _)), .. }) = settings.last()
+                        && let Some(fraction) = self.peek().and_then(Token::written)
+                        && is_decimal(whole)
+                        && fraction.bytes().all(|b| b.is_ascii_digit())
+                    {
+                        return Err(Diagnostic::at(comma, "decimals come after a point")
+                            .help("write `12.5` for decimals and `12500` without a thousands separator"));
+                    }
+                }
                 Some(Token::NewLine | Token::CloseBracket) => {}
                 None | Some(Token::OpenBrace | Token::CloseBrace) => return Err(unclosed(open)),
                 Some(_) => {

@@ -1,0 +1,7 @@
+donut "Storage by file type" [subtitle: "Media library", unit: "GB"]
+
+item video     "Video"      [value: 540, highlight]
+item originals "Raw photos" [value: 300]
+item audio     "Audio"      [value: 180]
+item exports   "Exports"    [value: 120]
+item previews  "Previews"   [value: 60]

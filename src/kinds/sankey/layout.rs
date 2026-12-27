@@ -49,12 +49,6 @@ fn usual_or((usual, narrow): (f64, f64), network: &Network) -> f64 {
     if network.stages.len() > USUAL_STAGES { narrow } else { usual }
 }
 
-/// A quantity with its unit.
-fn written(diagram: &Diagram, quantity: Quantity) -> String {
-    let number = quantity.write(diagram.language.words());
-    diagram.unit.as_ref().map_or(number.clone(), |unit| format!("{number}\u{A0}{unit}"))
-}
-
 /// The name of a node and its total.
 pub struct Label {
     /// The last line above a bar is followed by the total, which can be alone on it.
@@ -146,7 +140,7 @@ impl<'a> Layout<'a> {
         let last = network.stages.len() - 1;
         let is_outer = |node: NodeId| [0, last].contains(&stages[node]);
         let label = |(id, node): (NodeId, &crate::model::Node)| {
-            let total = written(diagram, network.quantities[id]);
+            let total = diagram.written(network.quantities[id]);
             if is_outer(id) {
                 Label::beside(&node.title, total, fonts)
             } else {
@@ -168,7 +162,7 @@ impl<'a> Layout<'a> {
             network,
             titles: diagram.groups.iter().map(|stage| fonts.wrap(&stage.title, GROUP_TITLE, HEADING_LIMIT)).collect(),
             labels,
-            values: network.flows.iter().map(|flow| written(diagram, flow.quantity)).collect(),
+            values: network.flows.iter().map(|flow| diagram.written(flow.quantity)).collect(),
             tops,
             heights,
             height,

@@ -32,7 +32,7 @@ pub const THEME: Choice = Choice {
 /// The first day of what the diagram shows.
 pub const START: Choice =
     Choice::word("start", "2027-03-01", "The first day of the schedule. Without it, the days are only counted");
-/// What the quantities of the links count.
+/// What the quantities count.
 pub const UNIT: Choice = Choice::text("unit", "The unit of the quantities");
 pub const LINKS: Choice =
     Choice::one_of("links", &["curved", "orthogonal"], "The shape of the links: curves, or right angles by default");

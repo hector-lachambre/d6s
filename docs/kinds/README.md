@@ -99,4 +99,16 @@ One drawing for each kind. Its page has the source, the options and the limits.
       <a href="mindmap.md"><img src="../../examples/product-launch.svg" alt="Launch of a mobile application"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="bar.md"><code>bar</code></a><br>
+      Quantities compared on a common scale<br><br>
+      <a href="bar.md"><img src="../../examples/api-response-times.svg" alt="API response times"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="donut.md"><code>donut</code></a><br>
+      Each quantity as a share of the total<br><br>
+      <a href="donut.md"><img src="../../examples/media-storage.svg" alt="Storage by file type"></a>
+    </td>
+  </tr>
 </table>

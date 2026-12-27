@@ -68,6 +68,16 @@ fn brackets_hold_the_options_that_are_left() {
 }
 
 #[test]
+fn charts_share_the_same_item_options() {
+    assert_proposes("|", &["bar", "donut"], &[]);
+    for kind in ["bar", "donut"] {
+        assert_proposes(&format!("{kind} \"T\" [|"), &["unit", "legend-highlight"], &["delta", "links"]);
+        assert_proposes(&format!("{kind} \"T\"\nitem a [|"), &["value", "highlight"], &["icon", "description"]);
+        assert_describes(&format!("{kind} \"T\"\nitem a [|value: 20]"), "value: 12.5", "quantity");
+    }
+}
+
+#[test]
 fn an_option_proposes_its_values() {
     assert_proposes(&format!("{SHOP}queue events [icon: |]"), &["browser", "none", "aws/lambda"], &["highlight"]);
     assert_proposes("architecture \"T\" [theme: |", &["light", "dark"], &[]);
