@@ -1,6 +1,8 @@
+import { setBox } from './film';
+
 // The compiler places the group, its openings, and the link labels separately.
 // Keep those coordinates with each drawing, including in the full replay.
-function createOrderScene(drawing, highlights) {
+export function createOrderScene(drawing, highlights) {
   const platform = drawing.querySelector('.boundary');
   const openings = drawing.querySelector('.openings');
   const title = drawing.querySelector('.group-title');

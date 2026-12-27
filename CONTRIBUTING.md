@@ -35,18 +35,29 @@ The visual direction and its reference drawings are in [design/](design/tokens.m
 
 ## Website
 
+The Next.js App Router generates the homepage and the documentation as a static site.
 Use Node.js 24 and the Rust toolchain from the repository root.
 
 ```sh
 npm ci --prefix site --ignore-scripts
-npm run build --prefix site
-npm test --prefix site
+npm run dev --prefix site
 ```
 
-Open [the homepage](index.html) locally. The build renders the Markdown guides and references
-as static HTML, compiles the dark examples with the local Rust sources and bundles Three.js.
-The result also works from a project subdirectory on GitHub Pages.
+Open [the local site](http://localhost:3000). Edit the Markdown guides in [docs](docs)
+and the examples in [the catalogue](site/src/catalog.mjs). Restart the development server
+after changing example files. The preparation step copies the public assets and compiles
+the dark diagrams with the current Rust sources.
 
-Edit the Markdown pages in [docs](docs) and the example list in [the catalogue](site/catalog.cjs).
-Run `node site/catalog.cjs` after changing an example source. Commit the updated gallery data
-with the example. The generated HTML and browser bundles stay out of version control.
+To test a production build at the root of a local HTTP server, run
+
+```sh
+npm run build --prefix site
+npm test --prefix site
+npm run test:browser --prefix site  # requires Google Chrome
+python3 -m http.server 3000 --bind 127.0.0.1 --directory site/out
+```
+
+GitHub Pages sets `NEXT_PUBLIC_BASE_PATH` to the repository path for both the build
+and tests. The workflow publishes the entire `site/out` directory, including the route
+payloads and the `_next` assets. Local links use `next/link`. Use the `asset` helper
+for public files and requests that need the project prefix.

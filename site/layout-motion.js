@@ -1,6 +1,6 @@
 // Four measured layouts of the order processing example. The six services
 // keep their positions as the three external endpoints come into alignment.
-function layoutMotion(run, winner, drawing) {
+export function layoutMotion(run, winner, drawing) {
   const frames = [run[264], run[226], run[45], winner];
   const stops = [0, 2240, 3500, 5000];
   const moves = [
@@ -153,5 +153,3 @@ function layoutMotion(run, winner, drawing) {
   }
   return { ...timeline, annotate, clear };
 }
-
-if (typeof module !== 'undefined') module.exports = { layoutMotion };

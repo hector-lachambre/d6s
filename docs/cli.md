@@ -62,4 +62,4 @@ d6s icons aws gateway
 
 ## Connect an editor
 
-Configure an LSP client to launch `d6s lsp` over standard input and output for `.d6s` files. The [VS Code extension](../index.html#install) configures this automatically.
+Configure an LSP client to launch `d6s lsp` over standard input and output for `.d6s` files. The [VS Code extension](../README.md#vs-code) configures this automatically.

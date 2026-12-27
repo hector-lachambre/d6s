@@ -1,16 +1,4 @@
-@font-face {
-  font-family: Inter;
-  src: url("../assets/fonts/Inter-Regular.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
-  font-family: Inter;
-  src: url("../assets/fonts/Inter-SemiBold.woff2") format("woff2");
-  font-weight: 600 800;
-  font-display: swap;
-}
-
-:root {
+.landing {
   font: 16px/1.55 Inter, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -21,7 +9,9 @@
   --dot-link: #5be0ff;
   --dot-primary: #d3efff;
 }
-[data-layout=site][data-palette=dark] {
+
+:where(.landing) {
+&[data-layout=site][data-palette=dark] {
   --bg: #071223;
   --panel: #10233d;
   --border: #263d5a;
@@ -29,7 +19,7 @@
   --secondary: #bccde4;
 }
 * { box-sizing: border-box }
-body, h1, h2, h3, figure, pre, p { margin: 0 }
+h1, h2, h3, figure, pre, p { margin: 0 }
 h1, h2, h3, strong { font-weight: 600 }
 button, select { font: inherit; cursor: pointer; color: inherit }
 button { padding: 0; border: 0; background: none; justify-content: center }
@@ -94,7 +84,6 @@ nav a { padding-block: 10px }
 .contours.interactive:not(.active), .contours:has(+ .interactive.active) { opacity: 0 }
 @media (prefers-reduced-motion: no-preference) {
   .contours { transition: opacity .16s ease }
-  html { scroll-behavior: smooth }
 }
 h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -.058em; max-width: 8ch }
 .intro p {
@@ -256,7 +245,6 @@ summary:hover { color: var(--blue) }
 .method a, #install a:not(.button) { color: var(--blue) }
 .method a:hover, #install a:not(.button):hover, #examples a:not(.toolbar a):hover { text-decoration: underline }
 
-body:has(dialog[open]) { overflow: hidden }
 dialog {
   background: var(--bg);
   color: var(--ink);
@@ -295,7 +283,7 @@ pre, code, #filename { font: 14px/1.7 "SFMono-Regular", Consolas, "Liberation Mo
 pre { padding: 26px; overflow: auto; tab-size: 2 }
 .keyword { color: var(--blue); font-weight: bold }
 .literal { color: #ffcd91 }
-#notice:not(:empty) {
+.notice:not(:empty) {
   position: fixed;
   bottom: 24px;
   left: 50%;
@@ -414,7 +402,7 @@ footer a:first-child { margin-right: auto }
   .demo .diagram-viewport #drawing { max-height: max(278px, 100svh - 330px) }
 }
 @media (max-width: 940px) {
-  :root { --header-height: 74px }
+  & { --header-height: 74px }
   nav { gap: 19px; font-size: 14px }
   .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 40px 4% 78px; gap: 44px; min-height: 0 }
   .intro { text-align: center }
@@ -435,7 +423,7 @@ footer a:first-child { margin-right: auto }
   .steps { gap: 44px }
 }
 @media (max-width: 580px) {
-  :root { --header-height: 65px }
+  & { --header-height: 65px }
   header img { width: 53px; height: auto }
   .download { display: none }
   .hero { gap: 36px; padding: 36px 3% 78px }
@@ -484,4 +472,5 @@ footer a:first-child { margin-right: auto }
   .gallery { display: block }
   figure { height: 550px }
   #zoom { cursor: auto }
+}
 }

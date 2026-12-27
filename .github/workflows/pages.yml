@@ -5,13 +5,15 @@ on:
   push:
     branches: [main]
     paths:
-      - index.html
       - site/**
       - docs/**
       - assets/icons/**
       - themes/**
       - src/**
       - Cargo.*
+      - LICENSE
+      - NOTICE
+      - assets/aws/**
       - assets/brand/**
       - assets/fonts/**
       - examples/**
@@ -27,6 +29,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,24 +43,11 @@ jobs:
           node-version: 24
       - run: npm ci --prefix site --ignore-scripts
       - run: npm run build --prefix site
-      - name: Assemble the static site
-        run: |
-          for script in site/*.js; do node --check "$script"; done
-          mkdir -p _site/{site,docs/{kinds,views},assets/{brand,fonts,aws},examples}
-          cp docs/*.html _site/docs/
-          cp docs/kinds/*.html _site/docs/kinds/
-          cp docs/views/*.html _site/docs/views/
-          cp -r site/dist _site/site/
-          cp index.html LICENSE NOTICE _site/
-          cp site/*.css site/*.js _site/site/
-          cp assets/brand/{icon,logo-dark}.svg assets/brand/social-preview.png _site/assets/brand/
-          cp assets/fonts/{Inter-Regular.woff2,Inter-SemiBold.woff2,OFL.txt} _site/assets/fonts/
-          cp assets/aws/LICENSE _site/assets/aws/
-          cp examples/*.{svg,d6s} _site/examples/
-          SITE_OUTPUT=_site npm test --prefix site
+      - run: npm test --prefix site
+      - run: npm run test:browser --prefix site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: _site
+          path: site/out
 
   deploy:
     needs: build

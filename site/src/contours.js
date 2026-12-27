@@ -56,7 +56,7 @@ const fragmentShader = `
   }
 `;
 
-export function attach(canvas, context, elevation, contourLevels, motion) {
+export function attach(canvas, context, elevation, contourLevels, motion, initialEvent) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, premultipliedAlpha: false });
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 2);
@@ -135,16 +135,30 @@ export function attach(canvas, context, elevation, contourLevels, motion) {
     previous = now;
     frame = requestAnimationFrame(animate);
   }
+  const controller = new AbortController();
+  const { signal } = controller;
+  const observer = new ResizeObserver(resize);
   resize();
-  new ResizeObserver(resize).observe(canvas);
-  window.addEventListener('pointermove', move, { passive: true });
-  document.addEventListener('pointerleave', () => { hold = 0; });
+  observer.observe(canvas);
+  window.addEventListener('pointermove', move, { signal, passive: true });
+  document.addEventListener('pointerleave', () => { hold = 0; }, { signal });
   window.addEventListener('scroll', () => {
     if (frame && canvas.getBoundingClientRect().bottom <= 0) reset();
     else hold = 0;
-  }, { passive: true });
-  document.addEventListener('visibilitychange', reset);
-  motion.addEventListener('change', reset);
-  canvas.addEventListener('webglcontextlost', reset);
-  return move;
+  }, { signal, passive: true });
+  document.addEventListener('visibilitychange', reset, { signal });
+  motion.addEventListener('change', reset, { signal });
+  canvas.addEventListener('webglcontextlost', reset, { signal });
+  move(initialEvent);
+  return () => {
+    reset();
+    controller.abort();
+    observer.disconnect();
+    uniforms.terrain.value?.dispose();
+    plane.dispose();
+    material.dispose();
+    renderer.dispose();
+    // Fast Refresh can reuse a mounted canvas. Only discard a detached context.
+    if (!canvas.isConnected) renderer.forceContextLoss();
+  };
 }

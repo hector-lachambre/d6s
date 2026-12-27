@@ -6,13 +6,13 @@ Write a short description of a photo sharing service, then compile it into an SV
 
 ## Install d6s
 
-[Download the CLI](../index.html#install) for your operating system and processor. Extract the archive and add the folder containing `d6s` (`d6s.exe` on Windows) to your `PATH`. Open a terminal and check the installation.
+[Download the CLI](../README.md#installation) for your operating system and processor. Extract the archive and add the folder containing `d6s` (`d6s.exe` on Windows) to your `PATH`. Open a terminal and check the installation.
 
 ```sh
 d6s --version
 ```
 
-If you use VS Code, the [extension](../index.html#install) includes the compiler. Download the VSIX for your system and run **Extensions: Install from VSIX...** in the command palette. You can follow the example in the editor without installing the CLI separately.
+If you use VS Code, the [extension](../README.md#vs-code) includes the compiler. Download the VSIX for your system and run **Extensions: Install from VSIX...** in the command palette. You can follow the example in the editor without installing the CLI separately.
 
 ## Write the source
 
