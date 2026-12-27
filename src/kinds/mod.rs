@@ -34,7 +34,9 @@ mod layers;
 mod line;
 mod medallion;
 mod mindmap;
+mod nested;
 mod nesting;
+mod org_chart;
 pub mod packet;
 mod polar;
 mod procedure_chart;
@@ -72,7 +74,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 52] = [
+pub static ALL: [&Kind; 54] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -125,6 +127,8 @@ pub static ALL: [&Kind; 52] = [
     &high_level::KIND,
     &medallion::KIND,
     &data_flow::KIND,
+    &nested::KIND,
+    &org_chart::KIND,
 ];
 
 /// Draws a whole diagram.

@@ -104,3 +104,26 @@ fn modulation_does_not_cover_the_material_input() {
     let circle = svg.split(" cy=\"").nth(1).unwrap().split('"').next().unwrap().parse::<f64>().unwrap();
     assert!((circle - arrow).abs() > 14.0);
 }
+
+#[test]
+fn nested_scopes_form_one_chain() {
+    invalid("nested \"T\"\nscope a\nscope b", "one chain");
+    invalid("nested \"T\"\nscope a {\nscope b\nscope c\n}", "one chain");
+    drawn("nested \"T\"\nscope a {\nscope b\n}").unwrap();
+    let source = d6s::starter("nested").unwrap();
+    drawn(&source.replace("Release environment", &"R".repeat(62))).unwrap();
+}
+
+#[test]
+fn one_manager_per_report_and_vacancies_are_explicit() {
+    invalid("org-chart \"T\"\nowner a\nowner b", "root owner");
+    invalid("org-chart \"T\"\nowner a [contact: \"A\", vacant]", "contact");
+    for kind in ["nested", "org-chart"] {
+        let source = d6s::starter(kind).unwrap();
+        let svg = drawn(&source.replacen('[', "[theme: dark, language: fr, ", 1)).unwrap();
+        if kind == "org-chart" {
+            assert!(svg.contains("Poste vacant"));
+        }
+    }
+    drawn("org-chart \"T\"\nowner lead {\nowner report {\nowner a\nowner b\n}\nowner assistant\n}").unwrap();
+}

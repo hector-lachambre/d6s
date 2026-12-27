@@ -227,6 +227,8 @@ const kindIcons = {
   'high-level': 'M2 5h8l3 3-3 3H2l3-3zM13 5h6l3 3-3 3h-6M3 15h18v4H3z',
   'medallion': 'M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4',
   'data-flow': 'M3 5h18M3 12h18M3 19h18M7 3v18m6-18v18',
+  'nested': 'M2 3h20v18H2zM5 7h14v11H5zm3 4h8v4H8z',
+  'org-chart': 'M9 2h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 7v5m-6 4v-4h12v4',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

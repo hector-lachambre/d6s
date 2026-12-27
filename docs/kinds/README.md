@@ -316,4 +316,16 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="data-flow.md"><img src="../../examples/sensor-data-flow.svg" alt="Station occupancy"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="nested.md"><code>nested</code></a><br>
+      Containment boundaries from the broadest scope to the most specific<br><br>
+      <a href="nested.md"><img src="../../examples/project-scopes.svg" alt="Publishing permissions"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="org-chart.md"><code>org-chart</code></a><br>
+      Reporting lines, responsibilities and contact routes<br><br>
+      <a href="org-chart.md"><img src="../../examples/festival-teams.svg" alt="Festival production"></a>
+    </td>
+  </tr>
 </table>

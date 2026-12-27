@@ -164,6 +164,8 @@ source of a page in a file of your own, ready to change.
 | [`high-level`](docs/kinds/high-level.md) | Platform stages and shared capabilities across the stack |
 | [`medallion`](docs/kinds/medallion.md) | Data quality tiers with storage, format, ownership and example records |
 | [`data-flow`](docs/kinds/data-flow.md) | Data transformations by owner and stage, with named input and output formats |
+| [`nested`](docs/kinds/nested.md) | Containment boundaries from the broadest scope to the most specific |
+| [`org-chart`](docs/kinds/org-chart.md) | Reporting lines, responsibilities and contact routes |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

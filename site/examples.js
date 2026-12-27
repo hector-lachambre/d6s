@@ -363,5 +363,19 @@ const examples = [
     "file": "sensor-data-flow",
     "title": "Station occupancy",
     "source": "data-flow \"Station occupancy\" [subtitle: \"From passenger counts to the daily report\"]\n\nlane ops \"Operations\"\nlane engineering \"Engineering\"\nlane analysts \"Analysts\"\n\nstage collect \"Collect\" {\n  task approve \"Register sensors\" [lane: ops, tool: \"Device registry\", output: \"IDs\"]\n  task receive \"Receive counts\" [lane: engineering, tool: \"Broker\", input: \"IDs\", output: \"JSON\"]\n}\nstage clean \"Validate\" {\n  task check \"Filter duplicates\" [lane: engineering, tool: \"Stream job\", input: \"JSON\", output: \"Parquet\", highlight]\n}\nstage model \"Aggregate\" {\n  task sum \"Count by hour\" [lane: engineering, tool: \"SQL\", input: \"Parquet\", output: \"Hourly\"]\n  task audit \"Check totals\" [lane: analysts, tool: \"Notebook\", input: \"Hourly\", output: \"Report\"]\n}\nstage share \"Publish\" {\n  task publish \"Send summary\" [lane: analysts, tool: \"Scheduler\", input: \"Report\", output: \"PDF\"]\n}\napprove -> receive\nreceive -> check\ncheck -> sum\nsum -> audit\naudit -> publish\n"
+  },
+  {
+    "kind": "nested",
+    "label": "Nested scopes",
+    "file": "project-scopes",
+    "title": "Publishing permissions",
+    "source": "nested \"Publishing permissions\" [subtitle: \"Scope of the release key\"]\n\nscope organisation \"Organisation\" [icon: people, description: \"Open Atlas Foundation\"] {\n  scope project \"Project\" [icon: folder, description: \"Atlas viewer\"] {\n    scope repository \"Repository\" [icon: repo, description: \"Web application\"] {\n      scope release \"Release environment\" [icon: shield, description: \"Production builds only\", highlight]\n    }\n  }\n}\n"
+  },
+  {
+    "kind": "org-chart",
+    "label": "Organisation chart",
+    "file": "festival-teams",
+    "title": "Festival production",
+    "source": "org-chart \"Festival production\" [subtitle: \"Responsibilities and contact routes\"]\n\nowner office \"Festival director\" [contact: \"#production\", description: \"Programme and budget\", highlight] {\n  owner artists \"Artists\" [contact: \"#artists\", description: \"Bookings and contracts\"] {\n    owner music \"Music lead\" [contact: \"#music\", description: \"Concerts\"]\n    owner theatre \"Theatre lead\" [contact: \"#theatre\", description: \"Performances\"]\n  }\n  owner venue \"Venue manager\" [contact: \"#venue\", description: \"Site operations\"] {\n    owner stage \"Stage manager\" [contact: \"#stage\", description: \"Stage changes\"]\n    owner sound \"Sound lead\" [contact: \"#audio\", description: \"Audio production\"]\n  }\n  owner public \"Audience team\" [contact: \"#audience\", description: \"Visitor services\"] {\n    owner tickets \"Box office\" [contact: \"#tickets\", description: \"Reservations\"]\n    owner access \"Access lead\" [description: \"Accessibility\", vacant]\n  }\n}\n"
   }
 ];

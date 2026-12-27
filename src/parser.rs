@@ -305,7 +305,7 @@ impl Builder {
     }
 
     /// Reads the elements that another one holds.
-    fn held(&mut self, holder: NodeId, block: Vec<Statement>) -> Result<()> {
+    pub(crate) fn held(&mut self, holder: NodeId, block: Vec<Statement>) -> Result<()> {
         if block.is_empty() {
             let Node { name, span, .. } = &self.diagram.nodes[holder];
             return Err(Diagnostic::at(*span, format!("`{name}` holds nothing between its braces"))

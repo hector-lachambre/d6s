@@ -1,0 +1,9 @@
+nested "Publishing permissions" [subtitle: "Scope of the release key"]
+
+scope organisation "Organisation" [icon: people, description: "Open Atlas Foundation"] {
+  scope project "Project" [icon: folder, description: "Atlas viewer"] {
+    scope repository "Repository" [icon: repo, description: "Web application"] {
+      scope release "Release environment" [icon: shield, description: "Production builds only", highlight]
+    }
+  }
+}

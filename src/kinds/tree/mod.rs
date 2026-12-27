@@ -35,7 +35,7 @@ pub static KIND: Kind = Kind {
 };
 
 const GRAMMAR: Grammar = Grammar {
-    aliases: &["orgchart", "hierarchy", "organisation", "organization"],
+    aliases: &["hierarchy"],
     options: &[DELTA, DIRECTION, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
     keywords: &[&[element("node", Role::Step, Icon::None, "An element. Those under it stand between its braces")]],
     link: None,
