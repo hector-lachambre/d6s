@@ -1,19 +1,20 @@
-matrix "Research data access" [view: access, subtitle: "Effective permissions by team"]
+matrix "Research data access" [view: badges, subtitle: "Permissions by team and dataset"]
 
-role admin "Administrators"
-role curator "Curators"
-role analyst "Analysts"
-role guest "Visitors"
+column admin "Administrators" [icon: shield]
+column curator "Curators" [icon: folder]
+column analyst "Analysts" [icon: chart, highlight]
+column guest "Visitors" [icon: globe]
 
-component originals "Original files"
-component clean "Prepared data"
-component catalog "Catalogue"
-component lab "Notebooks"
-component public "Public extracts"
+row originals "Original files" [icon: file]
+row clean "Prepared data" [icon: store]
+row catalog "Catalogue" [icon: repo]
+row lab "Notebooks" [icon: code]
+row public "Public extracts" [icon: external]
 
-admin -> originals, clean, catalog, lab, public "full"
-curator -> originals "read"
-curator -> clean, catalog, lab, public "write"
-analyst -> clean, catalog, public "read"
-analyst -> lab "write"
-guest -> public "read"
+originals, clean, catalog, lab, public -> admin "Full" [icon: key]
+originals -> curator "Read" [icon: eye]
+clean, catalog, lab, public -> curator "Write" [icon: edit]
+clean, catalog, public -> analyst "Read" [icon: eye]
+lab -> analyst "Write" [icon: edit]
+public -> guest "Read" [icon: eye]
+originals -> analyst, guest "Denied" [icon: lock]

@@ -25,11 +25,11 @@ use crate::theme::Theme;
 use content::Content;
 use fork::Piece;
 
-pub(super) const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["nested", "org-chart"], "Select a specialised view of this diagram");
+const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["nested", "org-chart"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[("nested", &super::nested::KIND), ("org-chart", &super::org_chart::KIND)],
+    views: &[&super::nested::VIEW, &super::org_chart::VIEW],
     name: "tree",
     help: "A hierarchy where each element has one parent",
     page: include_str!("../../../docs/kinds/tree.md"),

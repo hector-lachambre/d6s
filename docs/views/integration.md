@@ -1,25 +1,27 @@
-# Platform integration
+# Integration
 
-A view of [architecture](../kinds/architecture.md). Create a source with `d6s new architecture example.d6s --view integration`.
+Put services, stores and queues in the middle. Connect them to people or external systems. The arrow direction places each external endpoint on the input or output side. One endpoint can appear on several rows. Use the default layout for explicit groups, isolated elements or links within one side.
+
+Use [the architecture syntax](../kinds/architecture.md). Remove `view: integration` to see the same data in the default layout.
 
 ![Digital archive](../../examples/archive-platform.svg)
 
 ```
 architecture "Digital archive" [view: integration, subtitle: "Source systems, platform interfaces and applications"]
 
-source scanner "Scan stations"
-source library "Library system"
-source museum "Collections"
-source field "Field records"
+external scanner "Scan stations" [icon: image]
+external library "Library system" [icon: repo]
+external museum "Collections" [icon: home]
+external field "Field records" [icon: file]
 
-interface files "Object storage" [description: "Original documents"]
-interface search "Search index" [description: "Catalogue metadata", highlight]
-interface stream "Event stream" [description: "Change notifications"]
+store files "Object storage" [icon: bucket, description: "Original documents"]
+service search "Search index" [icon: search, description: "Catalogue metadata", highlight]
+queue stream "Event stream" [description: "Change notifications"]
 
-consumer reader "Document reader"
-consumer portal "Public catalogue"
-consumer staff "Staff portal"
-consumer jobs "Index workers"
+external reader "Document reader" [icon: browser]
+external portal "Public catalogue" [icon: globe]
+external staff "Staff portal" [icon: people]
+external jobs "Index workers" [icon: processor]
 
 scanner -> files "S3"
 library -> search "OAI-PMH"
@@ -31,6 +33,4 @@ search -> staff "GraphQL"
 stream -> jobs "AMQP"
 ```
 
-Declare each platform interface with its sources and consumers. Link sources to interfaces, and interfaces to consumers.
-Every connection names its protocol. When one endpoint uses several interfaces, it appears once beside each interface.
-This view shows boundary connections, excluding internal processing.
+Run `d6s new architecture example.d6s --view integration` to start with this example.

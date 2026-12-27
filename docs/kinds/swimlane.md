@@ -59,4 +59,4 @@ it then stands outside of them all.
 
 ## Views
 
-- [`view: process`](../views/process.md) for business process.
+- [`view: process`](../views/process.md) for process steps.

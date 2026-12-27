@@ -2,10 +2,10 @@
 
 use crate::diagnostic::Span;
 use crate::graph::Flow;
-use crate::kinds::Kind;
 use crate::kinds::gantt::Plan;
 use crate::kinds::git_graph::History;
 use crate::kinds::quadrant::Quadrant;
+use crate::kinds::{Kind, Layout, Render, View};
 use crate::quantity::Quantity;
 use crate::source::Word;
 use crate::time::calendar::Dates;
@@ -275,6 +275,7 @@ pub struct Edge {
     pub from: Endpoint,
     pub to: Endpoint,
     pub label: Option<String>,
+    pub icon: Option<String>,
     pub dashed: bool,
     pub both_ways: bool,
     /// A message whose sender does not wait for an answer.
@@ -302,6 +303,7 @@ impl Edge {
             from: Endpoint::Node(0),
             to: Endpoint::Node(0),
             label: None,
+            icon: None,
             dashed: false,
             both_ways: false,
             asynchronous: false,
@@ -401,6 +403,7 @@ pub struct Legend {
 #[derive(Debug, Clone)]
 pub struct Diagram {
     pub kind: &'static Kind,
+    pub view: Option<&'static View>,
     /// Whether it shows what changes between two versions.
     pub delta: bool,
     pub title: String,
@@ -439,6 +442,21 @@ pub struct Diagram {
 }
 
 impl Diagram {
+    pub fn renderer(&self) -> Option<Render> {
+        match self.view.map(|v| v.layout) {
+            Some(Layout::Fixed(render)) => Some(render),
+            Some(Layout::Graph(_)) => None,
+            None => self.kind.render,
+        }
+    }
+
+    pub fn traits(&self) -> &'static crate::graph::Traits {
+        match self.view.map(|v| v.layout) {
+            Some(Layout::Graph(traits)) => traits,
+            _ => &self.kind.traits,
+        }
+    }
+
     /// A quantity with its unit.
     pub fn written(&self, quantity: Quantity) -> String {
         let number = quantity.write(self.language.words());

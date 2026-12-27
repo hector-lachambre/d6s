@@ -111,7 +111,7 @@ pub fn is_frameless(node: &Node) -> bool {
 
 /// Widest line of an ordinary element.
 pub fn text_limit(diagram: &Diagram) -> f64 {
-    diagram.kind.traits.text_limit.unwrap_or(TEXT_LIMIT - 64.0 * diagram.crowding())
+    diagram.traits().text_limit.unwrap_or(TEXT_LIMIT - 64.0 * diagram.crowding())
 }
 
 /// `tightness` goes from 0 for a small diagram to 1 for a large one, with narrower boxes.

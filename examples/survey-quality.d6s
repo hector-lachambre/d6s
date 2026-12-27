@@ -1,5 +1,14 @@
-layers "Station usage surveys" [view: medallion, subtitle: "One survey through three data quality tiers"]
+layers "Station usage surveys" [subtitle: "Data quality from source records to station metrics"]
 
-tier bronze "Bronze" [storage: "survey-raw", tool: "Collector", format: "JSON", writer: "Field team", example: "Original response"]
-tier silver "Silver" [storage: "survey-clean", tool: "Validation job", format: "Parquet", writer: "Data engineers", example: "Validated station code"]
-tier gold "Gold" [storage: "survey-marts", tool: "SQL model", format: "Iceberg", writer: "Analysts", example: "Trips per station", highlight]
+layer bronze "Bronze" [description: "Field team"] {
+  component raw "survey-raw" [icon: bucket, description: "Original responses in JSON"]
+  component collect "Collector" [icon: mobile]
+}
+layer silver "Silver" [description: "Data engineers"] {
+  component clean "survey-clean" [icon: store, description: "Validated station codes in Parquet"]
+  component validate "Validation job" [icon: check]
+}
+layer gold "Gold" [description: "Analysts", highlight] {
+  component marts "survey-marts" [icon: chart, description: "Trips per station in Iceberg"]
+  component model "SQL model" [icon: code]
+}

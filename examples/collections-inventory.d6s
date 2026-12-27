@@ -1,15 +1,15 @@
-architecture "Museum collections" [view: it-state, subtitle: "Current systems and manual exchanges"]
+architecture "Museum collections" [view: lanes, subtitle: "Current systems and manual exchanges"]
 
-zone registration "Registration" {
-  system records "Accession register" [icon: file, description: "Local workbook"]
-  system images "Photo library" [icon: image]
+group registration "Registration" {
+  service records "Accession register" [icon: file, description: "Local workbook"]
+  service images "Photo library" [icon: image]
 }
-zone curation "Curation" {
-  system drive "Shared drive" [icon: folder, highlight, issue: "No version history"]
+group curation "Curation" {
+  service drive "Shared drive" [icon: folder, highlight, description: "No version history"]
   store catalog "Collections DB"
 }
-zone outreach "Outreach" {
-  system website "Public catalogue" [icon: globe]
+group outreach "Outreach" {
+  service website "Public catalogue" [icon: globe]
   external partner "Partner museums"
 }
 

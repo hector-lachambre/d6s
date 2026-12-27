@@ -8,15 +8,15 @@ mod architecture;
 mod aws;
 mod bar;
 pub mod boards;
+mod caption;
 mod chart;
 mod classes;
+mod columns;
 mod data_flow;
 mod db_schema;
 mod dependency;
 mod deployment;
 mod donut;
-mod dp_integration;
-mod dp_security_matrix;
 mod entities;
 mod event_modeling;
 mod feedback_loop;
@@ -25,14 +25,13 @@ mod flowchart;
 pub mod gantt;
 pub mod git_graph;
 mod heatmap;
-mod high_level;
-mod it_state;
+mod integration;
 mod journey;
 mod kanban;
+mod lanes;
 mod layers;
 mod line;
 mod matrix;
-mod medallion;
 mod mindmap;
 mod nested;
 mod nesting;
@@ -43,7 +42,6 @@ mod pyramid;
 pub mod quadrant;
 mod radar;
 mod ranks;
-mod requirement_traceability;
 mod sankey;
 mod scale;
 mod scatter;
@@ -57,6 +55,7 @@ mod steps;
 mod story_map;
 mod swimlane;
 mod timeline;
+mod trace_table;
 mod traceability;
 mod tree;
 mod treemap;
@@ -119,6 +118,31 @@ pub static ALL: [&Kind; 42] = [
 /// Draws a whole diagram.
 pub type Render = fn(&Diagram, &Theme, &Fonts) -> Result<String>;
 
+#[derive(Debug, Clone, Copy)]
+pub enum Layout {
+    Graph(&'static Traits),
+    Fixed(Render),
+}
+
+/// A view can arrange a resolved diagram and check its shape. Only the kind owns a grammar.
+#[derive(Debug)]
+pub struct View {
+    pub name: &'static str,
+    pub page: &'static str,
+    pub check: fn(&Diagram) -> Result<()>,
+    pub layout: Layout,
+}
+
+impl View {
+    const fn new(name: &'static str, page: &'static str, render: Render) -> Self {
+        Self { name, page, check: |_| Ok(()), layout: Layout::Fixed(render) }
+    }
+
+    pub fn is_fixed(&self) -> bool {
+        matches!(self.layout, Layout::Fixed(_))
+    }
+}
+
 /// What a diagram is about. Each kind has its vocabulary, its look and its idea of a good composition.
 #[derive(Debug)]
 pub struct Kind {
@@ -127,8 +151,7 @@ pub struct Kind {
     pub help: &'static str,
     /// Its documentation, with a source to copy.
     pub page: &'static str,
-    /// Optional views belong to the same family but have their own vocabulary and renderer.
-    pub views: &'static [(&'static str, &'static Kind)],
+    pub views: &'static [&'static View],
     pub grammar: Grammar,
     pub traits: Traits,
     /// For a kind that leaves nothing to compose.
@@ -154,24 +177,32 @@ impl Kind {
         ALL.into_iter().find(|kind| kind.name == name)
     }
 
-    pub fn view(&self, name: &str) -> Option<&'static Kind> {
-        self.views.iter().find(|(key, _)| *key == name).map(|(_, view)| *view)
+    pub fn view(&self, name: &str) -> Option<&'static View> {
+        self.views.iter().copied().find(|view| view.name == name)
     }
 
     /// The kind that the author asks for, or what to write instead.
     pub fn find(word: &str) -> Result<&'static Kind> {
         Kind::named(word).ok_or_else(|| {
             let view = match word {
-                "dp-security-matrix" => "access",
+                "dp-security-matrix" | "access" => "badges",
+                "it-state" => "lanes",
+                "high-level" => "columns",
                 "dp-integration" => "integration",
-                "requirement-traceability" => "requirements",
+                "requirement-traceability" | "requirements" => "table",
                 other => other,
             };
             if let Some(parent) = ALL.into_iter().find(|k| k.view(view).is_some()) {
-                return Diagnostic::new(format!("`{word}` is a view of `{}`", parent.name)).help(format!(
-                    "write `{} \"Title\" [view: {view}]` or run `d6s new {} example.d6s --view {view}`",
-                    parent.name, parent.name
-                ));
+                return Diagnostic::new(format!("use the `{view}` view of `{}` for `{word}`", parent.name)).help(
+                    format!(
+                        "write `{} \"Title\" [view: {view}]` or run `d6s new {} example.d6s --view {view}`",
+                        parent.name, parent.name
+                    ),
+                );
+            }
+            if word == "medallion" {
+                return Diagnostic::new("data quality tiers use ordinary layers")
+                    .help("run `d6s new layers example.d6s --view columns` and name the layers after your tiers");
             }
             if word == "unit-grid" {
                 return Diagnostic::new("the unit grid is no longer supported")
@@ -190,7 +221,11 @@ impl Kind {
 
     /// The source to copy of its page.
     pub fn starter(&self) -> &'static str {
-        let mut blocks = self.page.split("```").skip(1).step_by(2).map(str::trim);
+        self.example(self.page)
+    }
+
+    pub fn example(&self, page: &'static str) -> &'static str {
+        let mut blocks = page.split("```").skip(1).step_by(2).map(str::trim);
         let start = format!("{} \"", self.name);
         blocks.find(|block| block.starts_with(&start)).expect("every page has a source to copy")
     }
@@ -243,13 +278,15 @@ mod tests {
             }
             let option = option.unwrap();
             let Value::OneOf(names) = option.value else { panic!("expected a view selector") };
-            assert_eq!(names, family.views.iter().map(|(name, _)| *name).collect::<Vec<_>>());
-            for &(name, view) in family.views {
-                assert_eq!(view.name, family.name);
-                assert!(view.grammar.options.contains(option));
-                let source = view.starter();
+            assert_eq!(names, family.views.iter().map(|v| v.name).collect::<Vec<_>>());
+            for &view in family.views {
+                let source = family.example(view.page);
                 let parsed = crate::parser::parse(source).unwrap();
-                assert!(std::ptr::eq(parsed.kind, view), "{name}");
+                assert!(std::ptr::eq(parsed.kind, family));
+                assert!(std::ptr::eq(parsed.view.unwrap(), view));
+                let base = source.replacen(&format!("view: {}, ", view.name), "", 1);
+                let plain = crate::parser::parse(&base).unwrap();
+                assert!(std::ptr::eq(plain.kind, family) && plain.view.is_none());
             }
         }
     }

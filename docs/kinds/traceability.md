@@ -33,4 +33,4 @@ Declare at least two stages and reference each item at least once.
 
 ## Views
 
-- [`view: requirements`](../views/requirements.md) for requirement traceability.
+- [`view: table`](../views/table.md) for trace table.

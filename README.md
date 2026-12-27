@@ -111,8 +111,8 @@ The first word of a source is the kind of its diagram. Each page has a drawing a
 [one page](docs/kinds/README.md) shows a drawing of every kind. `d6s new gantt plan.d6s` writes the
 source of a page in a file of your own, ready to change.
 
-For a specialised layout, choose a [view](docs/views/README.md) on the first line.
-For example, `tree "Team" [view: org-chart]` describes reporting lines.
+A [view](docs/views/README.md) changes the layout while keeping the same syntax and data.
+For example, add `[view: org-chart]` to the first line of a tree to draw reporting lines.
 Run `d6s new tree team.d6s --view org-chart` for a complete example.
 
 | Kind | Shows |

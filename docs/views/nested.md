@@ -1,20 +1,22 @@
-# Nested scopes
+# Nested groups
 
-A view of [tree](../kinds/tree.md). Create a source with `d6s new tree example.d6s --view nested`.
+Draw a frame around each node and its children. Siblings share a row or stack vertically when the row would be too wide. An icon, description and highlight work on any node.
+
+Use [the tree syntax](../kinds/tree.md). Remove `view: nested` to see the same data in the default layout.
 
 ![Publishing permissions](../../examples/project-scopes.svg)
 
 ```
-tree "Publishing permissions" [view: nested, subtitle: "Scope of the release key"]
+tree "Publishing permissions" [view: nested, subtitle: "Environments and release keys"]
 
-scope organisation "Organisation" [icon: people, description: "Open Atlas Foundation"] {
-  scope project "Project" [icon: folder, description: "Atlas viewer"] {
-    scope repository "Repository" [icon: repo, description: "Web application"] {
-      scope release "Release environment" [icon: shield, description: "Production builds only", highlight]
+node organisation "Organisation" [icon: people, description: "Open Atlas Foundation"] {
+  node project "Project" [icon: folder, description: "Atlas viewer"] {
+    node repository "Repository" [icon: repo, description: "Web application"] {
+      node preview "Preview" [icon: browser, description: "Pull requests"]
+      node release "Release environment" [icon: shield, description: "Production builds only", highlight]
     }
   }
 }
 ```
 
-A scope holds the next scope between its braces. Use two to six levels with optional icons and descriptions.
-A single chain makes each enclosing boundary unambiguous. For siblings, use a tree.
+Run `d6s new tree example.d6s --view nested` to start with this example.

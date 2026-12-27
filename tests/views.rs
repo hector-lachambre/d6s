@@ -13,15 +13,14 @@ fn invalid(source: &str, part: &str) {
 #[test]
 fn the_previous_headers_point_to_their_replacements() {
     for (old, kind, view) in [
-        ("dp-security-matrix", "matrix", "access"),
+        ("dp-security-matrix", "matrix", "badges"),
         ("dp-integration", "architecture", "integration"),
-        ("requirement-traceability", "traceability", "requirements"),
-        ("it-state", "architecture", "it-state"),
+        ("requirement-traceability", "traceability", "table"),
+        ("it-state", "architecture", "lanes"),
         ("org-chart", "tree", "org-chart"),
         ("nested", "tree", "nested"),
         ("steps", "flowchart", "steps"),
-        ("medallion", "layers", "medallion"),
-        ("high-level", "layers", "high-level"),
+        ("high-level", "layers", "columns"),
         ("process", "swimlane", "process"),
     ] {
         let error = d6s::starter(old).unwrap_err();
@@ -30,23 +29,27 @@ fn the_previous_headers_point_to_their_replacements() {
         let source = d6s::starter_view(kind, view).unwrap();
         assert!(source.starts_with(&format!("{kind} \"")));
         assert!(source.lines().next().unwrap().contains(&format!("view: {view}")));
-        drawn(source).unwrap();
+        let svg = drawn(source).unwrap();
+        let base = source.replacen(&format!("view: {view}, "), "", 1);
+        assert_ne!(base, source);
+        assert_ne!(svg, drawn(&base).unwrap(), "{view}");
+        assert_eq!(source.lines().skip(1).collect::<Vec<_>>(), base.lines().skip(1).collect::<Vec<_>>());
     }
-    for kind in ["unit-grid", "polar", "exploded", "axonometric-plan", "sbgn", "procedure-chart"] {
+    for kind in ["medallion", "unit-grid", "polar", "exploded", "axonometric-plan", "sbgn", "procedure-chart"] {
         assert!(d6s::starter(kind).is_err());
     }
 }
 
 #[test]
-fn views_cannot_borrow_options_from_another_grammar() {
+fn views_share_the_family_vocabulary() {
     assert!(d6s::starter_view("tree", "integration").is_err());
     invalid("tree \"T\" [view: steps]", "cannot be");
-    invalid("tree \"T\" [view: org-chart, direction: down]", "not an option");
+    drawn("tree \"T\" [view: org-chart, direction: down]\nnode a").unwrap();
     invalid("tree \"T\" [view: nested, view: org-chart]", "twice");
     invalid("tree \"T\" [view: \"org-chart\"]", "word");
-    invalid("matrix \"T\" [view: access]\nrow a", "not a statement");
+    invalid("matrix \"T\" [view: badges]\nrole a", "not a statement");
     invalid("tree \"T\" [view: nested]\nowner root", "not a statement");
-    drawn("tree \"T\" [\nsubtitle: \"Team\"\nview: org-chart\n]\nowner manager {\nowner analyst\n}").unwrap();
+    drawn("tree \"T\" [\nsubtitle: \"Team\"\nview: org-chart\n]\nnode manager {\nnode analyst\n}").unwrap();
 }
 
 #[test]
@@ -100,4 +103,34 @@ fn a_cycle_needs_no_shared_record() {
     drawn(&source.replace("station s3", &format!("station s3 \"{}\"", "Unbroken".repeat(7)))).unwrap();
     invalid(&format!("{source}\nhub shared"), "already");
     invalid("loop \"T\"\nhub a\nhub b\nstation x\nstation y\nstation z", "at most one");
+}
+
+#[test]
+fn locks_do_not_leak_between_different_layouts() {
+    let source = "architecture \"T\" [view: lanes]\ngroup first {service sender}\ngroup second {store receiver}\nsender -> receiver";
+    let plain = source.replace(" [view: lanes]", "");
+    let draw = |text: &str, lock| d6s::compile(text, Path::new("."), &d6s::Options { lock, theme: None }).unwrap();
+    let lock = draw(source, None).lock.unwrap();
+    let other = draw(&plain, Some(lock.clone())).lock.unwrap();
+    assert_ne!(other, lock);
+    assert_eq!(draw(source, Some(other)).lock.as_ref(), Some(&lock));
+    assert!(draw(source, Some(lock)).lock.is_none());
+}
+
+#[test]
+fn only_a_shared_graph_layout_can_show_changes() {
+    let before = "architecture \"T\" [view: lanes]\ngroup app {service api \"Initial\"}";
+    let after = before.replace("Initial", "New");
+    let merged = |a: &str, b: &str| d6s::diff(a, b).unwrap().unwrap().source;
+    let both = merged(before, &after);
+    assert!(both.contains("view: lanes"));
+    drawn(&both).unwrap();
+    let plain = before.replace(" [view: lanes]", "");
+    let changed = merged(&plain, &after);
+    assert!(!changed.contains("view:"));
+    drawn(&changed).unwrap();
+    let tree = "tree \"T\" [view: nested]\nnode root {node child \"Preview\"}";
+    let diff = merged(tree, &tree.replace("Preview", "Release"));
+    assert!(!diff.contains("view:"));
+    drawn(&diff).unwrap();
 }

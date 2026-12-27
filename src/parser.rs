@@ -108,7 +108,6 @@ impl Builder {
         let (title, _) = header.expect_text("the title of the diagram")?;
         header.end()?;
         let options = &header.options;
-        let kind = options.text("view").and_then(|view| kind.view(&view)).unwrap_or(kind);
         let grammar = &kind.grammar;
         options.check(&format!("`{word}`"), grammar.options)?;
         let mut legends = Vec::new();
@@ -119,6 +118,7 @@ impl Builder {
         let legend = Legend { highlight: legend(grammar::LEGEND_HIGHLIGHT), dashed: legend(grammar::LEGEND_DASHED) };
         let diagram = Diagram {
             kind,
+            view: options.text("view").and_then(|name| kind.view(&name)),
             delta: options.has(grammar::DELTA.name),
             title,
             subtitle: options.text(grammar::SUBTITLE.name),
@@ -530,6 +530,16 @@ impl Builder {
         self.resolve_phases()?;
         self.resolve_grid()?;
         self.validate()?;
+        if let Some(view) = self.diagram.view {
+            if view.is_fixed() && (self.diagram.grid.is_some() || self.diagram.delta) {
+                return Err(Diagnostic::at(self.header, format!("the `{}` view has a fixed layout", view.name))
+                    .help("remove the view to use a grid or show changes"));
+            }
+            (view.check)(&self.diagram).map_err(|mut error| {
+                error.span.get_or_insert(self.header);
+                error
+            })?;
+        }
         Ok(self.diagram)
     }
 
@@ -584,7 +594,7 @@ impl Builder {
         let Some(span) = self.numbered else { return Ok(()) };
         let mut numbers = 1..;
         let is_kept = |change: Option<Change>| change != Some(Change::Removed);
-        let counted = match self.diagram.kind.traits.numbered {
+        let counted = match self.diagram.traits().numbered {
             Numbered::Links => {
                 let links = self.diagram.steps.iter_mut().filter_map(|step| match step {
                     Step::Message(edge) if is_kept(edge.change) => Some(edge),
@@ -774,6 +784,7 @@ impl Builder {
 /// `a, b -> c, d "Label"`: one link from each source to each target.
 pub fn link(builder: &mut Builder, statement: Statement) -> Result<()> {
     let here = statement.words.here();
+    let icon = icon(&statement.options)?;
     links(builder, statement, |words| {
         if words.peek() == Some(&Token::Send) {
             return Err(Diagnostic::at(words.here(), "`->>` only exists in a sequence").help("write `->`"));
@@ -782,7 +793,7 @@ pub fn link(builder: &mut Builder, statement: Statement) -> Result<()> {
         let arrow = words.arrow();
         let (dashed, both_ways) =
             arrow.ok_or_else(|| Diagnostic::at(at, "expected a link").help("for example `a, b -> c`"))?;
-        Ok(Edge { dashed, both_ways, ..Edge::new(here) })
+        Ok(Edge { dashed, both_ways, icon, ..Edge::new(here) })
     })
 }
 
@@ -821,7 +832,7 @@ pub fn phase(builder: &mut Builder, mut statement: Statement) -> Result<()> {
 pub fn links(
     builder: &mut Builder,
     mut statement: Statement,
-    symbol: impl Fn(&mut source::Words) -> Result<Edge>,
+    symbol: impl FnOnce(&mut source::Words) -> Result<Edge>,
 ) -> Result<()> {
     let sources = statement.words.names("the element the link starts from")?;
     let edge = symbol(&mut statement.words)?;

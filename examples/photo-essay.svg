@@ -5,9 +5,9 @@
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="48" y="76" font-size="38" font-weight="600" fill="#15253B">Preparing a photo essay</text>
 <text x="48" y="112" font-size="20" font-weight="400" fill="#394E64">From the first brief to publication</text>
-<path d="M151.2 276L976.8 276" stroke="#91A5BA" stroke-width="2.4" stroke-linecap="butt"/>
 <g transform="translate(125.2 164) scale(2.17)" fill="none" stroke="#304961" stroke-width="1.75"><path d="M13.5 2H7a2.5 2.5 0 0 0-2.5 2.5v15A2.5 2.5 0 0 0 7 22h10a2.5 2.5 0 0 0 2.5-2.5V8ZM13.5 2v4A2 2 0 0 0 15.5 8h4M8.5 13h7M8.5 17H13"/></g>
-<ellipse cx="151.2" cy="276" rx="39" ry="39" fill="#FFFFFF"/>
+<path d="M180.2 276L317.6 276" fill="none" stroke="#3E536B" stroke-width="2.75"/>
+<path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(328.6 276) rotate(0)" fill="#3E536B"/>
 <ellipse cx="151.2" cy="276" rx="29" ry="29" fill="#E6EEF6"/>
 <text x="151.2" y="284" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">01</text>
 <text x="151.2" y="355" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Brief</text>
@@ -15,7 +15,8 @@
 <text x="151.2" y="414" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">and its audience</text>
 <g transform="translate(331.6 164) scale(2.17)" fill="none" stroke="#304961" stroke-width="1.75"><path d="M12 22c4.75-4.75 7.5-8.5 7.5-12.25a7.5 7.5 0 0 0-15 0C4.5 13.5 7.25 17.25 12 22Z"/>
   <circle cx="12" cy="9.75" r="2.75"/></g>
-<ellipse cx="357.6" cy="276" rx="39" ry="39" fill="#FFFFFF"/>
+<path d="M386.6 276L519 276" fill="none" stroke="#3E536B" stroke-width="2.75"/>
+<path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(530 276) rotate(0)" fill="#3E536B"/>
 <ellipse cx="357.6" cy="276" rx="29" ry="29" fill="#E6EEF6"/>
 <text x="357.6" y="284" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">02</text>
 <text x="357.6" y="355" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Scout</text>
@@ -24,14 +25,16 @@
 <g transform="translate(538 164) scale(2.17)" fill="none" stroke="#244EDD" stroke-width="1.75"><rect x="3" y="3" width="18" height="18" rx="3"/>
   <circle cx="8.5" cy="8.5" r="1.5"/>
   <path d="M21 15l-4.5-4.5a2.12 2.12 0 0 0-3 0L4 20"/></g>
-<ellipse cx="564" cy="276" rx="39" ry="39" fill="#FFFFFF"/>
+<path d="M598 276L730.4 276" fill="none" stroke="#3E536B" stroke-width="2.75"/>
+<path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(741.4 276) rotate(0)" fill="#3E536B"/>
 <ellipse cx="564" cy="276" rx="34" ry="34" fill="#244EDD"/>
 <text x="564" y="284" font-size="22" font-weight="600" fill="#FFFFFF" text-anchor="middle">03</text>
 <text x="564" y="355" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Shoot</text>
 <text x="564" y="390" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">Capture portraits</text>
 <text x="564" y="414" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">and context</text>
 <g transform="translate(744.4 164) scale(2.17)" fill="none" stroke="#304961" stroke-width="1.75"><path d="m3.5 12.25 5.5 5.5L20.5 6.25"/></g>
-<ellipse cx="770.4" cy="276" rx="39" ry="39" fill="#FFFFFF"/>
+<path d="M799.4 276L936.8 276" fill="none" stroke="#3E536B" stroke-width="2.75"/>
+<path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(947.8 276) rotate(0)" fill="#3E536B"/>
 <ellipse cx="770.4" cy="276" rx="29" ry="29" fill="#E6EEF6"/>
 <text x="770.4" y="284" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">04</text>
 <text x="770.4" y="355" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Edit</text>
@@ -39,7 +42,6 @@
 <text x="770.4" y="414" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">of images</text>
 <g transform="translate(950.8 164) scale(2.17)" fill="none" stroke="#304961" stroke-width="1.75"><circle cx="12" cy="12" r="9.5"/>
   <path d="M2.5 12h19M12 2.5c5.25 5.5 5.25 13.5 0 19M12 2.5c-5.25 5.5-5.25 13.5 0 19"/></g>
-<ellipse cx="976.8" cy="276" rx="39" ry="39" fill="#FFFFFF"/>
 <ellipse cx="976.8" cy="276" rx="29" ry="29" fill="#E6EEF6"/>
 <text x="976.8" y="284" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">05</text>
 <text x="976.8" y="355" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Publish</text>

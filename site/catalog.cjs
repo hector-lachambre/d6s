@@ -63,13 +63,13 @@ const groups = {
 };
 
 const variants = {
-  architecture: [['IT inventory', 'collections-inventory'], ['Integration', 'archive-platform']],
+  architecture: [['Group lanes', 'collections-inventory'], ['Integration', 'archive-platform']],
   flowchart: [['Numbered steps', 'photo-essay']],
-  swimlane: [['Business process', 'journal-publication']],
+  swimlane: [['Process steps', 'journal-publication']],
   tree: [['Nested scopes', 'project-scopes'], ['Organisation chart', 'festival-teams']],
-  layers: [['High-level architecture', 'station-data-stack'], ['Medallion architecture', 'survey-quality']],
-  matrix: [['Access matrix', 'research-access']],
-  traceability: [['Requirements', 'ticket-requirements']],
+  layers: [['Columns', 'station-data-stack']],
+  matrix: [['Badges', 'research-access']],
+  traceability: [['Table', 'ticket-requirements']],
   loop: [['Shared record', 'field-feedback']],
 };
 

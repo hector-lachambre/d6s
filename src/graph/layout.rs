@@ -404,7 +404,7 @@ impl<'a> Dimensioner<'a> {
 
     /// Whether each row of the drawing has its own columns.
     fn has_bands(&self) -> bool {
-        self.diagram.kind.traits.trunk.is_some()
+        self.diagram.traits().trunk.is_some()
     }
 
     /// Everything on the tracks of the grid.

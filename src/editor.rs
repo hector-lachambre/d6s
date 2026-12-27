@@ -221,20 +221,7 @@ fn newline(tokens: &[Spanned], line: usize) -> Spanned {
 
 fn kind(tokens: &[Spanned]) -> Option<&'static Kind> {
     match tokens.first() {
-        Some((Token::Word(word), _)) => {
-            let family = Kind::named(word)?;
-            if family.views.is_empty() {
-                return Some(family);
-            }
-            let header = pieces(tokens).into_iter().next()?;
-            let view = header.tokens.windows(3).find_map(|tokens| match tokens {
-                [(Token::Word(key), _), (Token::Colon, _), (Token::Word(value), _)] if key == "view" => {
-                    family.view(value)
-                }
-                _ => None,
-            });
-            Some(view.unwrap_or(family))
-        }
+        Some((Token::Word(word), _)) => Kind::named(word),
         _ => None,
     }
 }

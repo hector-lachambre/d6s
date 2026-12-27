@@ -11,18 +11,18 @@ const examples = [
     "views": [
       {
         "kind": "architecture",
-        "label": "IT inventory",
+        "label": "Group lanes",
         "file": "collections-inventory",
         "title": "Museum collections",
-        "source": "architecture \"Museum collections\" [view: it-state, subtitle: \"Current systems and manual exchanges\"]\n\nzone registration \"Registration\" {\n  system records \"Accession register\" [icon: file, description: \"Local workbook\"]\n  system images \"Photo library\" [icon: image]\n}\nzone curation \"Curation\" {\n  system drive \"Shared drive\" [icon: folder, highlight, issue: \"No version history\"]\n  store catalog \"Collections DB\"\n}\nzone outreach \"Outreach\" {\n  system website \"Public catalogue\" [icon: globe]\n  external partner \"Partner museums\"\n}\n\nrecords -> drive \"CSV\"\nimages -> drive \"JPEG\"\ndrive -> catalog \"Manual import\"\ncatalog -> website \"Nightly export\"\ndrive -> partner \"Email\"\n",
-        "reference": "views/it-state"
+        "source": "architecture \"Museum collections\" [view: lanes, subtitle: \"Current systems and manual exchanges\"]\n\ngroup registration \"Registration\" {\n  service records \"Accession register\" [icon: file, description: \"Local workbook\"]\n  service images \"Photo library\" [icon: image]\n}\ngroup curation \"Curation\" {\n  service drive \"Shared drive\" [icon: folder, highlight, description: \"No version history\"]\n  store catalog \"Collections DB\"\n}\ngroup outreach \"Outreach\" {\n  service website \"Public catalogue\" [icon: globe]\n  external partner \"Partner museums\"\n}\n\nrecords -> drive \"CSV\"\nimages -> drive \"JPEG\"\ndrive -> catalog \"Manual import\"\ncatalog -> website \"Nightly export\"\ndrive -> partner \"Email\"\n",
+        "reference": "views/lanes"
       },
       {
         "kind": "architecture",
         "label": "Integration",
         "file": "archive-platform",
         "title": "Digital archive",
-        "source": "architecture \"Digital archive\" [view: integration, subtitle: \"Source systems, platform interfaces and applications\"]\n\nsource scanner \"Scan stations\"\nsource library \"Library system\"\nsource museum \"Collections\"\nsource field \"Field records\"\n\ninterface files \"Object storage\" [description: \"Original documents\"]\ninterface search \"Search index\" [description: \"Catalogue metadata\", highlight]\ninterface stream \"Event stream\" [description: \"Change notifications\"]\n\nconsumer reader \"Document reader\"\nconsumer portal \"Public catalogue\"\nconsumer staff \"Staff portal\"\nconsumer jobs \"Index workers\"\n\nscanner -> files \"S3\"\nlibrary -> search \"OAI-PMH\"\nmuseum -> search \"HTTPS\"\nfield -> stream \"MQTT\"\nfiles -> reader \"HTTPS\"\nsearch -> portal \"REST\"\nsearch -> staff \"GraphQL\"\nstream -> jobs \"AMQP\"\n",
+        "source": "architecture \"Digital archive\" [view: integration, subtitle: \"Source systems, platform interfaces and applications\"]\n\nexternal scanner \"Scan stations\" [icon: image]\nexternal library \"Library system\" [icon: repo]\nexternal museum \"Collections\" [icon: home]\nexternal field \"Field records\" [icon: file]\n\nstore files \"Object storage\" [icon: bucket, description: \"Original documents\"]\nservice search \"Search index\" [icon: search, description: \"Catalogue metadata\", highlight]\nqueue stream \"Event stream\" [description: \"Change notifications\"]\n\nexternal reader \"Document reader\" [icon: browser]\nexternal portal \"Public catalogue\" [icon: globe]\nexternal staff \"Staff portal\" [icon: people]\nexternal jobs \"Index workers\" [icon: processor]\n\nscanner -> files \"S3\"\nlibrary -> search \"OAI-PMH\"\nmuseum -> search \"HTTPS\"\nfield -> stream \"MQTT\"\nfiles -> reader \"HTTPS\"\nsearch -> portal \"REST\"\nsearch -> staff \"GraphQL\"\nstream -> jobs \"AMQP\"\n",
         "reference": "views/integration"
       }
     ]
@@ -128,19 +128,11 @@ const examples = [
     "views": [
       {
         "kind": "layers",
-        "label": "High-level architecture",
+        "label": "Columns",
         "file": "station-data-stack",
         "title": "Station operations",
-        "source": "layers \"Station operations\" [view: high-level, subtitle: \"Passenger information platform\"]\n\nstage sources \"Sources\" {\n  component gates \"Ticket gates\" [icon: gateway]\n  component sensors \"Sensors\" [icon: activity]\n}\nstage ingest \"Ingestion\" {\n  component events \"Event broker\" [icon: queue]\n}\nstage storage \"Storage\" {\n  component history \"Data lake\" [icon: bucket]\n  component live \"Live store\" [icon: store, highlight]\n}\nstage serving \"Serving\" {\n  component query \"Query API\" [icon: code]\n}\nstage display \"Display\" {\n  component boards \"Departure boards\" [icon: dashboard]\n  component mobile \"Mobile app\" [icon: mobile]\n}\n\ncapability orchestration \"Orchestration\" [description: \"Job scheduling and retries\", icon: pipeline]\ncapability identity \"Identity\" [description: \"Service accounts and role assignments\", icon: shield]\ncapability metrics \"Observability\" [description: \"Metrics, logs and traces\", icon: chart]\n",
-        "reference": "views/high-level"
-      },
-      {
-        "kind": "layers",
-        "label": "Medallion architecture",
-        "file": "survey-quality",
-        "title": "Station usage surveys",
-        "source": "layers \"Station usage surveys\" [view: medallion, subtitle: \"One survey through three data quality tiers\"]\n\ntier bronze \"Bronze\" [storage: \"survey-raw\", tool: \"Collector\", format: \"JSON\", writer: \"Field team\", example: \"Original response\"]\ntier silver \"Silver\" [storage: \"survey-clean\", tool: \"Validation job\", format: \"Parquet\", writer: \"Data engineers\", example: \"Validated station code\"]\ntier gold \"Gold\" [storage: \"survey-marts\", tool: \"SQL model\", format: \"Iceberg\", writer: \"Analysts\", example: \"Trips per station\", highlight]\n",
-        "reference": "views/medallion"
+        "source": "layers \"Station operations\" [view: columns, subtitle: \"Passenger information platform\"]\n\nlayer sources \"Sources\" {\n  component gates \"Ticket gates\" [icon: gateway]\n  component sensors \"Sensors\" [icon: activity]\n}\nlayer ingest \"Ingestion\" {\n  component events \"Event broker\" [icon: queue]\n}\nlayer storage \"Storage\" {\n  component history \"Data lake\" [icon: bucket]\n  component live \"Live store\" [icon: store, highlight]\n}\nlayer serving \"Serving\" {\n  component query \"Query API\" [icon: code]\n}\nlayer display \"Display\" {\n  component boards \"Departure boards\" [icon: dashboard]\n  component mobile \"Mobile app\" [icon: mobile]\n}\n\nacross shared \"Shared services\" {\n  component orchestration \"Orchestration\" [description: \"Job scheduling and retries\", icon: pipeline]\n  component identity \"Identity\" [description: \"Accounts and roles\", icon: shield]\n  component metrics \"Observability\" [description: \"Metrics, logs and traces\", icon: chart]\n}\n",
+        "reference": "views/columns"
       }
     ]
   },
@@ -197,7 +189,7 @@ const examples = [
         "label": "Numbered steps",
         "file": "photo-essay",
         "title": "Preparing a photo essay",
-        "source": "flowchart \"Preparing a photo essay\" [view: steps, subtitle: \"From the first brief to publication\"]\n\nstep brief \"Brief\" [icon: file, description: \"Define the story and its audience\"]\nstep scout \"Scout\" [icon: location, description: \"Choose locations and lighting\"]\nstep shoot \"Shoot\" [icon: image, description: \"Capture portraits and context\", highlight]\nstep edit \"Edit\" [icon: check, description: \"Select a sequence of images\"]\nstep publish \"Publish\" [icon: globe, description: \"Add captions and credits\"]\n",
+        "source": "flowchart \"Preparing a photo essay\" [view: steps, subtitle: \"From the first brief to publication\"]\n\nstep brief \"Brief\" [icon: file, description: \"Define the story and its audience\"]\nstep scout \"Scout\" [icon: location, description: \"Choose locations and lighting\"]\nstep shoot \"Shoot\" [icon: image, description: \"Capture portraits and context\", highlight]\nstep edit \"Edit\" [icon: check, description: \"Select a sequence of images\"]\nstep publish \"Publish\" [icon: globe, description: \"Add captions and credits\"]\n\nbrief -> scout -> shoot -> edit -> publish\n",
         "reference": "views/steps"
       }
     ]
@@ -213,10 +205,10 @@ const examples = [
     "views": [
       {
         "kind": "swimlane",
-        "label": "Business process",
+        "label": "Process steps",
         "file": "journal-publication",
         "title": "Journal publication",
-        "source": "swimlane \"Journal publication\" [view: process, subtitle: \"Editorial handoffs from submission to release\"]\n\nlane author \"Author\"\nlane editor \"Editor\"\nlane production \"Production\"\n\nstep submit \"Submit\" [lane: author, tool: \"Portal\", output: \"Manuscript\"]\nstep review \"Review\" [lane: editor, tool: \"Review form\", output: \"Decision\"]\nstep amend \"Revise\" [lane: author, tool: \"Text editor\", output: \"Final copy\"]\nstep compose \"Typeset\" [lane: production, tool: \"Layout editor\", output: \"Page proofs\", highlight]\nstep approve \"Approve\" [lane: editor, tool: \"Proof viewer\", output: \"Signed proof\"]\nstep release \"Publish\" [lane: production, tool: \"Repository\", output: \"Article\"]\n",
+        "source": "swimlane \"Journal publication\" [view: process, subtitle: \"Editorial handoffs from submission to release\"]\n\nlane author \"Author\" [icon: person] {\n  step submit \"Submit\" [description: \"Manuscript\"]\n  step amend \"Revise\" [description: \"Final copy\"]\n}\nlane editor \"Editor\" [icon: edit] {\n  step review \"Review\" [description: \"Decision\"]\n  step approve \"Approve\" [description: \"Signed proof\"]\n}\nlane production \"Production\" [icon: people] {\n  step compose \"Typeset\" [description: \"Page proofs\", highlight]\n  step release \"Publish\" [description: \"Article\"]\n}\n\nsubmit -> review -> amend -> compose -> approve -> release\n",
         "reference": "views/process"
       }
     ]
@@ -322,11 +314,11 @@ const examples = [
     "views": [
       {
         "kind": "matrix",
-        "label": "Access matrix",
+        "label": "Badges",
         "file": "research-access",
         "title": "Research data access",
-        "source": "matrix \"Research data access\" [view: access, subtitle: \"Effective permissions by team\"]\n\nrole admin \"Administrators\"\nrole curator \"Curators\"\nrole analyst \"Analysts\"\nrole guest \"Visitors\"\n\ncomponent originals \"Original files\"\ncomponent clean \"Prepared data\"\ncomponent catalog \"Catalogue\"\ncomponent lab \"Notebooks\"\ncomponent public \"Public extracts\"\n\nadmin -> originals, clean, catalog, lab, public \"full\"\ncurator -> originals \"read\"\ncurator -> clean, catalog, lab, public \"write\"\nanalyst -> clean, catalog, public \"read\"\nanalyst -> lab \"write\"\nguest -> public \"read\"\n",
-        "reference": "views/access"
+        "source": "matrix \"Research data access\" [view: badges, subtitle: \"Permissions by team and dataset\"]\n\ncolumn admin \"Administrators\" [icon: shield]\ncolumn curator \"Curators\" [icon: folder]\ncolumn analyst \"Analysts\" [icon: chart, highlight]\ncolumn guest \"Visitors\" [icon: globe]\n\nrow originals \"Original files\" [icon: file]\nrow clean \"Prepared data\" [icon: store]\nrow catalog \"Catalogue\" [icon: repo]\nrow lab \"Notebooks\" [icon: code]\nrow public \"Public extracts\" [icon: external]\n\noriginals, clean, catalog, lab, public -> admin \"Full\" [icon: key]\noriginals -> curator \"Read\" [icon: eye]\nclean, catalog, lab, public -> curator \"Write\" [icon: edit]\nclean, catalog, public -> analyst \"Read\" [icon: eye]\nlab -> analyst \"Write\" [icon: edit]\npublic -> guest \"Read\" [icon: eye]\noriginals -> analyst, guest \"Denied\" [icon: lock]\n",
+        "reference": "views/badges"
       }
     ]
   },
@@ -341,11 +333,11 @@ const examples = [
     "views": [
       {
         "kind": "traceability",
-        "label": "Requirements",
+        "label": "Table",
         "file": "ticket-requirements",
         "title": "Ticket reservations",
-        "source": "traceability \"Ticket reservations\" [view: requirements, subtitle: \"Coverage of the booking rules\"]\n\nsource policy \"Booking policy, section 4\"\nsource audit \"Audit checklist, item 7\"\ndesign seat \"Seat allocation\"\ndesign ledger \"Payment journal\"\ntest parallel \"Concurrent requests\"\ntest retry \"Duplicate callback\"\n\nrequirement r01 \"Reserve a seat only once\" [source: policy, design: seat, test: parallel]\nrequirement r02 \"Record each payment once\" [source: audit, design: ledger, test: retry]\nrequirement r03 \"Release a seat after ten minutes\" [source: policy, design: seat]\nrequirement r04 \"Keep a cancellation receipt\" [source: audit]\n",
-        "reference": "views/requirements"
+        "source": "traceability \"Ticket reservations\" [view: table, subtitle: \"Coverage of the booking rules\"]\n\nstage origin \"Source\" {\n  item policy \"Booking policy, section 4\"\n  item audit \"Audit checklist, item 7\"\n}\nstage design \"Design\" {\n  item seat \"Seat allocation\"\n  item ledger \"Payment journal\"\n}\nstage test \"Verification\" {\n  item parallel \"Concurrent requests\"\n  item retry \"Duplicate callback\"\n}\n\ntrace r01 \"Reserve a seat only once\" [items: policy, seat, parallel]\ntrace r02 \"Record each payment once\" [items: audit, ledger, retry]\ntrace r03 \"Release a seat after ten minutes\" [items: policy, seat]\ntrace r04 \"Keep a cancellation receipt\" [items: audit]\n",
+        "reference": "views/table"
       }
     ]
   },
@@ -363,7 +355,7 @@ const examples = [
         "label": "Nested scopes",
         "file": "project-scopes",
         "title": "Publishing permissions",
-        "source": "tree \"Publishing permissions\" [view: nested, subtitle: \"Scope of the release key\"]\n\nscope organisation \"Organisation\" [icon: people, description: \"Open Atlas Foundation\"] {\n  scope project \"Project\" [icon: folder, description: \"Atlas viewer\"] {\n    scope repository \"Repository\" [icon: repo, description: \"Web application\"] {\n      scope release \"Release environment\" [icon: shield, description: \"Production builds only\", highlight]\n    }\n  }\n}\n",
+        "source": "tree \"Publishing permissions\" [view: nested, subtitle: \"Environments and release keys\"]\n\nnode organisation \"Organisation\" [icon: people, description: \"Open Atlas Foundation\"] {\n  node project \"Project\" [icon: folder, description: \"Atlas viewer\"] {\n    node repository \"Repository\" [icon: repo, description: \"Web application\"] {\n      node preview \"Preview\" [icon: browser, description: \"Pull requests\"]\n      node release \"Release environment\" [icon: shield, description: \"Production builds only\", highlight]\n    }\n  }\n}\n",
         "reference": "views/nested"
       },
       {
@@ -371,7 +363,7 @@ const examples = [
         "label": "Organisation chart",
         "file": "festival-teams",
         "title": "Festival production",
-        "source": "tree \"Festival production\" [view: org-chart, subtitle: \"Responsibilities and contact routes\"]\n\nowner office \"Festival director\" [contact: \"#production\", description: \"Programme and budget\", highlight] {\n  owner artists \"Artists\" [contact: \"#artists\", description: \"Bookings and contracts\"] {\n    owner music \"Music lead\" [contact: \"#music\", description: \"Concerts\"]\n    owner theatre \"Theatre lead\" [contact: \"#theatre\", description: \"Performances\"]\n  }\n  owner venue \"Venue manager\" [contact: \"#venue\", description: \"Site operations\"] {\n    owner stage \"Stage manager\" [contact: \"#stage\", description: \"Stage changes\"]\n    owner sound \"Sound lead\" [contact: \"#audio\", description: \"Audio production\"]\n  }\n  owner public \"Audience team\" [contact: \"#audience\", description: \"Visitor services\"] {\n    owner tickets \"Box office\" [contact: \"#tickets\", description: \"Reservations\"]\n    owner access \"Access lead\" [description: \"Accessibility\", vacant]\n  }\n}\n",
+        "source": "tree \"Festival production\" [view: org-chart, subtitle: \"Responsibilities and contact routes\"]\n\nnode office \"Festival director\" [description: \"Programme · #production\", highlight] {\n  node artists \"Artists\" [description: \"Bookings · #artists\"] {\n    node music \"Music lead\" [description: \"Concerts · #music\"]\n    node theatre \"Theatre lead\" [description: \"Performances · #theatre\"]\n  }\n  node venue \"Venue manager\" [description: \"Site operations · #venue\"] {\n    node stage \"Stage manager\" [description: \"Setup · #stage\"]\n    node sound \"Sound lead\" [description: \"Sound · #audio\"]\n  }\n  node public \"Audience team\" [description: \"Visitors · #audience\"] {\n    node tickets \"Box office\" [description: \"Reservations · #tickets\"]\n    node access \"Access lead\" [description: \"Vacant\"]\n  }\n}\n",
         "reference": "views/org-chart"
       }
     ]

@@ -10,11 +10,10 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 use std::collections::BTreeMap;
 
-pub(super) const VIEW: Choice<'static> =
-    Choice::one_of("view", &["requirements"], "Select a specialised view of this diagram");
+const VIEW: Choice<'static> = Choice::one_of("view", &["table"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[("requirements", &super::requirement_traceability::KIND)],
+    views: &[&super::trace_table::VIEW],
     name: "traceability",
     help: "Linked records across stages, with missing links shown explicitly",
     page: include_str!("../../docs/kinds/traceability.md"),
@@ -48,12 +47,12 @@ pub static KIND: Kind = Kind {
 const TRACE: &[Choice] =
     &[HIGHLIGHT, Choice::names("items", "feed, report", "Records in stage order, omitting missing stages")];
 
-struct Path {
-    id: usize,
-    cells: Vec<Option<usize>>,
+pub(super) struct Path {
+    pub id: usize,
+    pub cells: Vec<Option<usize>>,
 }
 
-fn paths(d: &Diagram) -> Result<Vec<Path>> {
+pub(super) fn paths(d: &Diagram) -> Result<Vec<Path>> {
     let stages = boards::named(d, "stage");
     if stages.len() < 2 {
         return Err(Diagnostic::new("traceability needs at least two stages").help("give each stage its own block"));

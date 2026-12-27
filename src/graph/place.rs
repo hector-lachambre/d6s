@@ -327,7 +327,7 @@ impl<'a> Problem<'a> {
         let mut reached = origin;
         while let Some(next) = (0..links.len()).find(|&l| links[l].0 == reached && !backward[l]) {
             // Without a direction, there is no first step.
-            if opening.len() == 2 || !diagram.kind.traits.is_directed {
+            if opening.len() == 2 || !diagram.traits().is_directed {
                 break;
             }
             opening.push(next);
@@ -397,7 +397,7 @@ impl<'a> Problem<'a> {
     pub fn effort(&self) -> usize {
         let effort = (48 / self.diagram.nodes.len().max(1)).clamp(1, 4);
         // Without a direction to follow, there are more ways to go wrong.
-        if self.diagram.kind.traits.is_directed { effort } else { 2 * effort }
+        if self.diagram.traits().is_directed { effort } else { 2 * effort }
     }
 
     fn holds(&self, group: GroupId, node: NodeId) -> bool {
@@ -1322,7 +1322,7 @@ fn spine(diagram: &Diagram, links: &[(NodeId, NodeId)], backward: &[bool]) -> Ve
 /// Pairs of sibling groups of the same kind that hold the same elements.
 /// Elements linked to most of the others.
 pub fn hubs(diagram: &Diagram) -> Vec<NodeId> {
-    if diagram.kind.traits.is_single_path {
+    if diagram.traits().is_single_path {
         return Vec::new();
     }
     let links = node_links(diagram);
@@ -1427,7 +1427,7 @@ fn ranks(diagram: &Diagram, links: &[(NodeId, NodeId)]) -> Vec<Vec<NodeId>> {
 
 /// Elements of the same group that come after the same ones and lead to the same ones.
 pub fn parallels(diagram: &Diagram, links: &[(NodeId, NodeId)]) -> Vec<(NodeId, NodeId)> {
-    if diagram.kind.traits.is_single_path {
+    if diagram.traits().is_single_path {
         return Vec::new();
     }
     let count = diagram.nodes.len();

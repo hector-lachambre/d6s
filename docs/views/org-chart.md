@@ -1,28 +1,28 @@
 # Organisation chart
 
-A view of [tree](../kinds/tree.md). Create a source with `d6s new tree example.d6s --view org-chart`.
+Place the root at the top and each generation on its own row. Nodes can represent people, components or work items. Add a description for responsibilities or a contact.
+
+Use [the tree syntax](../kinds/tree.md). Remove `view: org-chart` to see the same data in the default layout.
 
 ![Festival production](../../examples/festival-teams.svg)
 
 ```
 tree "Festival production" [view: org-chart, subtitle: "Responsibilities and contact routes"]
 
-owner office "Festival director" [contact: "#production", description: "Programme and budget", highlight] {
-  owner artists "Artists" [contact: "#artists", description: "Bookings and contracts"] {
-    owner music "Music lead" [contact: "#music", description: "Concerts"]
-    owner theatre "Theatre lead" [contact: "#theatre", description: "Performances"]
+node office "Festival director" [description: "Programme · #production", highlight] {
+  node artists "Artists" [description: "Bookings · #artists"] {
+    node music "Music lead" [description: "Concerts · #music"]
+    node theatre "Theatre lead" [description: "Performances · #theatre"]
   }
-  owner venue "Venue manager" [contact: "#venue", description: "Site operations"] {
-    owner stage "Stage manager" [contact: "#stage", description: "Stage changes"]
-    owner sound "Sound lead" [contact: "#audio", description: "Audio production"]
+  node venue "Venue manager" [description: "Site operations · #venue"] {
+    node stage "Stage manager" [description: "Setup · #stage"]
+    node sound "Sound lead" [description: "Sound · #audio"]
   }
-  owner public "Audience team" [contact: "#audience", description: "Visitor services"] {
-    owner tickets "Box office" [contact: "#tickets", description: "Reservations"]
-    owner access "Access lead" [description: "Accessibility", vacant]
+  node public "Audience team" [description: "Visitors · #audience"] {
+    node tickets "Box office" [description: "Reservations · #tickets"]
+    node access "Access lead" [description: "Vacant"]
   }
 }
 ```
 
-Declare one owner at the top. Put direct reports in the owner's block.
-The description names the responsibility. Use `contact` for the preferred route, or `vacant` for an unfilled position.
-Every level shares one horizontal line and each manager has a separate reporting bus.
+Run `d6s new tree example.d6s --view org-chart` to start with this example.

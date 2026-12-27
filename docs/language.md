@@ -68,7 +68,7 @@ The compiler refuses an option that a statement does not have, and tells which o
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/dark/icons.svg">
-  <img src="images/icons.svg" alt="The 48 built-in icons with their names, by theme" width="720">
+  <img src="images/icons.svg" alt="The 50 built-in icons with their names, by theme" width="720">
 </picture>
 
 The AWS icons come from the [official package](https://aws.amazon.com/architecture/icons/) of July 2026, converted by

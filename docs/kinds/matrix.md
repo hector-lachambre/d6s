@@ -30,7 +30,10 @@ monitor -> ops "Prepares"
 ```
 
 Declare rows and columns in reading order. An arrow from a row to a column supplies
-the cell label. Use a list of columns to repeat the same text. Each pair accepts one label.
+the cell value. Use a list of rows or columns to repeat a value. Each pair accepts one assignment.
+Use `icon` on a row, column or assignment, for example `build -> engineering "Ready" [icon: check]`.
+A cell can also contain just an icon, as in `verify -> qa [icon: eye]`.
+Use `icon: none` to remove an icon from a labelled cell. See the [icon catalogue](../language.md).
 An empty cell has a short line. Highlight one column to follow it across rows.
 
 For a compatibility matrix, use formats as rows, clients as columns and labels such as
@@ -38,4 +41,4 @@ For a compatibility matrix, use formats as rows, clients as columns and labels s
 
 ## Views
 
-- [`view: access`](../views/access.md) for access matrix.
+- [`view: badges`](../views/badges.md) for matrix badges.

@@ -5,3 +5,5 @@ step scout "Scout" [icon: location, description: "Choose locations and lighting"
 step shoot "Shoot" [icon: image, description: "Capture portraits and context", highlight]
 step edit "Edit" [icon: check, description: "Select a sequence of images"]
 step publish "Publish" [icon: globe, description: "Add captions and credits"]
+
+brief -> scout -> shoot -> edit -> publish

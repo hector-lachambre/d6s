@@ -1,91 +1,81 @@
-//! Concentric scope boundaries. Labels are measured before any inset is drawn.
-use super::{
-    Kind,
-    nesting::{self, Nesting},
-};
-use crate::diagnostic::{Diagnostic, Result};
+//! Measure subtrees from the leaves up, then draw the parent's frame before the children.
+use super::{View, caption::Caption, nesting::Nesting};
+use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
-use crate::model::{Diagram, Role};
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
+use crate::model::Diagram;
+use crate::svg::{Canvas, MARGIN};
+use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static KIND: Kind = Kind {
-    name: "tree",
-    help: "Containment boundaries from the broadest scope to the most specific",
-    page: include_str!("../../docs/views/nested.md"),
-    grammar: Grammar {
-        options: &[super::tree::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
-        keywords: &[&[Keyword {
-            options: &[ICON, DESCRIPTION, HIGHLIGHT],
-            ..element("scope", Role::Item, Icon::None, "One boundary around the next scope")
-        }]],
-        is_nested: true,
-        link: None,
-        finish: |b| {
-            nesting::check_titles(b)?;
-            let nodes = &b.diagram.nodes;
-            if !(2..=6).contains(&nodes.len()) || Nesting::new(nodes).levels() != nodes.len() {
-                return Err(Diagnostic::at(b.header, "expected one chain of two to six scopes")
-                    .help("place each inner scope inside the previous one"));
-            }
-            Ok(())
-        },
-        ..Grammar::GRAPH
-    },
-    render: Some(render),
-    ..Kind::GRAPH
-};
+pub static VIEW: View = View::new("nested", include_str!("../../docs/views/nested.md"), render);
+
+const INSET: f64 = 26.0;
+const GAP: f64 = 16.0;
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
+    let tree = Nesting::new(&d.nodes);
+    let labels: Vec<_> = d.nodes.iter().map(|n| Caption::new(n, f, 320.0)).collect();
+    let mut places = vec![Rect::new(0.0, 0.0, 0.0, 0.0); labels.len()];
+    let mut stacked = vec![false; labels.len()];
+    for (i, children) in tree.children.iter().enumerate().rev() {
+        let mut w = (labels[i].width + 2.0 * INSET).max(204.0);
+        let mut h = labels[i].height + 2.0 * INSET;
+        if !children.is_empty() {
+            let gaps = (children.len() - 1) as f64 * GAP;
+            let across = children.iter().map(|&id| places[id].width).sum::<f64>() + gaps;
+            stacked[i] = across > 1280.0;
+            let (inner, depth) = if stacked[i] {
+                (
+                    children.iter().map(|&id| places[id].width).fold(0.0, f64::max),
+                    children.iter().map(|&id| places[id].height).sum::<f64>() + gaps,
+                )
+            } else {
+                (across, children.iter().map(|&id| places[id].height).fold(0.0, f64::max))
+            };
+            w = w.max(inner + 2.0 * INSET);
+            h += depth + INSET;
+        }
+        places[i].width = w;
+        places[i].height = h;
+    }
     let mut c = Canvas::new(t, f);
-    let count = d.nodes.len();
-    let inset = 34.0;
-    let mut content = 620.0 + 2.0 * inset * count as f64;
-    let mut h = 0.0;
-    let mut levels = Vec::new();
-    for (i, n) in d.nodes.iter().enumerate() {
-        let reserve = if n.icon.is_some() { 108.0 } else { 64.0 };
-        let lines = f.wrap(n.description.as_deref().unwrap_or(""), LABEL, 492.0);
-        content = content.max(inset * 2.0 * i as f64 + reserve + f.width(&n.title, NAME).max(f.widest(&lines, LABEL)));
-        let bar = 72.0 + lines.len() as f64 * LABEL.line_height;
-        levels.push((h, bar, lines));
-        h += bar;
-    }
-    h += inset * (count - 1) as f64 + 24.0;
-    let (width, top) = c.header(d, content);
-    for (i, n) in d.nodes.iter().enumerate() {
-        let (offset, mut bar, ref lines) = levels[i];
-        let left = MARGIN + i as f64 * inset;
-        let area = Rect::new(left, top + offset, width - left * 2.0, h - offset - i as f64 * inset);
-        if i + 1 == count {
-            bar = area.height;
-        }
-        let (fill, ink, sub, pen) = if n.highlighted {
-            (t.accent.as_str(), &t.on_accent, &t.on_accent_secondary, &t.accent)
+    let (width, top) = c.header(d, places[0].width);
+    places[0].x = MARGIN;
+    places[0].y = top;
+    places[0].width = width - 2.0 * MARGIN;
+    for (i, children) in tree.children.iter().enumerate() {
+        let area = places[i];
+        let active = d.nodes[i].highlighted;
+        let fill = if active {
+            t.accent.as_str()
+        } else if children.is_empty() {
+            &t.surface
         } else {
-            (
-                t.group(i),
-                &t.ink,
-                &t.secondary,
-                match i {
-                    0 => &t.frame,
-                    1 => &t.outline,
-                    _ => &t.link,
-                },
-            )
+            t.group(tree.depths[i] % 2)
         };
-        c.rect(area, 14.0, fill, Some((pen, 2.0)));
-        let center = area.y + bar / 2.0;
-        let mut x = left + 30.0;
-        if let Some(icon) = &n.icon {
-            c.icon(icon, Point::new(x + 16.0, center), 32.0, ink);
-            x += 50.0;
+        let pen = if active { &t.accent } else { &t.outline };
+        c.rect(area, 14.0, fill, Some((pen, 1.8)));
+        let caption = Point::new(area.x + INSET + labels[i].width / 2.0, area.y + INSET + labels[i].height / 2.0);
+        labels[i].draw(&mut c, caption, active);
+        if children.is_empty() {
+            continue;
         }
-        let baseline = center + 7.0 - lines.len() as f64 * LABEL.line_height / 2.0;
-        c.lines(lines, Point::new(x, baseline + 30.0), LABEL, sub, Anchor::Start);
-        c.text(&n.title, Point::new(x, baseline), NAME, ink, Anchor::Start);
+        let mut x = area.x + INSET;
+        let mut y = area.y + 2.0 * INSET + labels[i].height;
+        let extra = (area.width - 2.0 * INSET + GAP - children.iter().map(|&id| places[id].width + GAP).sum::<f64>())
+            / children.len() as f64;
+        for &id in children {
+            let child = &mut places[id];
+            child.x = x;
+            child.y = y;
+            if stacked[i] {
+                child.width = area.width - 2.0 * INSET;
+                y += child.height + GAP;
+            } else {
+                child.width += extra;
+                x += child.width + GAP;
+            }
+        }
     }
-    Ok(c.finish(d, Size { width, height: top + h + MARGIN }))
+    Ok(c.finish(d, Size { width, height: places[0].bottom() + MARGIN }))
 }

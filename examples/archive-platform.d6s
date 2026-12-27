@@ -1,18 +1,18 @@
 architecture "Digital archive" [view: integration, subtitle: "Source systems, platform interfaces and applications"]
 
-source scanner "Scan stations"
-source library "Library system"
-source museum "Collections"
-source field "Field records"
+external scanner "Scan stations" [icon: image]
+external library "Library system" [icon: repo]
+external museum "Collections" [icon: home]
+external field "Field records" [icon: file]
 
-interface files "Object storage" [description: "Original documents"]
-interface search "Search index" [description: "Catalogue metadata", highlight]
-interface stream "Event stream" [description: "Change notifications"]
+store files "Object storage" [icon: bucket, description: "Original documents"]
+service search "Search index" [icon: search, description: "Catalogue metadata", highlight]
+queue stream "Event stream" [description: "Change notifications"]
 
-consumer reader "Document reader"
-consumer portal "Public catalogue"
-consumer staff "Staff portal"
-consumer jobs "Index workers"
+external reader "Document reader" [icon: browser]
+external portal "Public catalogue" [icon: globe]
+external staff "Staff portal" [icon: people]
+external jobs "Index workers" [icon: processor]
 
 scanner -> files "S3"
 library -> search "OAI-PMH"

@@ -36,5 +36,5 @@ shipping ->  carrier           "book pickup"
 
 ## Views
 
-- [`view: it-state`](../views/it-state.md) for current it landscape.
-- [`view: integration`](../views/integration.md) for platform integration.
+- [`view: lanes`](../views/lanes.md) for group lanes.
+- [`view: integration`](../views/integration.md) for integration.

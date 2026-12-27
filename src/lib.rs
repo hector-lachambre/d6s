@@ -67,7 +67,7 @@ pub struct Compiled {
 /// Compiles a source to a standalone SVG. Theme files are looked up from `base`.
 pub fn compile(source: &str, base: &Path, options: &Options) -> Result<Compiled> {
     let (diagram, theme, fonts) = read(source, base, options.theme.as_deref())?;
-    let (svg, lock) = match diagram.kind.render {
+    let (svg, lock) = match diagram.renderer() {
         Some(render) => (render(&diagram, &theme, &fonts)?, None),
         None => {
             let Composition { contents, drawing, lock } = compose(source, &diagram, &fonts, options)?;
@@ -102,8 +102,8 @@ pub fn starter(kind: &str) -> Result<&'static str> {
 /// A starter for a named view, using the same view registry as the parser.
 pub fn starter_view(kind: &str, view: &str) -> Result<&'static str> {
     let family = Kind::find(kind)?;
-    family.view(view).map(Kind::starter).ok_or_else(|| {
-        let options: Vec<_> = family.views.iter().map(|(name, _)| format!("`{name}`")).collect();
+    family.view(view).map(|v| family.example(v.page)).ok_or_else(|| {
+        let options: Vec<_> = family.views.iter().map(|v| format!("`{}`", v.name)).collect();
         Diagnostic::new(format!("`{kind}` has no view named `{view}`")).help(if options.is_empty() {
             "omit --view".to_owned()
         } else {
@@ -124,6 +124,10 @@ pub fn icon_names(aws: bool, search: &str) -> Vec<String> {
 /// The composition the compiler chose, written as a `grid` block ready to paste in the source.
 pub fn grid(source: &str, options: &Options) -> Result<String> {
     let diagram = parser::parse(source)?;
+    if let Some(view) = diagram.view.filter(|view| view.is_fixed()) {
+        return Err(Diagnostic::new(format!("the `{}` view has a fixed layout", view.name))
+            .help("omit the view to use the default layout"));
+    }
     if !diagram.kind.grammar.has_grid() {
         return Err(Diagnostic::new(format!("`{}` has no grid", diagram.kind.name))
             .help("the order of the source decides where everything goes"));
@@ -155,7 +159,7 @@ fn compose(source: &str, diagram: &Diagram, fonts: &Fonts, options: &Options) ->
 
 fn lay_out(diagram: &Diagram, fonts: &Fonts) -> Result<(Vec<Content>, Drawing)> {
     // From 10 to 22 elements, boxes and gaps shrink so that the texts stay readable on a page.
-    let traits = &diagram.kind.traits;
+    let traits = diagram.traits();
     let is_delta = diagram.delta;
     let tightness = diagram.crowding();
     let text_limit = shapes::text_limit(diagram);

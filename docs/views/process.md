@@ -1,23 +1,28 @@
-# Business process
+# Process steps
 
-A view of [swimlane](../kinds/swimlane.md). Create a source with `d6s new swimlane example.d6s --view process`.
+Follow the arrows from one step or event to the next. The enclosing lane determines the row. Each step occupies one column. Use the default layout for branches, cycles and phases.
+
+Use [the swimlane syntax](../kinds/swimlane.md). Remove `view: process` to see the same data in the default layout.
 
 ![Journal publication](../../examples/journal-publication.svg)
 
 ```
 swimlane "Journal publication" [view: process, subtitle: "Editorial handoffs from submission to release"]
 
-lane author "Author"
-lane editor "Editor"
-lane production "Production"
+lane author "Author" [icon: person] {
+  step submit "Submit" [description: "Manuscript"]
+  step amend "Revise" [description: "Final copy"]
+}
+lane editor "Editor" [icon: edit] {
+  step review "Review" [description: "Decision"]
+  step approve "Approve" [description: "Signed proof"]
+}
+lane production "Production" [icon: people] {
+  step compose "Typeset" [description: "Page proofs", highlight]
+  step release "Publish" [description: "Article"]
+}
 
-step submit "Submit" [lane: author, tool: "Portal", output: "Manuscript"]
-step review "Review" [lane: editor, tool: "Review form", output: "Decision"]
-step amend "Revise" [lane: author, tool: "Text editor", output: "Final copy"]
-step compose "Typeset" [lane: production, tool: "Layout editor", output: "Page proofs", highlight]
-step approve "Approve" [lane: editor, tool: "Proof viewer", output: "Signed proof"]
-step release "Publish" [lane: production, tool: "Repository", output: "Article"]
+submit -> review -> amend -> compose -> approve -> release
 ```
 
-Declare lanes in vertical order. Each step belongs to one lane and names the tool and output of that step.
-The arrows follow declaration order. Use a flowchart when a decision changes the sequence.
+Run `d6s new swimlane example.d6s --view process` to start with this example.

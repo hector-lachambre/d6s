@@ -1,24 +1,26 @@
-layers "Station operations" [view: high-level, subtitle: "Passenger information platform"]
+layers "Station operations" [view: columns, subtitle: "Passenger information platform"]
 
-stage sources "Sources" {
+layer sources "Sources" {
   component gates "Ticket gates" [icon: gateway]
   component sensors "Sensors" [icon: activity]
 }
-stage ingest "Ingestion" {
+layer ingest "Ingestion" {
   component events "Event broker" [icon: queue]
 }
-stage storage "Storage" {
+layer storage "Storage" {
   component history "Data lake" [icon: bucket]
   component live "Live store" [icon: store, highlight]
 }
-stage serving "Serving" {
+layer serving "Serving" {
   component query "Query API" [icon: code]
 }
-stage display "Display" {
+layer display "Display" {
   component boards "Departure boards" [icon: dashboard]
   component mobile "Mobile app" [icon: mobile]
 }
 
-capability orchestration "Orchestration" [description: "Job scheduling and retries", icon: pipeline]
-capability identity "Identity" [description: "Service accounts and role assignments", icon: shield]
-capability metrics "Observability" [description: "Metrics, logs and traces", icon: chart]
+across shared "Shared services" {
+  component orchestration "Orchestration" [description: "Job scheduling and retries", icon: pipeline]
+  component identity "Identity" [description: "Accounts and roles", icon: shield]
+  component metrics "Observability" [description: "Metrics, logs and traces", icon: chart]
+}

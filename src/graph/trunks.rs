@@ -13,7 +13,7 @@ const SPREAD: f64 = 1.6;
 
 /// Whether a link is a branch of a trunk.
 pub fn is_branch(diagram: &Diagram, edge: &Edge) -> bool {
-    diagram.kind.traits.trunk.is_some_and(|tip| edge.points_with(tip))
+    diagram.traits().trunk.is_some_and(|tip| edge.points_with(tip))
 }
 
 /// Whether a link can end on the line of another one: a decision has a single point on each side, and what arrives

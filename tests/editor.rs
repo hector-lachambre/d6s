@@ -258,21 +258,35 @@ fn charts_and_packets_expose_their_own_options() {
 }
 
 #[test]
-fn specialised_views_have_contextual_completions() {
+fn a_view_keeps_the_same_completions() {
     assert_proposes(
         "|",
         &["tree", "traceability", "matrix"],
         &["steps", "it-state", "org-chart", "dp-security-matrix"],
     );
     assert_proposes("tree \"T\" [view: |", &["org-chart", "nested"], &["steps"]);
-    assert_proposes(
-        "architecture \"T\" [view: integration]\n|",
-        &["source", "interface", "consumer"],
-        &["service", "zone"],
-    );
-    assert_proposes("tree \"T\" [\nsubtitle: \"People\"\nview: org-chart\n]\n|", &["owner"], &["scope"]);
-    assert_proposes("matrix \"T\" [view: access]\n|", &["role", "component"], &["column"]);
-    assert_proposes("matrix \"T\"\n|", &["row", "column"], &["role"]);
-    assert_proposes("traceability \"T\" [view: requirements]\n|", &["requirement", "test"], &["trace"]);
-    assert_describes("flowchart \"T\" [view: steps]\n|step edit", "step edit [icon: file]", "sequence");
+    for (kind, view) in [
+        ("architecture", "integration"),
+        ("architecture", "lanes"),
+        ("tree", "org-chart"),
+        ("tree", "nested"),
+        ("matrix", "badges"),
+        ("traceability", "table"),
+        ("layers", "columns"),
+        ("swimlane", "process"),
+        ("flowchart", "steps"),
+    ] {
+        let plain = labels(&format!("{kind} \"T\"\n|"));
+        assert!(!plain.is_empty());
+        assert_eq!(plain, labels(&format!("{kind} \"T\" [\nsubtitle: \"Team\"\nview: {view}\n]\n|")));
+    }
+}
+
+#[test]
+fn matrix_icons_are_suggested_on_axes_and_assignments() {
+    for statement in ["row users", "column ui", "users -> ui \"Ready\""] {
+        let line = format!("matrix \"T\" [view: badges]\n{statement} [");
+        assert_proposes(&format!("{line}|"), &["icon"], &["description"]);
+        assert_proposes(&format!("{line}icon: |"), &["eye", "edit", "check"], &[]);
+    }
 }

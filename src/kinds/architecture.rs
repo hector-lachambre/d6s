@@ -3,11 +3,11 @@
 use super::Kind;
 use crate::grammar::*;
 
-pub(super) const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["it-state", "integration"], "Select a specialised view of this diagram");
+const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["lanes", "integration"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[("it-state", &super::it_state::KIND), ("integration", &super::dp_integration::KIND)],
+    views: &[&super::lanes::VIEW, &super::integration::VIEW],
     name: "architecture",
     help: "Services, stores and queues, what they send to each other, the groups they belong to",
     page: include_str!("../../docs/kinds/architecture.md"),

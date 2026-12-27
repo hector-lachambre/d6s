@@ -63,13 +63,15 @@ fn a_stack_has_only_layers_and_components() {
 }
 
 #[test]
-fn a_component_without_its_icon_is_a_warning() {
-    let warnings = |body: &str| compiled(&format!("layers \"T\"\n{body}")).warnings;
-    let mixed = warnings("layer a {\n  component b [icon: store]\n  component c\n}\nlayer d { component e }");
-    assert_eq!(mixed.len(), 1);
-    assert_eq!(mixed[0].span.map(|span| span.line), Some(4));
-    assert!(mixed[0].message.contains("`c` has no icon"));
-    assert!(warnings("layer a { component b [icon: store]  component c [icon: file] }").is_empty());
+fn icons_are_chosen_independently_for_each_component() {
+    for selector in ["", " [view: columns]"] {
+        let source = format!(
+            "layers \"T\"{selector}\nlayer a {{\n component b [icon: store]\n component c\n}}\nacross d {{\n component e [icon: file]\n component f [icon: none]\n}}"
+        );
+        assert!(compiled(&source).warnings.is_empty());
+        let svg = drawn(&source).unwrap();
+        assert_eq!(svg.matches("translate(").count(), 2);
+    }
 }
 
 /// Where a text is written.
@@ -345,11 +347,7 @@ fn check(seed: u64) -> Result<(), String> {
     if svg != drawn(&source)? {
         return wrong("the same source gives another drawing");
     }
-    // A layer shows its icons when each of its components has one.
-    let layers = source.split("\nlayer ").flat_map(|part| part.split("\nacross "));
-    let icons = |layer: &str| (layer.matches("icon: ").count(), layer.matches("  component ").count());
-    let icons: usize =
-        layers.map(icons).filter(|(icons, components)| icons == components).map(|(icons, _)| icons).sum();
+    let icons = source.matches("icon: ").count();
     if svg.matches("scale(1.33)").count() + svg.matches("<svg x=").count() != icons {
         return wrong("an icon is missing");
     }
