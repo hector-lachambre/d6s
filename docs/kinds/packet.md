@@ -19,7 +19,8 @@ The `row` option sets the width in bits, either 8, 16, 32 (the default) or 64. W
 
 Offsets increase from left to right. The ruler shows boundaries within a row, including its exclusive
 end. The number on the left gives the absolute offset of the row. Each field shows its inclusive range
-and width in bits. Narrow fields are listed below the drawing.
+and width in bits. Narrow fields are listed below the drawing. Their starting offsets appear
+in the drawing when they fit.
 
 Fill every row exactly. Declare reserved bits as a field and split fields explicitly at row boundaries.
 Bit positions alone do not specify byte order.

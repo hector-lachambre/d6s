@@ -51,7 +51,7 @@ fn a_treemap_orders_cells_by_area_and_keeps_small_labels() {
     assert!((area(0) / area(1) - 2.0).abs() < 0.001);
     assert!((area(1) - area(2)).abs() < 0.01);
     assert!(svg.find(">A<").unwrap() < svg.find(">C<").unwrap());
-    assert!(svg.contains("1,5 · 25"));
+    assert!(svg.contains(">1,5<") && svg.contains(">25\u{202f}%<"));
     let small =
         drawn("treemap \"T\"\nitem large [value: 999999999999]\nitem tiny [value: 0.000001, highlight]").unwrap();
     assert!(small.contains(">Tiny<") && small.contains("0.000001"));
@@ -71,7 +71,7 @@ fn fields_obey_the_bit_ruler_and_the_next_row_starts_at_its_absolute_offset() {
         assert!((fields[0][0] + fields[0][2] - fields[1][0]).abs() < 0.02);
         assert!((fields[0][2] * f64::from(bits) - fields[2][2]).abs() < 0.4);
         assert!(svg.contains(&format!(">{bits}–{} / {bits}b<", bits * 2 - 1)));
-        assert!(svg.contains("0–0 / 1b"));
+        assert!(svg.contains(">0 / 1b<"));
     }
 }
 
@@ -95,6 +95,8 @@ fn series_scores_follow_the_names_of_the_axes() {
     assert!(svg == after);
     assert!(svg.contains(">12,5<"));
     assert_eq!(svg.matches("<ellipse ").count(), 4);
+    let other = "series bike [a: 100, b: 0, c: 50, highlight]";
+    rejects(&format!("radar \"T\"\n{axes}\n{profile}\n{other}"), "already highlighted");
     rejects("radar \"T\"\naxis a\naxis b", "3 to 5");
     rejects(&format!("radar \"T\"\n{axes}"), "1 to 5");
     rejects(&format!("radar \"T\"\n{axes}\nseries car [a: 1, b: 2]"), "no score");
@@ -120,7 +122,7 @@ fn long_profile_names_and_coincident_points_remain_readable() {
 
 #[test]
 fn one_hundred_equal_cells_in_reading_order() {
-    for n in [0, 1, 73, 100] {
+    for n in [0, 1, 5, 73, 100] {
         let svg = drawn(&format!("unit-grid \"T\"\nitem passed [value: {n}]")).unwrap();
         let cells = rectangles(&svg);
         assert_eq!(cells.len(), 100);
@@ -158,5 +160,50 @@ fn an_empty_treemap_is_rejected_and_highlights_have_their_legends() {
     for kind in ["treemap", "packet", "unit-grid"] {
         let source = d6s::starter(kind).unwrap().replacen(" [", " [legend-highlight: \"Selected\", ", 1);
         assert!(drawn(&source).unwrap().contains(">Selected<"));
+    }
+}
+
+#[test]
+fn narrow_fields_keep_their_offsets_and_align_their_names() {
+    let source = r#"packet "Sensor status"
+field enabled [bits: 1]
+field fault "Sensor fault" [bits: 1, highlight]
+field reserved [bits: 2]
+field data [bits: 28]"#;
+    let svg = drawn(source).unwrap();
+    let (_, texts) = common::texts(&svg);
+    let at = |s: &str| texts.iter().find(|t| t.content == s).unwrap().area;
+    assert!((at("Sensor fault").left() - at("Reserved").left()).abs() < 3.0);
+    assert!(at("1 / 1b").right() < at("Sensor fault").left());
+    let [x, y, w, h] = rectangles(&svg)[1];
+    let marker = at("1");
+    assert!(f64::from(marker.left()) > x && f64::from(marker.right()) < x + w);
+    assert!(f64::from(marker.top()) > y && f64::from(marker.bottom()) < y + h);
+}
+
+#[test]
+fn dense_labels_and_large_numbers_fit_in_both_themes() {
+    for theme in ["light", "dark"] {
+        for source in [
+            r#"unit-grid "Summary" [language: fr]
+item all "Transactions verified and ready for settlement" [value: 100, highlight]"#,
+            r#"treemap "Storage" [unit: "GiB"]
+item data "PostgreSQL database backups" [value: 520]
+item logs "Application logs" [value: 132, highlight]
+item files "Assets awaiting verification" [value: 69]
+item session "Cache" [value: 24]
+item auth "Identity service keys" [value: 15]
+item staging [value: 9]
+item misc "Temporary files" [value: 1]"#,
+            r#"radar "Runtime" [language: fr]
+axis a "Available compute capacity"
+axis b "Message throughput"
+axis c "Sustained write speed"
+axis d "Available memory"
+series server "Data centre" [a: 100, b: 99.999999, c: 20, d: 0]"#,
+        ] {
+            let input = source.replacen('[', &format!("[theme: {theme}, "), 1);
+            drawn(&input).unwrap();
+        }
     }
 }

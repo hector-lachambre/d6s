@@ -117,7 +117,7 @@ const examples = [
     "label": "Bar chart",
     "file": "api-response-times",
     "title": "API response times",
-    "source": "bar \"API response times\" [subtitle: \"95th percentile by endpoint over the last 24 hours\", unit: \"ms\"]\n\nitem search    \"Search products\"  [value: 186]\nitem checkout  \"Place order\"      [value: 342, highlight]\nitem inventory \"Check stock\"      [value: 93]\nitem cart      \"Update cart\"      [value: 148]\nitem reviews   \"List reviews\"     [value: 122]\nitem profile   \"Load profile\"     [value: 67]\n"
+    "source": "bar \"API response times\" [subtitle: \"95th percentile by endpoint over the last 24 hours\", unit: \"ms\"]\n\nitem checkout  \"Place order\"      [value: 342, highlight]\nitem search    \"Search products\"  [value: 186]\nitem cart      \"Update cart\"      [value: 148]\nitem reviews   \"List reviews\"     [value: 122]\nitem inventory \"Check stock\"      [value: 93]\nitem profile   \"Load profile\"     [value: 67]\n"
   },
   {
     "kind": "donut",

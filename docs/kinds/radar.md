@@ -23,4 +23,5 @@ Write one to five profiles with `series name "Title"`. Each profile needs a scor
 every axis. Use the axis names as option names, in any order. Keep the same scale for every measurement.
 
 The table gives the exact scores, including coincident points. The line above each column identifies
-the profile. One series can have a `highlight`, which adds a fill and marks the vertices.
+the profile. A single profile has a light fill and marked vertices. With several profiles,
+use `highlight` to apply those marks and the accent colour to one of them.

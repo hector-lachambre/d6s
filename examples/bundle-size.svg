@@ -7,23 +7,29 @@
 <text x="48" y="112" font-size="20" font-weight="400" fill="#394E64">Compressed size by module</text>
 <rect x="48" y="160" width="319.49" height="520" rx="0" fill="#244EDD" stroke="#FFFFFF" stroke-width="4"/>
 <text x="68" y="200" font-size="22" font-weight="600" fill="#FFFFFF">Code editor</text>
-<text x="68" y="230" font-size="18" font-weight="500" fill="#F3F6FF">312 KB · 31.2%</text>
+<text x="68" y="230" font-size="18" font-weight="500" fill="#F3F6FF">312 KB</text>
+<text x="68" y="656" font-size="56" font-weight="600" fill="#FFFFFF">31.2%</text>
 <rect x="367.49" y="160" width="340.99" height="306.07" rx="0" fill="#D9E5F0" stroke="#FFFFFF" stroke-width="4"/>
 <text x="387.49" y="200" font-size="22" font-weight="600" fill="#15253B">Charts</text>
-<text x="387.49" y="230" font-size="18" font-weight="500" fill="#394E64">196 KB · 19.6%</text>
+<text x="387.49" y="230" font-size="18" font-weight="500" fill="#394E64">196 KB</text>
+<text x="387.49" y="442.07" font-size="56" font-weight="600" fill="#15253B">19.6%</text>
 <rect x="367.49" y="466.07" width="340.99" height="213.93" rx="0" fill="#D9E5F0" stroke="#FFFFFF" stroke-width="4"/>
 <text x="387.49" y="506.07" font-size="22" font-weight="600" fill="#15253B">Runtime</text>
-<text x="387.49" y="536.07" font-size="18" font-weight="500" fill="#394E64">137 KB · 13.7%</text>
+<text x="387.49" y="536.07" font-size="18" font-weight="500" fill="#394E64">137 KB</text>
+<text x="387.49" y="656" font-size="38" font-weight="600" fill="#15253B">13.7%</text>
 <rect x="708.48" y="160" width="201.17" height="301.75" rx="0" fill="#E1EAF4" stroke="#FFFFFF" stroke-width="4"/>
 <text x="728.48" y="200" font-size="22" font-weight="600" fill="#15253B">Rendering</text>
-<text x="728.48" y="230" font-size="18" font-weight="500" fill="#394E64">114 KB · 11.4%</text>
+<text x="728.48" y="230" font-size="18" font-weight="500" fill="#394E64">114 KB</text>
+<text x="728.48" y="437.75" font-size="38" font-weight="600" fill="#15253B">11.4%</text>
 <rect x="909.65" y="160" width="162.35" height="301.75" rx="0" fill="#E1EAF4" stroke="#FFFFFF" stroke-width="4"/>
 <text x="929.65" y="200" font-size="22" font-weight="600" fill="#15253B">Search</text>
-<text x="929.65" y="230" font-size="18" font-weight="500" fill="#394E64">92 KB · 9.2%</text>
+<text x="929.65" y="230" font-size="18" font-weight="500" fill="#394E64">92 KB</text>
+<text x="929.65" y="437.75" font-size="22" font-weight="600" fill="#15253B">9.2%</text>
 <rect x="708.48" y="461.75" width="165.9" height="218.25" rx="0" fill="#E1EAF4" stroke="#FFFFFF" stroke-width="4"/>
 <text x="728.48" y="501.75" font-size="22" font-weight="600" fill="#15253B">Source</text>
 <text x="728.48" y="529.75" font-size="22" font-weight="600" fill="#15253B">maps</text>
-<text x="728.48" y="559.75" font-size="18" font-weight="500" fill="#394E64">68 KB · 6.8%</text>
+<text x="728.48" y="559.75" font-size="18" font-weight="500" fill="#394E64">68 KB</text>
+<text x="728.48" y="656" font-size="22" font-weight="600" fill="#15253B">6.8%</text>
 <rect x="874.38" y="461.75" width="197.62" height="113.17" rx="0" fill="#EAF1F8" stroke="#FFFFFF" stroke-width="4"/>
 <text x="894.38" y="501.75" font-size="22" font-weight="600" fill="#15253B">Icons</text>
 <text x="894.38" y="531.75" font-size="18" font-weight="500" fill="#394E64">42 KB · 4.2%</text>

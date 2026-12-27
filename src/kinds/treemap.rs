@@ -7,7 +7,7 @@ use crate::grammar::Grammar;
 use crate::model::Diagram;
 use crate::quantity::Quantity;
 use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
+use crate::text::{Fonts, LABEL, NAME, TITLE};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
@@ -103,14 +103,24 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     for (rank, cell) in partition(&weights, plot).into_iter().enumerate() {
         let node = &diagram.nodes[order[rank]];
         let name = fonts.wrap(&node.title, NAME, cell.width - 40.0);
+        let value = diagram.values[order[rank]];
+        let amount = diagram.written(value);
+        let share = value.percentage(total, diagram.language.words());
         let label = &labels[rank];
         let (fill, ink, detail) = if node.highlighted {
             (theme.accent.as_str(), &theme.on_accent, &theme.on_accent_secondary)
         } else {
             (theme.group(3usize.saturating_sub(rank / 3)), &theme.ink, &theme.secondary)
         };
-        let fits = fonts.widest(&name, NAME).max(fonts.width(label, LABEL)) + 40.0 <= cell.width
-            && name.len() as f64 * NAME.line_height + LABEL.line_height + 40.0 <= cell.height;
+        let space = cell.height - name.len() as f64 * NAME.line_height - 40.0;
+        // Keep the percentage separate from the quantity when there is room for both.
+        let figure = [chart::FIGURE, TITLE, NAME].into_iter().find(|style| {
+            space >= LABEL.line_height + 2.0 * style.line_height
+                && cell.width >= 4.5 * style.size
+                && fonts.width(&share, *style).max(fonts.width(&amount, LABEL)) + 40.0 <= cell.width
+        });
+        let fits = fonts.widest(&name, NAME) + 40.0 <= cell.width
+            && (figure.is_some() || (space >= LABEL.line_height && fonts.width(label, LABEL) + 40.0 <= cell.width));
         if cell.width >= 0.01 && cell.height >= 0.01 {
             let separator = 4.0_f64.min(cell.width / 4.0).min(cell.height / 4.0);
             canvas.rect(cell, 0.0, fill, Some((&theme.canvas, separator)));
@@ -118,7 +128,12 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         if fits {
             let x = cell.x + 20.0;
             let next = canvas.lines(&name, Point::new(x, cell.y + 40.0), NAME, ink, Anchor::Start);
-            canvas.text(label, Point::new(x, next + 2.0), LABEL, detail, Anchor::Start);
+            if let Some(style) = figure {
+                canvas.text(&amount, Point::new(x, next + 2.0), LABEL, detail, Anchor::Start);
+                canvas.text(&share, Point::new(x, cell.bottom() - 24.0), style, ink, Anchor::Start);
+            } else {
+                canvas.text(label, Point::new(x, next + 2.0), LABEL, detail, Anchor::Start);
+            }
         } else {
             let number = (rank + 1).to_string();
             if cell.width >= fonts.width(&number, LABEL) + 12.0 && cell.height >= 32.0 {

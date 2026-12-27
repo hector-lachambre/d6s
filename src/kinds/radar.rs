@@ -106,20 +106,24 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         series.iter().map(|(_, scores)| scores.iter().map(|s| s.write(diagram.language.words())).collect()).collect();
     let widest = labels.iter().map(|lines| fonts.widest(lines, NAME)).fold(0.0, f64::max);
     let tallest = labels.iter().map(|l| l.len()).max().unwrap() as f64 * NAME.line_height;
-    let radius = 192.0_f64.max(tallest * 1.5);
+    let radius = 214.0_f64.max(tallest * 1.5);
     let directions: Vec<_> = (0..axes.len())
         .map(|i| {
             let (sin, cos) = (TAU * i as f64 / axes.len() as f64).sin_cos();
             Point::new(sin, -cos)
         })
         .collect();
-    let side = directions.iter().map(|d| d.x.abs() * radius + 24.0 + widest).fold(0.0, f64::max);
+    let side = directions
+        .iter()
+        .zip(&labels)
+        .map(|(d, label)| d.x.abs() * radius + 24.0 + fonts.widest(label, NAME))
+        .fold(0.0, f64::max);
     let below = directions.iter().map(|d| d.y * radius).fold(0.0, f64::max);
     let plot_height = radius + below + 2.0 * (24.0 + tallest);
     let cols: Vec<_> = names
         .iter()
         .zip(&values)
-        .map(|(name, scores)| 32.0 + fonts.widest(name, LABEL).max(fonts.widest(scores, LABEL)).max(62.0))
+        .map(|(name, scores)| 32.0 + fonts.widest(name, LABEL).max(fonts.widest(scores, NAME)).max(62.0))
         .collect();
     let header = 44.0 + names.iter().map(|lines| lines.len()).max().unwrap() as f64 * LABEL.line_height;
     let heading = widest.max(fonts.width("0–100", LABEL)) + 24.0;
@@ -128,7 +132,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let table_height = header + rows.iter().sum::<f64>();
     let height = table_height.max(plot_height);
     let mut canvas = Canvas::new(theme, fonts);
-    let (width, top) = canvas.header(diagram, 2.0 * side + 56.0 + table_width);
+    let (width, top) = canvas.header(diagram, 2.0 * side + 32.0 + table_width);
     let center = Point::new(MARGIN + side, top + height / 2.0 + (radius - below) / 2.0);
     let point = |i: usize, score: f64| {
         Point::new(
@@ -182,24 +186,25 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         let data = polygon(&points);
         let x = left + heading + cols[..i].iter().sum::<f64>() + cols[i] / 2.0;
         let key = format!("M{} {}h48", num(x - 24.0), num(table_top + 6.0));
-        if focus {
+        let marked = focus || series.len() == 1;
+        if marked {
             canvas.veil(&data, (color, 0.12), None, &diagram.nodes[series[i].0].title);
         }
         for path in [&data, &key] {
             if focus || rank == 0 {
-                canvas.path(path, "none", Some((color, if focus { 4.0 } else { 3.0 })));
+                canvas.path(path, "none", Some((color, if focus { 5.0 } else { 3.0 })));
             } else {
                 canvas.dashes(path, color, 3.0, [(12.0, 8.0), (2.0, 7.0), (22.0, 7.0), (6.0, 5.0)][rank - 1]);
             }
         }
-        if focus {
+        if marked {
             for p in points.into_iter().chain([Point::new(x, table_top + 6.0)]) {
-                canvas.ellipse(Rect::centered(p, 6.0, 6.0), color);
+                canvas.ellipse(Rect::centered(p, 14.0, 14.0), color);
             }
         }
         canvas.lines(&names[i], Point::new(x, table_top + 38.0), LABEL, color, Anchor::Middle);
         for (score, &y) in values[i].iter().zip(&centers) {
-            canvas.text(score, Point::new(x, y + 6.0), LABEL, color, Anchor::Middle);
+            canvas.text(score, Point::new(x, y + 8.0), NAME, color, Anchor::Middle);
         }
     }
     Ok(canvas.finish(diagram, Size { width, height: top + height + MARGIN }))

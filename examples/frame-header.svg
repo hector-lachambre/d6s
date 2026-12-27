@@ -5,78 +5,70 @@
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="48" y="76" font-size="38" font-weight="600" fill="#15253B">Telemetry frame header</text>
 <text x="48" y="112" font-size="20" font-weight="400" fill="#394E64">Illustrative 96-bit format</text>
-<path d="M103.15 192L103.15 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="103.15" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">0</text>
+<path d="M103.15 188L103.15 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="103.15" y="180" font-size="18" font-weight="500" fill="#15253B" text-anchor="middle">0</text>
 <path d="M135.18 198L135.18 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M167.2 192L167.2 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="167.2" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">2</text>
+<path d="M167.2 198L167.2 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M199.23 198L199.23 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M231.26 192L231.26 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="231.26" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">4</text>
+<text x="231.26" y="180" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">4</text>
 <path d="M263.28 198L263.28 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M295.31 192L295.31 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="295.31" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">6</text>
+<path d="M295.31 198L295.31 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M327.34 198L327.34 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M359.36 192L359.36 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="359.36" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">8</text>
+<path d="M359.36 188L359.36 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="359.36" y="180" font-size="18" font-weight="500" fill="#15253B" text-anchor="middle">8</text>
 <path d="M391.39 198L391.39 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M423.42 192L423.42 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="423.42" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">10</text>
+<path d="M423.42 198L423.42 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M455.44 198L455.44 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M487.47 192L487.47 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="487.47" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">12</text>
+<text x="487.47" y="180" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">12</text>
 <path d="M519.5 198L519.5 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M551.52 192L551.52 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="551.52" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">14</text>
+<path d="M551.52 198L551.52 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M583.55 198L583.55 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M615.58 192L615.58 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="615.58" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">16</text>
+<path d="M615.58 188L615.58 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="615.58" y="180" font-size="18" font-weight="500" fill="#15253B" text-anchor="middle">16</text>
 <path d="M647.6 198L647.6 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M679.63 192L679.63 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="679.63" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">18</text>
+<path d="M679.63 198L679.63 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M711.65 198L711.65 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M743.68 192L743.68 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="743.68" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">20</text>
+<text x="743.68" y="180" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">20</text>
 <path d="M775.71 198L775.71 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M807.73 192L807.73 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="807.73" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">22</text>
+<path d="M807.73 198L807.73 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M839.76 198L839.76 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M871.79 192L871.79 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="871.79" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">24</text>
+<path d="M871.79 188L871.79 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="871.79" y="180" font-size="18" font-weight="500" fill="#15253B" text-anchor="middle">24</text>
 <path d="M903.81 198L903.81 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M935.84 192L935.84 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="935.84" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">26</text>
+<path d="M935.84 198L935.84 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M967.87 198L967.87 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M999.89 192L999.89 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="999.89" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">28</text>
+<text x="999.89" y="180" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">28</text>
 <path d="M1031.92 198L1031.92 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M1063.95 192L1063.95 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="1063.95" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">30</text>
+<path d="M1063.95 198L1063.95 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
 <path d="M1095.97 198L1095.97 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<path d="M1128 192L1128 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
-<text x="1128" y="182" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">32</text>
+<path d="M1128 188L1128 204" stroke="#91A5BA" stroke-width="1.5" stroke-linecap="butt"/>
+<text x="1128" y="180" font-size="18" font-weight="500" fill="#15253B" text-anchor="middle">32</text>
 <text x="79.15" y="262" font-size="18" font-weight="500" fill="#394E64" text-anchor="end">0</text>
-<rect x="103.15" y="204" width="128.11" height="104" rx="0" fill="#E6EEF6" stroke="#91A5BA" stroke-width="1.5"/>
+<rect x="103.15" y="204" width="128.11" height="104" rx="0" fill="#EAF1F8" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="167.2" y="250" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Version</text>
 <text x="167.2" y="278" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">0–3 / 4b</text>
-<rect x="231.26" y="204" width="128.11" height="104" rx="0" fill="#E6EEF6" stroke="#91A5BA" stroke-width="1.5"/>
+<rect x="231.26" y="204" width="128.11" height="104" rx="0" fill="#EAF1F8" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="295.31" y="250" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Flags</text>
 <text x="295.31" y="278" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">4–7 / 4b</text>
-<rect x="359.36" y="204" width="256.21" height="104" rx="0" fill="#E6EEF6" stroke="#91A5BA" stroke-width="1.5"/>
+<rect x="359.36" y="204" width="256.21" height="104" rx="0" fill="#EAF1F8" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="487.47" y="250" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Channel</text>
 <text x="487.47" y="278" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">8–15 / 8b</text>
 <rect x="615.58" y="204" width="512.42" height="104" rx="0" fill="#244EDD" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="871.79" y="250" font-size="22" font-weight="600" fill="#FFFFFF" text-anchor="middle">Payload length</text>
 <text x="871.79" y="278" font-size="18" font-weight="500" fill="#F3F6FF" text-anchor="middle">16–31 / 16b</text>
 <text x="79.15" y="366" font-size="18" font-weight="500" fill="#394E64" text-anchor="end">32</text>
-<rect x="103.15" y="308" width="512.42" height="104" rx="0" fill="#E6EEF6" stroke="#91A5BA" stroke-width="1.5"/>
+<rect x="103.15" y="308" width="512.42" height="104" rx="0" fill="#E1EAF4" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="359.36" y="354" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Sequence number</text>
 <text x="359.36" y="382" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">32–47 / 16b</text>
-<rect x="615.58" y="308" width="512.42" height="104" rx="0" fill="#E6EEF6" stroke="#91A5BA" stroke-width="1.5"/>
+<rect x="615.58" y="308" width="512.42" height="104" rx="0" fill="#E1EAF4" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="871.79" y="354" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Device ID</text>
 <text x="871.79" y="382" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">48–63 / 16b</text>
 <text x="79.15" y="470" font-size="18" font-weight="500" fill="#394E64" text-anchor="end">64</text>
-<rect x="103.15" y="412" width="1024.85" height="104" rx="0" fill="#E6EEF6" stroke="#91A5BA" stroke-width="1.5"/>
+<rect x="103.15" y="412" width="1024.85" height="104" rx="0" fill="#EAF1F8" stroke="#91A5BA" stroke-width="1.5"/>
 <text x="615.58" y="458" font-size="22" font-weight="600" fill="#15253B" text-anchor="middle">Timestamp</text>
 <text x="615.58" y="486" font-size="18" font-weight="500" fill="#394E64" text-anchor="middle">64–95 / 32b</text>
 </svg>

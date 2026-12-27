@@ -7,7 +7,7 @@ use crate::grammar::*;
 use crate::model::Diagram;
 use crate::source::Choice;
 use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME, TITLE};
+use crate::text::{Fonts, LABEL, NAME, Style, TITLE};
 use crate::theme::Theme;
 
 const VALUE: Choice = Choice::number("value", "73", "A whole number from 0 to 100");
@@ -56,14 +56,19 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let count = diagram.values[0].value() as usize;
     let title = fonts.wrap(&item.title, NAME, 320.0);
     let mut canvas = Canvas::new(theme, fonts);
-    let grid = 392.0;
+    // A wider gutter after each fifth cell keeps partial rows easy to count.
+    let position = |n: usize| n as f64 * 40.0 + (n / 5) as f64 * 10.0;
+    let grid = position(9) + 32.0;
     let gap = 80.0;
-    let (width, top) = canvas.header(diagram, grid + gap + fonts.widest(&title, NAME).max(280.0));
-    let caption = title.len() as f64 * NAME.line_height + 112.0;
+    let number = format!("{count}{}%", diagram.language.words().percent_space);
+    let figure = Style { size: 88.0, line_height: 104.0, ..TITLE };
+    let (width, top) =
+        canvas.header(diagram, grid + gap + fonts.widest(&title, NAME).max(240.0).max(fonts.width(&number, figure)));
+    let caption = title.len() as f64 * NAME.line_height + figure.line_height + 48.0;
     let height = grid.max(caption);
     for i in 0..100 {
-        let x = MARGIN + (i % 10) as f64 * 40.0;
-        let y = top + (height - grid) / 2.0 + (i / 10) as f64 * 40.0;
+        let x = MARGIN + position(i % 10);
+        let y = top + (height - grid) / 2.0 + position(i / 10);
         let fill = if i >= count {
             &theme.shape
         } else if item.highlighted && i + 1 == count {
@@ -76,8 +81,8 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let left = MARGIN + grid + gap;
     let y = top + (height - caption) / 2.0;
     let next = canvas.lines(&title, Point::new(left, y + 22.0), NAME, &theme.ink, Anchor::Start);
-    let number = format!("{count}{}%", diagram.language.words().percent_space);
-    canvas.text(&number, Point::new(left, next + 54.0), TITLE, &theme.ink, Anchor::Start);
-    canvas.text(&format!("{count} / 100"), Point::new(left, next + 92.0), LABEL, &theme.secondary, Anchor::Start);
+    let ink = if item.highlighted { &theme.accent } else { &theme.ink };
+    canvas.text(&number, Point::new(left, next + 72.0), figure, ink, Anchor::Start);
+    canvas.text(&format!("{count} / 100"), Point::new(left, next + 112.0), LABEL, &theme.secondary, Anchor::Start);
     Ok(canvas.finish(diagram, Size { width, height: top + height + MARGIN }))
 }
