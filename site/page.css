@@ -1,4 +1,5 @@
 .landing {
+  position: relative;
   isolation: isolate;
   font: 16px/1.55 Inter, sans-serif;
   color: var(--ink);
@@ -61,31 +62,56 @@ nav a { padding-block: 10px }
 .hero {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, .76fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(min-content, .76fr) minmax(0, 1.35fr);
   gap: clamp(32px, 4vw, 88px);
   padding: clamp(40px, 7vh, 105px) var(--gutter) clamp(108px, 16vh, 182px);
   min-height: min(calc(100svh - var(--header-height)), 934px);
 }
 .topography {
-  position: fixed;
+  --fold: 100svh;
+  --install: 200svh;
+  position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse 66% 55% at 15% 104%, #0c3979, transparent);
+  overflow: clip;
+}
+.topography::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 64% calc(.51 * var(--fold)) at 15% var(--fold), #145aca70, transparent),
+    radial-gradient(ellipse 55% 340px at 97% var(--install), #17489658, transparent),
+    radial-gradient(ellipse 56% 410px at 82% 105%, #14489d6b, transparent);
 }
 .contours {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  mask-image: linear-gradient(#0006, black 23%, black 88%, transparent),
-    radial-gradient(ellipse 39% 42% at 18% 50%, transparent 32%, black);
+}
+.contours.interactive {
+  background: var(--site-bg);
+  mask-image: radial-gradient(circle closest-side, black 68%, transparent);
+  opacity: 0;
+}
+.contours.interactive.active { opacity: 1 }
+.relief {
+  position: absolute;
+  inset: 0;
+  --intro-mask: radial-gradient(ellipse 39% calc(.39 * var(--fold)) at 19% calc(.54 * var(--fold)), transparent 40%, black);
+  mask-image: var(--intro-mask), linear-gradient(
+    #0006, black calc(.23 * var(--fold)), black calc(.86 * var(--fold)),
+    #0002 calc(var(--fold) + 96px), #0004 calc(var(--install) - 300px),
+    #000c calc(var(--install) - 36px), #0003 calc(var(--install) + 108px),
+    #0004 calc(100% - 214px), #0008 calc(100% - 88px), #0005
+  );
   mask-composite: intersect;
 }
-.contours.interactive:not(.active), .contours:has(+ .interactive.active) { opacity: 0 }
 @media (prefers-reduced-motion: no-preference) {
   .topography { view-transition-name: terrain }
-  .contours { transition: opacity .16s ease }
+  .contours.interactive { transition: opacity .1s ease-out }
 }
 h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -.058em; max-width: 8ch }
 .intro p {
@@ -306,18 +332,8 @@ pre { padding: 26px; overflow: auto; tab-size: 2 }
   border-radius: 9px;
 }
 
-#examples, #install {
-  --shade: #07122382;
-  padding-block: clamp(60px, 6vw, 96px);
-}
-#examples {
-  border-block: 1px solid var(--border);
-  background: linear-gradient(transparent, var(--shade) 64px);
-}
-#install {
-  padding-inline: var(--gutter);
-  background: linear-gradient(var(--shade) 75%, transparent);
-}
+#examples, #install { padding-block: clamp(60px, 6vw, 96px) }
+#install { padding-inline: var(--gutter) }
 .section-head { margin-bottom: 38px; gap: 16px; flex-wrap: wrap }
 h2 { font-size: clamp(34px, 3.8vw, 54px); line-height: 1.1; letter-spacing: -.05em }
 h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.04em; margin-bottom: 24px }
@@ -428,7 +444,9 @@ footer a:first-child { margin-right: auto }
   nav { gap: 19px; font-size: 14px }
   .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 40px 4% 78px; gap: 44px; min-height: 0 }
   .intro { text-align: center }
-  .contours { mask-image: linear-gradient(#0004, #0002 27%, black 53%, black 92%, transparent) }
+  .relief {
+    --intro-mask: linear-gradient(#0007, #0002 calc(.27 * var(--fold)), black calc(.53 * var(--fold)));
+  }
   .demo { width: min(100%, 710px) }
   h1 { font-size: min(10vw, 78px); max-width: none }
   .intro p { font-size: 18px; max-width: 49ch; margin: 20px auto 24px; text-wrap: balance }

@@ -2,21 +2,19 @@ import {
   DataTexture, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene,
   ShaderMaterial, Vector2, WebGLRenderer,
 } from 'three';
+import type { Terrain } from './terrain';
 
-// The same sampled relief as the static drawing. Packing it into two channels
-// allows bilinear filtering without requiring floating-point texture extensions.
-function relief(width: number, height: number, elevation: (x: number, y: number) => number) {
-  const columns = Math.ceil(width / 5) + 1;
-  const rows = Math.ceil(height / 5) + 1;
-  const bytes = new Uint8Array(columns * rows * 4);
+// Only shade the area where the pointer can bend the lines.
+const diameter = 800;
+
+// Pack the heights into two channels for bilinear filtering on all WebGL2 devices.
+function relief({ columns, rows, values }: Terrain) {
+  const bytes = new Uint8Array(values.length * 4);
   const map = new DataTexture(bytes, columns, rows);
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < columns; x++) {
-      const i = (y * columns + x) * 4;
-      const value = Math.round(elevation(5 * x / width, 5 * y / height) * 16384);
-      bytes[i] = value >> 8;
-      bytes[i + 1] = value & 255;
-    }
+  for (let i = 0; i < values.length; i++) {
+    const value = Math.round(values[i] * 16384);
+    bytes[i * 4] = value >> 8;
+    bytes[i * 4 + 1] = value & 255;
   }
   map.magFilter = map.minFilter = LinearFilter;
   map.needsUpdate = true;
@@ -25,13 +23,13 @@ function relief(width: number, height: number, elevation: (x: number, y: number)
 
 const fragmentShader = `
   uniform sampler2D terrain;
-  uniform vec2 dimensions, cursor, trail;
-  uniform float levels, strength, ratio;
+  uniform vec2 origin, cursor, trail;
+  uniform float spacing, levels, strength, ratio;
   varying vec2 coord;
 
   void main() {
-    vec2 p = vec2(coord.x, 1.0 - coord.y) * dimensions;
-    vec2 sampleAt = (p / 5.0 + 0.5) / (ceil(dimensions / 5.0) + 1.0);
+    vec2 p = vec2(coord.x, 1.0 - coord.y) * ${diameter}.0;
+    vec2 sampleAt = ((p + origin) / spacing + 0.5) / vec2(textureSize(terrain, 0));
     float ground = dot(texture2D(terrain, sampleAt).rg, vec2(256.0, 1.0)) * (255.0 / 16384.0);
 
     // A broad rise and a shallower wake bend the isolines as the pointer moves.
@@ -59,8 +57,7 @@ const fragmentShader = `
 export function attach(
   canvas: HTMLCanvasElement,
   context: WebGL2RenderingContext,
-  elevation: (x: number, y: number) => number,
-  contourLevels: (width: number) => number,
+  field: Terrain,
   motion: MediaQueryList,
   initialEvent: PointerEvent,
 ) {
@@ -71,9 +68,9 @@ export function attach(
   const trail = new Vector2();
   const target = new Vector2();
   const uniforms = {
-    dimensions: { value: new Vector2() }, terrain: { value: null as DataTexture | null },
-    ratio: { value: 1 }, levels: { value: 1 },
-    cursor: { value: cursor }, trail: { value: trail }, strength: { value: 0 },
+    origin: { value: new Vector2() }, terrain: { value: null as DataTexture | null },
+    ratio: { value: 0 }, levels: { value: 1 }, spacing: { value: 1 },
+    cursor: { value: new Vector2() }, trail: { value: new Vector2() }, strength: { value: 0 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -93,36 +90,39 @@ export function attach(
     uniforms.strength.value = 0;
   }
 
-  function resize() {
-    const { offsetWidth: width, offsetHeight: height } = canvas;
-    const size = uniforms.dimensions.value;
-    if (size.x === width && size.y === height) return;
-    reset();
-    if (!width || !height) return;
-    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3200000 / (width * height)));
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    uniforms.ratio.value = ratio;
-    uniforms.levels.value = contourLevels(width);
-    uniforms.dimensions.value.set(width, height);
+  function resize(terrain: Terrain) {
+    const ratio = Math.min(devicePixelRatio, 1.5);
+    if (uniforms.ratio.value !== ratio) {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(diameter, diameter);
+      uniforms.ratio.value = ratio;
+    }
+    uniforms.levels.value = terrain.levels;
+    uniforms.spacing.value = terrain.size;
     uniforms.terrain.value?.dispose();
-    uniforms.terrain.value = relief(width, height, elevation);
+    uniforms.terrain.value = relief(terrain);
   }
 
   function animate(now: number) {
-    const dt = Math.max(1, Math.min(64, now - previous));
+    const dt = previous ? Math.max(1, Math.min(64, now - previous)) : 0;
     previous = now;
     cursor.lerp(target, 1 - Math.exp(-dt / 58));
     trail.lerp(cursor, 1 - Math.exp(-dt / 155));
     const active = now < hold;
     const power = uniforms.strength;
     power.value += (Number(active) - power.value) * (1 - Math.exp(-dt / (active ? 110 : 290)));
-    // Paint the undisturbed map once, then leave it on screen without a render loop.
-    const settled = !active && power.value < 0.003;
-    if (settled) power.value = 0;
+    if (!active && power.value < 0.003) return reset();
+
+    // Smooth in viewport coordinates, then sample the terrain under the pointer.
+    const left = Math.round(cursor.x) - diameter / 2;
+    const top = Math.round(cursor.y) - diameter / 2;
+    const origin = uniforms.origin.value.set(left + window.scrollX, top + window.scrollY);
+    uniforms.cursor.value.set(cursor.x - left, cursor.y - top);
+    uniforms.trail.value.set(trail.x - left, trail.y - top);
+    canvas.style.transform = `translate(${origin.x}px, ${origin.y}px)`;
     renderer.render(scene, camera);
     canvas.classList.add('active');
-    frame = settled ? 0 : requestAnimationFrame(animate);
+    frame = requestAnimationFrame(animate);
   }
 
   function move(event: PointerEvent) {
@@ -133,29 +133,29 @@ export function attach(
     if (frame) return;
     cursor.copy(target);
     trail.copy(target);
-    previous = now;
+    previous = 0;
     frame = requestAnimationFrame(animate);
   }
+
   const controller = new AbortController();
   const { signal } = controller;
-  const observer = new ResizeObserver(resize);
-  resize();
-  observer.observe(canvas);
+  resize(field);
   window.addEventListener('pointermove', move, { signal, passive: true });
   document.addEventListener('pointerleave', () => { hold = 0; }, { signal });
   document.addEventListener('visibilitychange', reset, { signal });
-  motion.addEventListener('change', reset, { signal });
+  motion.addEventListener('change', () => { if (motion.matches) reset(); }, { signal });
   canvas.addEventListener('webglcontextlost', reset, { signal });
   move(initialEvent);
-  return () => {
+
+  function dispose() {
     reset();
     controller.abort();
-    observer.disconnect();
     uniforms.terrain.value?.dispose();
     plane.dispose();
     material.dispose();
     renderer.dispose();
     // Fast Refresh can reuse a mounted canvas. Only discard a detached context.
     if (!canvas.isConnected) renderer.forceContextLoss();
-  };
+  }
+  return { resize, dispose };
 }

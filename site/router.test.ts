@@ -31,6 +31,31 @@ async function openBrowser(t: TestContext, reducedMotion: 'reduce' | 'no-prefere
   return { page, errors };
 }
 
+test('the homepage contours scroll with the content and resize when a section expands', async t => {
+  const { page, errors } = await openBrowser(t);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  await page.locator('#example').evaluate(image => (image as HTMLImageElement).decode());
+  const landing = page.locator('.landing');
+  const contours = page.locator('canvas.contours').first();
+  const waitForDrawing = (minimum: number) => page.waitForFunction(height => {
+    return document.querySelector<HTMLCanvasElement>('canvas.contours')!.height > height;
+  }, minimum);
+  await waitForDrawing(page.viewportSize()!.height);
+  assert.deepEqual(await contours.boundingBox(), await landing.boundingBox());
+
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  const scrolled = await contours.boundingBox();
+  assert.ok(scrolled && scrolled.y < 0);
+  assert.deepEqual(scrolled, await landing.boundingBox());
+
+  const before = await contours.evaluate((canvas: HTMLCanvasElement) => canvas.height);
+  await page.getByText('Install with Cargo', { exact: true }).click();
+  await waitForDrawing(before);
+  assert.deepEqual(await contours.boundingBox(), await landing.boundingBox());
+  assert.deepEqual(errors, []);
+});
+
 test('the exported App Router navigates without a server or a document reload', async t => {
   const { page, errors } = await openBrowser(t);
   await page.goto(url);
@@ -56,14 +81,9 @@ test('the exported App Router navigates without a server or a document reload', 
   await page.keyboard.press('Escape');
   await page.waitForSelector('#demo #drawing');
 
-  const terrain = page.locator('.topography');
-  const bounds = await terrain.boundingBox();
-  assert.deepEqual(bounds, { x: 0, y: 0, ...page.viewportSize() });
-  await page.locator('footer').scrollIntoViewIfNeeded();
-  assert.deepEqual(await terrain.boundingBox(), bounds);
   await page.click('header nav a[href$="/docs/"]');
   await page.waitForSelector('#content h1');
-  assert.equal(await terrain.count(), 0);
+  assert.equal(await page.locator('.topography').count(), 0);
   await page.click('#sections a[href$="/docs/llms/"]');
   await page.waitForSelector('#reference-files');
   assert.match(await page.innerText('.prompt code'), /^Write a d6s architecture diagram/);
