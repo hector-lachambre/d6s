@@ -52,7 +52,10 @@ const examples = [
   ['Procedure chart', 'travel-claim'],
   ['SBGN process description', 'abstract-reactions'],
   ['Deployment diagram', 'forecast-infrastructure'],
-  ['Current IT landscape', 'collections-inventory']
+  ['Current IT landscape', 'collections-inventory'],
+  ['High-level architecture', 'station-data-stack'],
+  ['Medallion architecture', 'survey-quality'],
+  ['Data flow', 'sensor-data-flow']
 ].map(([label, file]) => {
   const base = join(__dirname, '../examples', file);
   const source = readFileSync(base + '.d6s', 'utf8').replaceAll('\r\n', '\n');

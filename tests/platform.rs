@@ -96,3 +96,41 @@ fn empty_groups_and_invalid_annotations_are_rejected() {
     let svg = drawn("it-state \"T\"\nzone a {\nsystem db [description: \"Server.\", issue: \"Storage\"]\n}").unwrap();
     assert!(!svg.contains("Server.."));
 }
+
+#[test]
+fn transformations_match_formats_and_locations() {
+    let source = d6s::starter("data-flow").unwrap();
+    invalid(&source.replace("input: \"IDs\"", "input: \"CSV\""), "must match");
+    invalid(&source.replace("lane: ops", "lane: engineering"), "same cell");
+    invalid(&source.replace("check -> sum", "check -> audit"), "neighbour");
+    invalid(&source.replace("check -> sum", "sum -> check"), "forward");
+    invalid(&source.replace("check -> sum", "check -> engineering"), "link tasks");
+}
+
+#[test]
+fn platform_starters_are_legible() {
+    for kind in ["high-level", "medallion", "data-flow"] {
+        let source = d6s::starter(kind).unwrap();
+        for options in ["language: fr, theme: dark", "language: en, theme: light"] {
+            drawn(&source.replacen('[', &format!("[{options}, "), 1)).unwrap();
+        }
+    }
+}
+
+#[test]
+fn stage_contents_and_tier_formats_are_required() {
+    invalid("high-level \"T\"\nstage a {\n}", "component");
+    invalid("high-level \"T\"\ncomponent c", "belongs");
+    invalid("medallion \"T\"\ntier bronze [storage: \"Docs\", tool: \"Import\"]", "format");
+    let source = d6s::starter("medallion").unwrap();
+    drawn(&source.replace("Original response", &"A narrow line of text ".repeat(5))).unwrap();
+}
+
+#[test]
+fn one_sided_formats_show_their_direction() {
+    let source = "data-flow \"T\"\nlane a\nlane b\nstage collect {\ntask x [tool: \"A\", lane: a, input: \"CSV\"]\ntask y [tool: \"B\", lane: b, output: \"CSV\"]\n}\ny -> x";
+    let svg = drawn(source).unwrap();
+    assert!(svg.contains(">CSV →<") && svg.contains(">→ CSV<"));
+    invalid(&format!("{source}\ny -> x"), "transfer");
+    invalid(&d6s::starter("medallion").unwrap().replace("Collector", " "), "tool");
+}

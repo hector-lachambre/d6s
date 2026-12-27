@@ -224,6 +224,9 @@ const kindIcons = {
   'sbgn': 'M2 9h6v6H2zM10 10h4v4h-4zM16 9h6v6h-6zM8 12h2m4 0h2',
   'deployment': 'M2 4h20v16H2zM5 8h5v8H5zm9 0h5v8h-5z',
   'it-state': 'M3 3h7v7H3zm11 11h7v7h-7zM3 14h7v7H3zm11-11h7v7h-7z',
+  'high-level': 'M2 5h8l3 3-3 3H2l3-3zM13 5h6l3 3-3 3h-6M3 15h18v4H3z',
+  'medallion': 'M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4',
+  'data-flow': 'M3 5h18M3 12h18M3 19h18M7 3v18m6-18v18',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

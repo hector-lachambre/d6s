@@ -11,6 +11,7 @@ mod bar;
 pub mod boards;
 mod chart;
 mod classes;
+mod data_flow;
 mod dependency;
 mod deployment;
 mod donut;
@@ -25,11 +26,13 @@ mod flowchart;
 pub mod gantt;
 pub mod git_graph;
 mod heatmap;
+mod high_level;
 mod it_state;
 mod journey;
 mod kanban;
 mod layers;
 mod line;
+mod medallion;
 mod mindmap;
 mod nesting;
 pub mod packet;
@@ -69,7 +72,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 49] = [
+pub static ALL: [&Kind; 52] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -119,6 +122,9 @@ pub static ALL: [&Kind; 49] = [
     &sbgn::KIND,
     &deployment::KIND,
     &it_state::KIND,
+    &high_level::KIND,
+    &medallion::KIND,
+    &data_flow::KIND,
 ];
 
 /// Draws a whole diagram.

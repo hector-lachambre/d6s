@@ -342,5 +342,26 @@ const examples = [
     "file": "collections-inventory",
     "title": "Museum collections",
     "source": "it-state \"Museum collections\" [subtitle: \"Current systems and manual exchanges\"]\n\nzone registration \"Registration\" {\n  system records \"Accession register\" [icon: file, description: \"Local workbook\"]\n  system images \"Photo library\" [icon: image]\n}\nzone curation \"Curation\" {\n  system drive \"Shared drive\" [icon: folder, highlight, issue: \"No version history\"]\n  store catalog \"Collections DB\"\n}\nzone outreach \"Outreach\" {\n  system website \"Public catalogue\" [icon: globe]\n  external partner \"Partner museums\"\n}\n\nrecords -> drive \"CSV\"\nimages -> drive \"JPEG\"\ndrive -> catalog \"Manual import\"\ncatalog -> website \"Nightly export\"\ndrive -> partner \"Email\"\n"
+  },
+  {
+    "kind": "high-level",
+    "label": "High-level architecture",
+    "file": "station-data-stack",
+    "title": "Station operations",
+    "source": "high-level \"Station operations\" [subtitle: \"Passenger information platform\"]\n\nstage sources \"Sources\" {\n  component gates \"Ticket gates\" [icon: gateway]\n  component sensors \"Sensors\" [icon: activity]\n}\nstage ingest \"Ingestion\" {\n  component events \"Event broker\" [icon: queue]\n}\nstage storage \"Storage\" {\n  component history \"Data lake\" [icon: bucket]\n  component live \"Live store\" [icon: store, highlight]\n}\nstage serving \"Serving\" {\n  component query \"Query API\" [icon: code]\n}\nstage display \"Display\" {\n  component boards \"Departure boards\" [icon: dashboard]\n  component mobile \"Mobile app\" [icon: mobile]\n}\n\ncapability orchestration \"Orchestration\" [description: \"Job scheduling and retries\", icon: pipeline]\ncapability identity \"Identity\" [description: \"Service accounts and role assignments\", icon: shield]\ncapability metrics \"Observability\" [description: \"Metrics, logs and traces\", icon: chart]\n"
+  },
+  {
+    "kind": "medallion",
+    "label": "Medallion architecture",
+    "file": "survey-quality",
+    "title": "Station usage surveys",
+    "source": "medallion \"Station usage surveys\" [subtitle: \"One survey through three data quality tiers\"]\n\ntier bronze \"Bronze\" [storage: \"survey-raw\", tool: \"Collector\", format: \"JSON\", writer: \"Field team\", example: \"Original response\"]\ntier silver \"Silver\" [storage: \"survey-clean\", tool: \"Validation job\", format: \"Parquet\", writer: \"Data engineers\", example: \"Validated station code\"]\ntier gold \"Gold\" [storage: \"survey-marts\", tool: \"SQL model\", format: \"Iceberg\", writer: \"Analysts\", example: \"Trips per station\", highlight]\n"
+  },
+  {
+    "kind": "data-flow",
+    "label": "Data flow",
+    "file": "sensor-data-flow",
+    "title": "Station occupancy",
+    "source": "data-flow \"Station occupancy\" [subtitle: \"From passenger counts to the daily report\"]\n\nlane ops \"Operations\"\nlane engineering \"Engineering\"\nlane analysts \"Analysts\"\n\nstage collect \"Collect\" {\n  task approve \"Register sensors\" [lane: ops, tool: \"Device registry\", output: \"IDs\"]\n  task receive \"Receive counts\" [lane: engineering, tool: \"Broker\", input: \"IDs\", output: \"JSON\"]\n}\nstage clean \"Validate\" {\n  task check \"Filter duplicates\" [lane: engineering, tool: \"Stream job\", input: \"JSON\", output: \"Parquet\", highlight]\n}\nstage model \"Aggregate\" {\n  task sum \"Count by hour\" [lane: engineering, tool: \"SQL\", input: \"Parquet\", output: \"Hourly\"]\n  task audit \"Check totals\" [lane: analysts, tool: \"Notebook\", input: \"Hourly\", output: \"Report\"]\n}\nstage share \"Publish\" {\n  task publish \"Send summary\" [lane: analysts, tool: \"Scheduler\", input: \"Report\", output: \"PDF\"]\n}\napprove -> receive\nreceive -> check\ncheck -> sum\nsum -> audit\naudit -> publish\n"
   }
 ];

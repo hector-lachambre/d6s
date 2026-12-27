@@ -161,6 +161,9 @@ source of a page in a file of your own, ready to change.
 | [`sbgn`](docs/kinds/sbgn.md) | Species and process glyphs with typed arcs in one compartment |
 | [`deployment`](docs/kinds/deployment.md) | Runtime instances, network boundaries and replica counts |
 | [`it-state`](docs/kinds/it-state.md) | Current systems by department and the exchanges between them |
+| [`high-level`](docs/kinds/high-level.md) | Platform stages and shared capabilities across the stack |
+| [`medallion`](docs/kinds/medallion.md) | Data quality tiers with storage, format, ownership and example records |
+| [`data-flow`](docs/kinds/data-flow.md) | Data transformations by owner and stage, with named input and output formats |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

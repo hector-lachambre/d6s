@@ -298,5 +298,22 @@ See also the [Diagram Design type index](../diagram-types.md).
       Current systems by department and the exchanges between them<br><br>
       <a href="it-state.md"><img src="../../examples/collections-inventory.svg" alt="Museum collections"></a>
     </td>
+    <td width="50%" valign="top">
+      <a href="high-level.md"><code>high-level</code></a><br>
+      Platform stages and shared capabilities across the stack<br><br>
+      <a href="high-level.md"><img src="../../examples/station-data-stack.svg" alt="Station operations"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="medallion.md"><code>medallion</code></a><br>
+      Data quality tiers with storage, format, ownership and example records<br><br>
+      <a href="medallion.md"><img src="../../examples/survey-quality.svg" alt="Station usage surveys"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="data-flow.md"><code>data-flow</code></a><br>
+      Data transformations by owner and stage, with named input and output formats<br><br>
+      <a href="data-flow.md"><img src="../../examples/sensor-data-flow.svg" alt="Station occupancy"></a>
+    </td>
   </tr>
 </table>
