@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.0](https://github.com/hector-lachambre/d6s/compare/v0.16.0...v0.17.0) (2026-12-27)
+
+### Features
+
+* add treemaps, radar charts, packet layouts and unit grids ([#44](https://github.com/hector-lachambre/d6s/issues/44)) ([305b2ca](https://github.com/hector-lachambre/d6s/commit/305b2ca92e33cef515c6a521ae997118060b799c))
+
 ## [0.16.0](https://github.com/hector-lachambre/d6s/compare/v0.15.0...v0.16.0) (2026-12-27)
 
 ### Features
