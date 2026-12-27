@@ -153,5 +153,47 @@ const examples = [
     "file": "release-checks",
     "title": "Release checks",
     "source": "unit-grid \"Release checks\" [subtitle: \"One cell per automated check\"]\n\nitem passed \"Checks passed\" [value: 73, highlight]\n"
+  },
+  {
+    "kind": "heatmap",
+    "label": "Heatmap",
+    "file": "museum-attendance",
+    "title": "Museum attendance",
+    "source": "heatmap \"Museum attendance\" [subtitle: \"Average arrivals per hour\", unit: \"visitors\"]\n\ncolumn morning \"10:00\"\ncolumn eleven  \"11:00\"\ncolumn noon    \"12:00\"\ncolumn lunch   \"13:00\"\ncolumn early   \"14:00\"\ncolumn late    \"15:00\"\ncolumn closing \"16:00\"\n\nrow wed \"Wednesday\" [morning: 42, eleven: 75, noon: 56, lunch: 32, early: 65, late: 82, closing: 47]\nrow thu \"Thursday\"  [morning: 26, eleven: 52, noon: 48, lunch: 21, early: 46, late: 67, closing: 32]\nrow fri \"Friday\"    [morning: 37, eleven: 46, noon: 57, lunch: 36, early: 76, late: 91, closing: 62]\nrow sat \"Saturday\"  [morning: 81, eleven: 128, noon: 95, lunch: 74, early: 137, late: 156, closing: 103]\nrow sun \"Sunday\"    [morning: 65, eleven: 102, noon: 82, lunch: 47, early: 106, late: 118, closing: 89]\n"
+  },
+  {
+    "kind": "line",
+    "label": "Line chart",
+    "file": "train-ridership",
+    "title": "Regional train ridership",
+    "source": "line \"Regional train ridership\" [subtitle: \"Average weekday passengers by route\"]\n\nperiod jan \"Jan\"\nperiod feb \"Feb\"\nperiod mar \"Mar\"\nperiod apr \"Apr\"\nperiod may \"May\"\nperiod jun \"Jun\"\nperiod jul \"Jul\"\nperiod aug \"Aug\"\n\nseries coast \"Coastal\" [jan: 18000, feb: 24000, mar: 21000, apr: 32000, may: 37000, jun: 35000, jul: 49000, aug: 54000, highlight]\nseries valley \"Valley\" [jan: 28000, feb: 30000, mar: 27000, apr: 24000, may: 31000, jun: 39000, jul: 35000, aug: 41000]\nseries lakes \"Lakes\" [jan: 9000, feb: 13000, mar: 11000, apr: 19000, may: 16000, jun: 21000, jul: 22000, aug: 27000]\n"
+  },
+  {
+    "kind": "scatter",
+    "label": "Scatter plot",
+    "file": "bicycle-range",
+    "title": "Electric bicycle range",
+    "source": "scatter \"Electric bicycle range\" [subtitle: \"Battery capacity and measured range on the same route\"]\n\naxis capacity \"Battery capacity (Wh)\"\naxis distance \"Range (km)\"\n\npoint a [capacity: 180, distance: 19]\npoint b [capacity: 220, distance: 29]\npoint c [capacity: 250, distance: 24]\npoint d [capacity: 280, distance: 40]\npoint e [capacity: 315, distance: 35]\npoint f [capacity: 345, distance: 52]\npoint g [capacity: 390, distance: 38]\npoint h [capacity: 420, distance: 59]\npoint city \"City edition\" [capacity: 450, distance: 78, highlight]\npoint i [capacity: 475, distance: 51]\npoint j [capacity: 510, distance: 70]\npoint k [capacity: 555, distance: 62]\npoint l [capacity: 610, distance: 76]\npoint m [capacity: 635, distance: 83]\npoint n [capacity: 690, distance: 89]\n"
+  },
+  {
+    "kind": "waterfall",
+    "label": "Waterfall chart",
+    "file": "library-collection",
+    "title": "Library collection",
+    "source": "waterfall \"Library collection\" [subtitle: \"Books in circulation during the spring term\"]\n\nstart january \"January\" [value: 1240]\ngain purchases \"Purchases\" [value: 420, highlight]\ngain donations \"Donations\" [value: 210]\nloss repairs \"Repairs\" [value: 165]\nloss withdrawn \"Withdrawn\" [value: 135]\ntotal june \"June\"\n"
+  },
+  {
+    "kind": "polar",
+    "label": "Polar chart",
+    "file": "station-traffic",
+    "title": "Station arrivals",
+    "source": "polar \"Station arrivals\" [subtitle: \"Mean arrivals per three-hour interval\", unit: \"trains\"]\n\nitem midnight \"00:00\" [value: 6]\nitem night \"03:00\" [value: 3]\nitem dawn \"06:00\" [value: 22]\nitem morning \"09:00\" [value: 43]\nitem noon \"12:00\" [value: 32]\nitem afternoon \"15:00\" [value: 37]\nitem evening \"18:00\" [value: 58, highlight]\nitem late \"21:00\" [value: 21]\n"
+  },
+  {
+    "kind": "pyramid",
+    "label": "Pyramid and funnel",
+    "file": "registration-funnel",
+    "title": "Workshop registrations",
+    "source": "pyramid \"Workshop registrations\" [subtitle: \"Share of visitors who reached each stage\"]\n\nstage page \"Event page\" [value: 2400]\nstage form \"Registration form\" [value: 1740]\nstage submitted \"Submitted\" [value: 1260]\nstage confirmed \"Confirmed\" [value: 980]\nstage arrived \"Attended\" [value: 750, highlight]\n"
   }
 ];

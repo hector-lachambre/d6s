@@ -25,7 +25,13 @@ const examples = [
   ['Treemap', 'bundle-size'],
   ['Radar', 'camera-profiles'],
   ['Packet', 'frame-header'],
-  ['Unit grid', 'release-checks']
+  ['Unit grid', 'release-checks'],
+  ['Heatmap', 'museum-attendance'],
+  ['Line chart', 'train-ridership'],
+  ['Scatter plot', 'bicycle-range'],
+  ['Waterfall chart', 'library-collection'],
+  ['Polar chart', 'station-traffic'],
+  ['Pyramid and funnel', 'registration-funnel']
 ].map(([label, file]) => {
   const base = join(__dirname, '../examples', file);
   const source = readFileSync(base + '.d6s', 'utf8').replaceAll('\r\n', '\n');

@@ -12,7 +12,7 @@ use crate::text::{Fonts, NAME, Style, TITLE};
 
 pub const FIGURE: Style = Style { size: 56.0, line_height: 68.0, ..TITLE };
 
-const VALUE: Choice = Choice::number("value", "12.5", "The quantity for this item, zero or more");
+pub(super) const VALUE: Choice = Choice::number("value", "12.5", "The quantity for this item, zero or more");
 
 pub const GRAMMAR: Grammar = Grammar {
     options: &[UNIT, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],

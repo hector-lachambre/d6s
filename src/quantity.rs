@@ -34,6 +34,17 @@ impl Quantity {
         Ok(Self(digits.parse().expect("the digits are checked")))
     }
 
+    /// Equal steps in exact millionths, including zero and a final tick at or above the maximum.
+    pub fn ticks(self) -> Vec<Self> {
+        let limit = if self.is_zero() { ONE } else { self.0 };
+        let mut step = 1;
+        while step * 6 < limit {
+            step *= 10;
+        }
+        let step = [step / 5, step / 2, step].into_iter().find(|&s| 6 * s >= limit).unwrap();
+        (0..=limit.div_ceil(step)).map(|i| Self(i * step)).collect()
+    }
+
     pub fn value(self) -> f64 {
         self.0 as f64 / ONE as f64
     }

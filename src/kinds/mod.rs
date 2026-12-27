@@ -14,20 +14,28 @@ mod entities;
 mod flowchart;
 pub mod gantt;
 pub mod git_graph;
+mod heatmap;
 mod layers;
+mod line;
 mod mindmap;
 mod nesting;
 pub mod packet;
+mod polar;
+mod pyramid;
 pub mod quadrant;
-pub mod radar;
+mod radar;
 mod sankey;
+mod scale;
+mod scatter;
 mod sequence;
+pub mod series;
 mod states;
 mod swimlane;
 mod timeline;
 mod tree;
 mod treemap;
 mod unit_grid;
+pub mod waterfall;
 
 use crate::diagnostic::{Diagnostic, Result, closest};
 use crate::grammar::Grammar;
@@ -36,7 +44,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 22] = [
+pub static ALL: [&Kind; 28] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -59,6 +67,12 @@ pub static ALL: [&Kind; 22] = [
     &radar::KIND,
     &packet::KIND,
     &unit_grid::KIND,
+    &heatmap::KIND,
+    &line::KIND,
+    &scatter::KIND,
+    &waterfall::KIND,
+    &polar::KIND,
+    &pyramid::KIND,
 ];
 
 /// Draws a whole diagram.

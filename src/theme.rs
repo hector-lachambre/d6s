@@ -69,6 +69,20 @@ impl Theme {
         &self.groups[depth.min(self.groups.len() - 1)]
     }
 
+    /// Interpolate between an empty cell and the accent. Check contrast after rounding each channel.
+    pub fn heat(&self, ratio: f64) -> (String, &str) {
+        let mix = |i| {
+            let read = |s: &str| u8::from_str_radix(&s[i..i + 2], 16).expect("validated colour") as f64;
+            (read(&self.shape) * (1.0 - ratio) + read(&self.accent) * ratio).round() as u8
+        };
+        let fill = format!("#{:02X}{:02X}{:02X}", mix(1), mix(3), mix(5));
+        let ink = [self.ink.as_str(), self.on_accent.as_str(), "#000000", "#FFFFFF"]
+            .into_iter()
+            .find(|ink| contrast(ink, &fill).is_some_and(|c| c >= MINIMAL_CONTRAST))
+            .unwrap();
+        (fill, ink)
+    }
+
     /// Four shades of ink, keeping a contrast of at least 3:1 on the page and on an empty track.
     pub fn shades(&self) -> [String; 4] {
         let mix = |percent: usize| {

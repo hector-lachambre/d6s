@@ -134,6 +134,12 @@ source of a page in a file of your own, ready to change.
 | [`radar`](docs/kinds/radar.md) | Profiles compared on a common scale across several axes |
 | [`packet`](docs/kinds/packet.md) | Fields of a binary header at their bit offsets |
 | [`unit-grid`](docs/kinds/unit-grid.md) | A count out of 100 shown as equal cells |
+| [`heatmap`](docs/kinds/heatmap.md) | Values at the intersection of rows and columns |
+| [`line`](docs/kinds/line.md) | Trends over evenly spaced periods |
+| [`scatter`](docs/kinds/scatter.md) | Pairs of measurements on two numeric axes |
+| [`waterfall`](docs/kinds/waterfall.md) | Running totals and the changes between them |
+| [`polar`](docs/kinds/polar.md) | A repeating cycle with a spoke for each observation |
+| [`pyramid`](docs/kinds/pyramid.md) | Ranked levels or a narrowing sequence of counts |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

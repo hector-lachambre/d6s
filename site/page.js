@@ -197,6 +197,12 @@ const kindIcons = {
   radar: 'M12 2l10 7-4 12H6L2 9zM12 6l6 5-2 7-8-3-3-5zM12 2v4m10 3-4 2M6 21l2-6',
   packet: 'M2 7h20v14H2zM2 14h20M6 7v7m6-7v7m4 0v7M2 3v1m5-1v1m5-1v1m5-1v1m5-1v1',
   'unit-grid': 'M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z',
+  'heatmap': 'M2 3h20v18H2zM2 9h20M2 15h20M9 3v18m6-18v18M10 10l4 4m-4 0 4-4',
+  'line': 'M3 3v18h18M4 16l5-8 5 4 7-9M4 19l7-5 5 3 5-6',
+  'scatter': 'M3 3v18h18M6 17h1m1-5h1m2 3h1m0-7h1m2 3h1m1-6h1m0 4h1',
+  'waterfall': 'M3 21V9h3v12zM6 9h3V4h3v5zm6-5h3v8h-3zM18 12h3v9h-3z',
+  'polar': 'M12 2a10 10 0 1 1-.01 0M12 12V5m0 7 6-3m-6 3 3 6m-3-6-4 4m4-4L6 8',
+  'pyramid': 'M12 2l10 19H2zM8 10h8M5 16h14',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

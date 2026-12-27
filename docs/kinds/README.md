@@ -136,4 +136,40 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="unit-grid.md"><img src="../../examples/release-checks.svg" alt="Release checks"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="heatmap.md"><code>heatmap</code></a><br>
+      Values at the intersection of rows and columns<br><br>
+      <a href="heatmap.md"><img src="../../examples/museum-attendance.svg" alt="Museum attendance"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="line.md"><code>line</code></a><br>
+      Trends over evenly spaced periods<br><br>
+      <a href="line.md"><img src="../../examples/train-ridership.svg" alt="Regional train ridership"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="scatter.md"><code>scatter</code></a><br>
+      Pairs of measurements on two numeric axes<br><br>
+      <a href="scatter.md"><img src="../../examples/bicycle-range.svg" alt="Electric bicycle range"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="waterfall.md"><code>waterfall</code></a><br>
+      Running totals and the changes between them<br><br>
+      <a href="waterfall.md"><img src="../../examples/library-collection.svg" alt="Library collection"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="polar.md"><code>polar</code></a><br>
+      A repeating cycle with a spoke for each observation<br><br>
+      <a href="polar.md"><img src="../../examples/station-traffic.svg" alt="Station arrivals"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="pyramid.md"><code>pyramid</code></a><br>
+      Ranked levels or a narrowing sequence of counts<br><br>
+      <a href="pyramid.md"><img src="../../examples/registration-funnel.svg" alt="Workshop registrations"></a>
+    </td>
+  </tr>
 </table>

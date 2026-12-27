@@ -2,14 +2,11 @@
 
 use std::f64::consts::TAU;
 
-use super::Kind;
+use super::{Kind, series};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::{Diagram, NodeId, Role};
-use crate::parser::Builder;
-use crate::quantity::Quantity;
-use crate::source::Statement;
+use crate::model::Diagram;
 use crate::svg::{Anchor, Canvas, MARGIN, num};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -22,7 +19,9 @@ pub static KIND: Kind = Kind {
         aliases: &["radarchart", "spider", "spiderchart"],
         options: &[SUBTITLE, LANGUAGE, THEME],
         keywords: &[&[
-            own("axis", "axis speed \"Speed\"", "A measure from 0 to 100, clockwise from the top", &[], axis),
+            own("axis", "axis speed \"Speed\"", "A measure from 0 to 100, clockwise from the top", &[], |b, s| {
+                series::axis(b, s, "axis")
+            }),
             Keyword {
                 measures: Some("axis"),
                 ..own(
@@ -30,13 +29,13 @@ pub static KIND: Kind = Kind {
                     "series local [speed: 70, cost: 90, quality: 80]",
                     "One score on every axis",
                     &[HIGHLIGHT],
-                    series,
+                    |b, s| series::row(b, s, "series", true),
                 )
             },
         ]],
         link: None,
         finish: |builder| {
-            let radar = &builder.diagram.radar;
+            let radar = &builder.diagram.table;
             if !(3..=5).contains(&radar.axes.len()) {
                 return Err(Diagnostic::at(builder.header, "a radar chart needs 3 to 5 axes")
                     .help("declare each one with `axis speed`"));
@@ -53,53 +52,13 @@ pub static KIND: Kind = Kind {
     ..Kind::GRAPH
 };
 
-#[derive(Debug, Clone, Default)]
-pub struct Radar {
-    axes: Vec<NodeId>,
-    series: Vec<(NodeId, Vec<Quantity>)>,
-}
-
-fn axis(builder: &mut Builder, mut statement: Statement) -> Result<()> {
-    let id = builder.element("axis", Role::Item, Icon::None, &mut statement)?;
-    statement.end()?;
-    let node = &builder.diagram.nodes[id];
-    if node.name == HIGHLIGHT.name {
-        return Err(Diagnostic::at(node.span, "`highlight` is a series option").help("give this axis another name"));
-    }
-    builder.diagram.radar.axes.push(id);
-    Ok(())
-}
-
-fn series(builder: &mut Builder, mut statement: Statement) -> Result<()> {
-    // A measure named "icon" or "changed" is a score, not a node option.
-    let options = std::mem::take(&mut statement.options);
-    let id = builder.element("series", Role::Item, Icon::None, &mut statement)?;
-    builder.diagram.nodes[id].highlighted = builder.highlight(&options)?;
-    statement.end()?;
-    let node = &builder.diagram.nodes[id];
-    let mut scores = Vec::new();
-    for axis in &builder.measures {
-        let Some((word, span)) = options.value(axis) else {
-            return Err(Diagnostic::at(node.span, format!("`{}` has no score for `{axis}`", node.name))
-                .help(format!("add `{axis}: 50` to its options")));
-        };
-        let score = Quantity::parse(&word, span)?;
-        if score.value() > 100.0 {
-            return Err(Diagnostic::at(span, "a score goes from 0 to 100").help("use the same scale on every axis"));
-        }
-        scores.push(score);
-    }
-    builder.diagram.radar.series.push((id, scores));
-    Ok(())
-}
-
 fn polygon(points: &[Point]) -> String {
     let pairs: Vec<_> = points.iter().map(|p| format!("{} {}", num(p.x), num(p.y))).collect();
     format!("M{}Z", pairs.join("L"))
 }
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let Radar { axes, series } = &diagram.radar;
+    let series::Table { axes, series } = &diagram.table;
     let labels: Vec<_> = axes.iter().map(|&id| fonts.wrap(&diagram.nodes[id].title, NAME, 168.0)).collect();
     let names: Vec<_> = series.iter().map(|(id, _)| fonts.wrap(&diagram.nodes[*id].title, LABEL, 120.0)).collect();
     let values: Vec<Vec<_>> =
