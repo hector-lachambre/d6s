@@ -5,10 +5,12 @@
 ```
 data-flow "Station occupancy" [subtitle: "From passenger counts to the daily report"]
 
+# Lanes identify the teams responsible for the data.
 lane ops "Operations"
 lane engineering "Engineering"
 lane analysts "Analysts"
 
+# Assign each task to a lane and describe the data it receives or produces.
 stage collect "Collect" {
   task approve "Register sensors" [lane: ops, tool: "Device registry", output: "IDs"]
   task receive "Receive counts" [lane: engineering, tool: "Broker", input: "IDs", output: "JSON"]
@@ -23,6 +25,8 @@ stage model "Aggregate" {
 stage share "Publish" {
   task publish "Send summary" [lane: analysts, tool: "Scheduler", input: "Report", output: "PDF"]
 }
+
+# Connect the tasks in the order each batch of counts follows.
 approve -> receive
 receive -> check
 check -> sum

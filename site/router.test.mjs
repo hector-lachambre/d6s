@@ -44,6 +44,7 @@ test('the exported App Router navigates without a server or a document reload', 
   assert.equal(await page.textContent('#layout-number'), '002');
   await page.click('#show-code');
   await page.waitForSelector('#source-dialog[open]');
+  assert.ok(await page.locator('#source .comment').count() > 0);
   await page.keyboard.press('Escape');
   await page.click('#enlarge');
   await page.waitForSelector('#expanded[open] #drawing');
@@ -82,6 +83,11 @@ test('the exported App Router navigates without a server or a document reload', 
   await page.goForward();
   await page.waitForSelector('#demo #drawing');
   assert.equal(await frames.count(), 9);
+  await page.fill('#find-kind', 'classes');
+  await page.press('#find-kind', 'Enter');
+  await page.click('#raw');
+  assert.match(await page.textContent('#example-code'), /# origin: Point/);
+  assert.equal(await page.locator('#example-code .keyword').filter({ hasText: /^origin$/ }).count(), 1);
   await page.fill('#find-kind', 'funnel');
   await page.press('#find-kind', 'Enter');
   assert.equal(await page.textContent('#filename'), 'registration-funnel.d6s');

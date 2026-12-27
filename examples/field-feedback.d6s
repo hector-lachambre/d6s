@@ -1,6 +1,9 @@
 loop "Field observations" [subtitle: "Each survey updates the same record"]
 
+# The hub is the journal shared by every station in the cycle.
 hub record "Field journal"
+
+# Station order follows one round of fieldwork.
 station plan "Plan a route"
 station observe "Identify species"
 station collect "Take notes"

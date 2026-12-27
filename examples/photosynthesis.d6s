@@ -1,5 +1,6 @@
 mindmap "Photosynthesis"
 
+# Nest the sources of energy and matter under the inputs branch.
 idea inputs {
   idea light {
     idea pigments { idea chlorophyll  idea carotenoids }
@@ -11,6 +12,8 @@ idea products {
   idea oxygen "Oxygen from water"
   idea carbohydrates { idea starch  idea sucrose  idea cellulose }
 }
+
+# Separate the light reactions and the Calvin cycle into two branches.
 idea light-reactions {
   idea absorption "Light absorption"
   idea splitting "Water splitting"

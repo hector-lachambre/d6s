@@ -11,6 +11,7 @@ The messages appear in the order of the source, and the participants in the orde
 ```
 sequence "Password reset"
 
+# The participant list sets the order of the lifelines.
 person user "Account holder"
 service app "Web application"
 service accounts "Account service"
@@ -18,6 +19,8 @@ queue mail "Mail queue"
 
 user -> app "ask for a new password"
 app -> accounts "find the account"
+
+# Only an existing account triggers the email. Both cases return the same reply.
 opt "the account exists" {
   accounts -> accounts "create a one-time token"
   accounts ->> mail "queue the message"
@@ -25,6 +28,7 @@ opt "the account exists" {
 accounts ..> app "accepted"
 app ..> user "check your mailbox"
 
+# A separate section groups the valid and expired token paths.
 section "Opening the link" {
   user -> app "open the link"
   app -> accounts "verify the token"

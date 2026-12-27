@@ -1,5 +1,6 @@
 sankey "Energy of a building" [subtitle: "In megawatt-hours per year"]
 
+# Group the nodes by the stage at which energy enters or changes form.
 stage supply "Supply" {
   node solar "Solar PV"
   node grid "Grid power" [highlight]
@@ -26,6 +27,7 @@ stage uses "End use" {
   node water "Hot water"
 }
 
+# Link values are annual flows in MWh.
 solar -> inverter         80
 grid  -> panel            240
 grid  -> electric-boiler  160
@@ -36,6 +38,7 @@ electric-boiler -> heating  160
 gas-boiler      -> heating  100
 gas-boiler      -> flue     20
 
+# The last split allocates electricity and heat to their end uses.
 panel   -> equipment  190
 panel   -> lighting   129
 panel   -> controls   1

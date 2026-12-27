@@ -5,9 +5,11 @@
 ```
 scatter "Electric bicycle range" [subtitle: "Battery capacity and measured range on the same route"]
 
+# The first axis is horizontal. The second is vertical.
 axis capacity "Battery capacity (Wh)"
 axis distance "Range (km)"
 
+# Each point pairs two measurements from one bicycle.
 point a [capacity: 180, distance: 19]
 point b [capacity: 220, distance: 29]
 point c [capacity: 250, distance: 24]

@@ -9,6 +9,7 @@ Use [the tree syntax](../kinds/tree.md). Remove `view: nested` to see the same d
 ```
 tree "Publishing permissions" [view: nested, subtitle: "Environments and release keys"]
 
+# The nested view draws each child inside the scope that contains it.
 node organisation "Organisation" [icon: people, description: "Open Atlas Foundation"] {
   node project "Project" [icon: folder, description: "Atlas viewer"] {
     node repository "Repository" [icon: repo, description: "Web application"] {

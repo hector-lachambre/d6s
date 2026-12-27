@@ -1,5 +1,6 @@
 sequence "Sign in with an organisation account"
 
+# Declare the participants before listing their messages in time order.
 person browser [icon: browser]
 service app "Application"
 service provider "Identity provider" [icon: key]
@@ -12,6 +13,7 @@ provider  ->  directory "look up the account"
 directory ..> provider  "groups"
 provider  ..> browser   "302 with a code"
 
+# The callback starts a separate section for creating the application session.
 section "Session" {
   browser   ->  app       "callback with the code"
   app       ->  provider  "exchange the code"

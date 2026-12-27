@@ -2,6 +2,7 @@ timeline "Checkout incident of 12 May" [
   subtitle: "Payments refused for 43 minutes after a configuration change"
 ]
 
+# Events mark individual observations and actions.
 event 14:02 "Release 4.18 deployed" [description: "new connection pool settings"]
 event 14:06 "First payment errors"
 event 14:11 "Alert on the error rate" [description: "5% of the payments refused"]
@@ -11,6 +12,7 @@ event 14:41 "Rollback started" [highlight]
 event 14:49 "Error rate back to normal"
 event 15:20 "Incident closed"
 
+# Periods show how long the outage and the recovery steps lasted.
 period 14:06..14:49 "Payments refused"
 period 14:16..15:20 "Status page set to degraded"
 period 14:30..14:38 "Traffic moved to the second region" [description: "no effect"]

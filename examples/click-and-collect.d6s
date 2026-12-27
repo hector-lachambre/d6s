@@ -1,5 +1,6 @@
 service-blueprint "Click and collect" [subtitle: "From product selection to collection at the counter"]
 
+# Each stage ties a customer action to the visible response and internal work.
 stage select "Select" [customer: "Choose an item", frontstage: "Show availability", backstage: "Look up stock", support: "Inventory index"]
 stage pay "Pay" [customer: "Confirm the order", frontstage: "Send a receipt", backstage: "Reserve the item", support: "Payment provider"]
 stage prepare "Prepare" [customer: "Check progress", frontstage: "Show order status", backstage: "Pack the item", support: "Picking queue", highlight]

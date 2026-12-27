@@ -1,5 +1,6 @@
 swimlane "Expense claim, before and after" [delta, subtitle: "The accounting software replaces the paper file"]
 
+# Keep the approval decision in the manager's lane.
 lane employee [icon: person] {
   step submit "Submit the claim" [changed, description: "paper to form"]
   step correct "Correct the claim"
@@ -7,6 +8,8 @@ lane employee [icon: person] {
 lane manager {
   decision approve "Within budget?"
 }
+
+# Show the retired manual step alongside its replacement.
 lane assistant [removed] {
   step copy "Copy the receipts" [removed]
 }
@@ -18,9 +21,13 @@ lane finance "Finance team" {
   step pay "Pay the claim"
   event paid "Claim paid"
 }
+
+# Rejected claims return to the employee for correction.
 submit -> approve
 approve -> correct "no"
 correct -> approve
+
+# Mark both the old and new paths after approval.
 approve -> copy "yes" [removed]
 copy -> pay [removed]
 approve -> control "yes" [added]

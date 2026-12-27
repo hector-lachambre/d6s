@@ -5,6 +5,7 @@
 ```
 matrix "Release responsibilities" [subtitle: "Who prepares, reviews and approves each change"]
 
+# Teams form the columns and release tasks form the rows.
 column product "Product"
 column engineering "Engineering"
 column qa "Quality"
@@ -16,6 +17,7 @@ row verify "Acceptance tests"
 row deploy "Deploy release"
 row monitor "Monitor rollout"
 
+# Each link labels a cell with the team's responsibility for that task.
 scope -> product "Approves"
 scope -> engineering, qa "Reviews"
 build -> engineering "Prepares"

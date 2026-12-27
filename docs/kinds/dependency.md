@@ -5,6 +5,7 @@
 ```
 dependency "Editor packages" [subtitle: "Arrows point to the packages each module imports"]
 
+# Distinguish the editor's own packages from the external font library.
 package desktop "Desktop"
 package web "Web client"
 package cli "CLI"
@@ -14,11 +15,14 @@ package syntax "Parser"
 package document "Document"
 external fonts "Font metrics"
 
+# Each arrow runs from the importer to the imported package.
 desktop -> editor
 web -> editor, export
 cli -> export
 editor -> syntax, document
 export -> document, fonts
+
+# The dashed dependency closes a cycle between document and editor.
 document ..> editor
 ```
 

@@ -2,6 +2,7 @@ git-graph "Six weeks of a mobile application" [
   subtitle: "Two versions, one hotfix and the features they carry"
 ]
 
+# Start with the production branch and its development branch.
 branch main [highlight]
 commit main "Import the project" [tag: "3.0.0"]
 branch develop [from: main]
@@ -15,16 +16,22 @@ offline -> develop
 commit tickets "Add the wallet pass"
 commit develop "Update the dependencies"
 tickets -> develop
+
+# Cut the 3.1 release after both features have merged.
 branch release "release/3.1" [from: develop]
 commit release [tag: "3.1.0-beta"]
 commit develop "Rename the settings"
 commit release "Fix the dark theme"
 release -> main [tag: "3.1.0"]
 release -> develop
+
+# Patch production and bring the fix back to develop.
 branch hotfix "hotfix/expired-token" [from: main]
 commit hotfix "Refresh the token"
 hotfix -> main [tag: "3.1.1"]
 hotfix -> develop
+
+# Resume feature work for the next release.
 branch map "feature/station-map" [from: develop]
 commit map "Draw the platforms"
 commit map "Add the lifts"

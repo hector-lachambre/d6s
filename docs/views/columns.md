@@ -9,6 +9,7 @@ Use [the layers syntax](../kinds/layers.md). Remove `view: columns` to see the s
 ```
 layers "Station operations" [view: columns, subtitle: "Passenger information platform"]
 
+# The columns view places layers side by side in declaration order.
 layer sources "Sources" {
   component gates "Ticket gates" [icon: gateway]
   component sensors "Sensors" [icon: activity]
@@ -28,6 +29,7 @@ layer display "Display" {
   component mobile "Mobile app" [icon: mobile]
 }
 
+# Shared services apply across the columns.
 across shared "Shared services" {
   component orchestration "Orchestration" [description: "Job scheduling and retries", icon: pipeline]
   component identity "Identity" [description: "Accounts and roles", icon: shield]

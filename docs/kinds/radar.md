@@ -5,12 +5,14 @@
 ```
 radar "Camera profiles" [subtitle: "Illustrative scores from 0 to 100. Higher is better."]
 
+# Axis order determines which measurements sit next to each other.
 axis detail
 axis speed
 axis battery
 axis portability
 axis stability
 
+# Each series gives one camera's score on every axis.
 series studio [detail: 97, speed: 58, battery: 62, portability: 30, stability: 80]
 series travel [detail: 72, speed: 74, battery: 88, portability: 94, stability: 66, highlight]
 series sport  [detail: 64, speed: 96, battery: 54, portability: 68, stability: 92]

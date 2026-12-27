@@ -5,6 +5,7 @@
 ```
 traceability "Retail data lineage" [subtitle: "Source records, transformations and downstream reports"]
 
+# Define each record, transformation and report once within its stage.
 stage origin "Source" {
   item src-orders "Order lines"
   item src-refunds "Refunds"
@@ -19,9 +20,12 @@ stage output "Report" {
   item summary "Store overview"
 }
 
+# Traces reuse items to show how several inputs feed the same report.
 trace purchases "Purchases" [items: src-orders, net-sales, daily]
 trace returns "Returns" [highlight, items: src-refunds, net-sales, daily]
 trace acquisition "Acquisition" [items: src-visits, web-sessions, summary]
+
+# The refund rate connects a source directly to the overview.
 trace rate "Refund rate" [items: src-refunds, summary]
 ```
 

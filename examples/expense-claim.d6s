@@ -1,5 +1,6 @@
 swimlane "Expense claim"
 
+# The lane around a step identifies who performs it.
 lane employee {
   step submit "Submit the claim"
   step correct "Correct the claim"
@@ -14,6 +15,7 @@ lane finance "Finance team" {
   event paid "Claim paid"
 }
 
+# Follow each outcome of the budget decision across lanes.
 submit -> approve
 approve -> pay "yes"
 approve -> correct "no"

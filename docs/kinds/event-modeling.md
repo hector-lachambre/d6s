@@ -5,6 +5,7 @@
 ```
 event-modeling "Conference booking" [subtitle: "How a reservation becomes an admission record"]
 
+# Each command produces an event that updates the corresponding view.
 stage reserve "Reservation" [command: "Reserve a seat", event: "Seat reserved", view: "Available seats"]
 stage pay "Payment" [command: "Record payment", event: "Payment received", view: "Paid bookings"]
 stage issue "Ticketing" [command: "Issue a ticket", event: "Ticket issued", view: "Ticket wallet", highlight]

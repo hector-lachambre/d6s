@@ -2,6 +2,7 @@ architecture "Uploading a photo" [numbered, legend-dashed: "Asynchronous"]
 
 person phone "Mobile application"
 
+# The client sits outside the platform that handles storage and processing.
 group platform "Photo library" {
   service api "Photo API" [highlight, icon: gateway]
   store originals [description: "object storage"]
@@ -10,8 +11,11 @@ group platform "Photo library" {
   store catalogue [description: "PostgreSQL"]
 }
 
+# The phone requests an upload address, then sends the file directly to storage.
 phone     ->  api        "request an address"
 phone     ->  originals  "send the file"
+
+# The queued event starts thumbnail generation after the upload.
 originals ..> uploads    "file received"
 uploads   ..> resizer
 resizer   ->  originals  "write the thumbnails"

@@ -1,5 +1,6 @@
 entities "Staff"
 
+# The optional manager_id field refers back to another employee.
 entity employee {
   id             integer  [key]
   manager_id     integer  [null, ref: employee]
@@ -14,6 +15,7 @@ entity department {
   name     text
 }
 
+# The employee and project references together identify an assignment.
 entity assignment {
   employee_id  integer  [key, ref: employee]
   project_id   integer  [key, ref: project]

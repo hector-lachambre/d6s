@@ -1,5 +1,6 @@
 tree "Opening a second warehouse" [subtitle: "Work breakdown, from the lease to the first parcel"]
 
+# Nest the work under the team responsible for each part of the opening.
 node warehouse "New warehouse" [description: "opens on 1 June", highlight] {
   node site [description: "Facilities"] {
     node lease "Sign the lease"
@@ -9,6 +10,8 @@ node warehouse "New warehouse" [description: "opens on 1 June", highlight] {
     }
     node racking "Racking and conveyors"
   }
+
+  # Break the IT work into smaller deliverables under the same team.
   node systems [description: "IT"] {
     node management "Warehouse management" {
       node stock "Stock model" {
@@ -27,6 +30,8 @@ node warehouse "New warehouse" [description: "opens on 1 June", highlight] {
     node hiring "Hire 24 operators"
     node training "Safety training"
   }
+
+  # Operations runs a pilot before the full opening.
   node launch [description: "Operations"] {
     node pilot "Two-week pilot"
   }

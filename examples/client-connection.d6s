@@ -1,17 +1,23 @@
 states "Client connection" [subtitle: "Reconnection after a network failure"]
 
+# Define the connection states before describing their transitions.
 state disconnected
 state connecting [description: "handshake in progress"]
 state connected [highlight, description: "messages flow both ways"]
 state waiting "Waiting to retry" [description: "delay doubled each time"]
 state closed
 
+# The start marker points to the initial state.
 start -> disconnected
 disconnected -> connecting "connect"
 connecting -> connected "handshake accepted"
 connecting -> waiting "timeout"
+
+# Guards in the labels distinguish a retry from the final timeout.
 waiting -> connecting "delay elapsed [attempts < 5]"
 waiting -> disconnected "delay elapsed [attempts = 5] / notify the user"
+
+# A message or a ping leaves the client connected.
 connected -> connected "message received / dispatch it"
 connected -> connected "ping / pong"
 connected -> waiting "connection lost"

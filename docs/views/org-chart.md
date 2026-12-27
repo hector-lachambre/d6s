@@ -9,6 +9,7 @@ Use [the tree syntax](../kinds/tree.md). Remove `view: org-chart` to see the sam
 ```
 tree "Festival production" [view: org-chart, subtitle: "Responsibilities and contact routes"]
 
+# Nest teams under their leads. Put contact channels in the descriptions.
 node office "Festival director" [description: "Programme · #production", highlight] {
   node artists "Artists" [description: "Bookings · #artists"] {
     node music "Music lead" [description: "Concerts · #music"]

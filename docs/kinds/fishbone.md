@@ -5,7 +5,10 @@
 ```
 fishbone "Dispatch delays" [subtitle: "Orders received before the 4 pm cut-off"]
 
+# Name the outcome under investigation once.
 effect result "Late dispatch"
+
+# Group possible causes by category. Equipment is the focus of this review.
 category picking "Picking" {
   cause aisles "Long walking routes"
   cause bins "Unlabelled bins"

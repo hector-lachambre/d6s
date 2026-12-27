@@ -1,5 +1,6 @@
 gantt "Summer music festival" [start: 2027-01-04, subtitle: "Three days, two stages, 8,000 visitors a day"]
 
+# Group tasks by workstream. Durations use weeks or days.
 section "Site" {
   task search "Choose the site" [duration: 3w]
   task permit "Event permit" [duration: 8w]
@@ -48,6 +49,7 @@ section "On site" {
   milestone opening "Gates open" [highlight]
 }
 
+# Link tasks across sections to schedule work from the festival start date.
 search -> plan -> permit
 search -> power
 plan -> access -> permit
@@ -65,4 +67,6 @@ sales, fences, insurance -> ground -> build -> checks
 stages -> build
 ground -> cables -> checks
 sound -> checks
+
+# The final inspection waits for all four prerequisites.
 checks, training, food, toilets -> inspection -> opening

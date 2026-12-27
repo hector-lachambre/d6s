@@ -7,6 +7,8 @@ deployment "Forecast service" [subtitle: "Production network and replica counts"
 
 external client "Public website"
 external feed "Weather stations"
+
+# Group instances by network boundary and set the replica count on each service.
 environment edge "Public subnet" {
   instance proxy "Load balancer" [icon: gateway, replicas: 2]
 }
@@ -19,9 +21,12 @@ environment managed "Managed services" {
   queue jobs "Update queue"
 }
 
+# Website requests enter through the load balancer.
 client -> proxy "HTTPS"
 proxy -> api "HTTP"
 api -> database "SQL"
+
+# Weather stations send observations through a queue to the import workers.
 feed -> jobs "MQTT"
 jobs -> workers "AMQP"
 workers -> database "SQL"

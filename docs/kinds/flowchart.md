@@ -11,6 +11,7 @@ Steps and decisions, from one event to another.
 ```
 flowchart "Life of a support ticket"
 
+# Declare the two decisions alongside the actions they control.
 event opened
 step triage [description: "priority and owner", icon: mail]
 decision known "Known problem?"
@@ -20,11 +21,14 @@ decision fixable "Fix needed?"
 step fix "Ship a fix" [icon: pipeline]
 event closed
 
+# Known problems go straight to an article. Other tickets need investigation.
 opened      -> triage
 triage      -> known
 known       -> article     "yes"
 known       -> investigate "no"
 investigate -> fixable
+
+# A second decision determines whether a fix is required before closing.
 fixable     -> fix         "yes"
 fixable     -> closed      "no"
 fix         -> closed

@@ -8,6 +8,7 @@ The others follow clockwise in source order. The small rings in the key show the
 ```
 donut "Storage by file type" [subtitle: "Media library", unit: "GB"]
 
+# Use the size in GB for each slice. The chart derives each share of the total.
 item video     "Video"      [value: 540, highlight]
 item originals "Raw photos" [value: 300]
 item audio     "Audio"      [value: 180]

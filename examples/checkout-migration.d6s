@@ -4,6 +4,7 @@ architecture "Checkout migration to events" [
   legend-dashed: "Asynchronous"
 ]
 
+# Keep unchanged elements for context and mark the changes on each element.
 person customer "Customer" [description: "web and mobile"]
 
 group commerce "Commerce platform" {
@@ -19,9 +20,12 @@ group commerce "Commerce platform" {
 external carrier "Carrier API"
 external payments "Card processor"
 
+# The order request still follows the same path.
 customer -> gateway "HTTPS"
 gateway -> checkout "POST /orders"
 checkout -> orders "writes"
+
+# Replace the scheduled CSV exports with an event consumed by both services.
 orders -> scheduler "reads" [removed]
 scheduler -> billing "CSV file" [removed]
 scheduler -> shipping "CSV file" [removed]

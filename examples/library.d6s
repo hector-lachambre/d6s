@@ -1,5 +1,6 @@
 entities "Library"
 
+# Distinguish a title from the individual copies a branch can lend.
 entity author
 entity book
 entity copy
@@ -7,6 +8,7 @@ entity member
 entity loan
 entity branch
 
+# Read each multiplicity next to the entity it counts.
 author 1..* -- * book "writes"
 book   1    -- 1..* copy "exists as"
 branch 1    -- * copy "keeps"

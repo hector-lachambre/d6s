@@ -1,9 +1,12 @@
 git-graph "Branching model" [subtitle: "Which branch goes to which environment"]
 
+# Create the production and integration branches first.
 branch main "main (production)"
 commit main
 branch develop "develop (integration)" [from: main]
 commit develop
+
+# Merge completed features and fixes into develop.
 branch invoices "feature/invoices" [from: develop]
 commit invoices
 commit invoices
@@ -12,6 +15,8 @@ branch rounding "bugfix/rounding" [from: develop]
 commit rounding
 rounding -> develop
 commit develop
+
+# Test fixes on the release branch before merging to production.
 branch release "release/1.0 (acceptance)" [from: develop]
 commit release
 branch export "bugfix/export" [from: release]
@@ -19,6 +24,8 @@ commit export
 export -> release [tag: "1.0.0-beta.3"]
 release -> main [tag: "1.0.0"]
 release -> develop
+
+# A production fix can start from main while feature work continues.
 branch hotfix "hotfix/sign-in" [from: main]
 commit hotfix
 commit hotfix [tag: "1.0.1-beta.1"]

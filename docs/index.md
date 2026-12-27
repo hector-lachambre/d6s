@@ -21,11 +21,13 @@ Save this example as [photo-sharing.d6s](../examples/photo-sharing.d6s). The fir
 ```
 architecture "Photo sharing"
 
+# Declare the visitor, the application and its two data stores.
 person visitor
 service app "Web application"
 store accounts [description: "PostgreSQL"]
 store photos [description: "object storage"]
 
+# Links use identifiers, so you can change labels without rewriting links.
 visitor -> app "HTTPS"
 app -> accounts "signs in"
 app -> photos "uploads"

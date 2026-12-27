@@ -1,5 +1,6 @@
 tree "Engineering organisation"
 
+# The root is the VP. Nest each person's direct reports inside their node.
 node clara "Clara Bennett" [description: "VP of Engineering", highlight] {
   node felix "Felix Morgan" [description: "Data engineering lead"] {
     node nora "Nora Walsh" [description: "Data engineer"]
@@ -7,6 +8,8 @@ node clara "Clara Bennett" [description: "VP of Engineering", highlight] {
     node ravi "Ravi Kumar" [description: "ML engineer"]
     node iris "Iris Kim" [description: "BI developer"]
   }
+
+  # Siblings at this depth report to the same VP.
   node nadia "Nadia Chen" [description: "Product engineering lead"] {
     node jon "Jon Bell" [description: "Frontend engineer"]
     node maya "Maya Patel" [description: "Backend engineer"]

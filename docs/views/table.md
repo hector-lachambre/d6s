@@ -9,6 +9,7 @@ Use [the traceability syntax](../kinds/traceability.md). Remove `view: table` to
 ```
 traceability "Ticket reservations" [view: table, subtitle: "Coverage of the booking rules"]
 
+# Each stage supplies a column in the coverage table.
 stage origin "Source" {
   item policy "Booking policy, section 4"
   item audit "Audit checklist, item 7"
@@ -22,8 +23,11 @@ stage test "Verification" {
   item retry "Duplicate callback"
 }
 
+# Each trace lists the evidence for one booking rule.
 trace r01 "Reserve a seat only once" [items: policy, seat, parallel]
 trace r02 "Record each payment once" [items: audit, ledger, retry]
+
+# The last two rules have no linked test, leaving gaps in the table.
 trace r03 "Release a seat after ten minutes" [items: policy, seat]
 trace r04 "Keep a cancellation receipt" [items: audit]
 ```

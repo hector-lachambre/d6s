@@ -3,6 +3,7 @@ swimlane "Building permit" [
   legend-dashed: "Optional or record only"
 ]
 
+# Each lane owns its tasks, decisions and records.
 lane applicant [icon: person] {
   step prepare "Prepare the application"
   step complete "Add the missing documents"
@@ -27,11 +28,15 @@ lane mayor "Mayor's office" {
   step sign "Sign the permit"
   step refuse "State the grounds for refusal"
 }
+
+# An incomplete application returns to registration.
 prepare -> register
 register -> full
 full -> complete "no"
 complete -> register
 full -> study "yes"
+
+# Request three opinions in parallel and collect them before the decision.
 study -> fire, heritage, network
 fire, heritage, network -> gather
 gather -> decide
@@ -40,5 +45,7 @@ decide -> refuse "no"
 sign, refuse -> notify
 notify -> start "granted"
 notify -> appeal "refused"
+
+# Dashed links mark the optional appeal and the archive entry.
 appeal ..> decide "within 2 months"
 notify ..> archive

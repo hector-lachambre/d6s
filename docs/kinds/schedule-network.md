@@ -5,6 +5,7 @@
 ```
 schedule-network "Exhibition opening" [subtitle: "Finish-to-start dependencies in days", unit: "d"]
 
+# Durations share the unit in the header. Half days use decimal values.
 task brief "Brief" [duration: 1]
 task artwork "Artwork" [duration: 4]
 task permits "Permits" [duration: 2]
@@ -13,9 +14,12 @@ task delivery "Delivery" [duration: 2]
 task install "Installation" [duration: 1]
 task open "Opening" [duration: 0.5]
 
+# Artwork and permits can start together after the brief.
 brief -> artwork, permits
 artwork -> print
 permits -> delivery
+
+# Installation waits for both printing and delivery.
 print, delivery -> install
 install -> open
 ```

@@ -1,11 +1,13 @@
 layers "Application platform"
 
+# Declare the layers from the applications down to the infrastructure.
 layer applications {
   component shop "Web shop" [icon: shop]
   component office "Back office" [icon: dashboard]
   component mobile-api "Mobile API" [icon: mobile]
 }
 
+# Multiple applications use the same services.
 layer shared "Shared services" [highlight] {
   component identity [icon: person]
   component payments [icon: card]
@@ -31,6 +33,7 @@ layer infrastructure {
   component storage [icon: server]
 }
 
+# Observability spans the stack, so it sits alongside the layers.
 across observability {
   component metrics [icon: activity]
   component logs [icon: file]

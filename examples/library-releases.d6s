@@ -1,9 +1,11 @@
 story-map "Library self-service" [subtitle: "From finding a title to managing a loan"]
 
+# Declare the releases in delivery order.
 release first "Pilot"
 release next "Public launch"
 release later "Follow-up"
 
+# Group stories by user activity and assign each one to a release.
 activity find "Discover" [step: "Find a title"] {
   story search "Search by title" [release: first]
   story author "Filter by author" [release: next]

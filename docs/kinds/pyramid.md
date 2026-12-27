@@ -10,6 +10,7 @@ than the one above it. Width shows rank without implying a numerical scale.
 ```
 pyramid "Software tests"
 
+# List levels from the tip down to the base. The highlight marks the unit tests.
 level system "End-to-end tests" [icon: browser]
 level integration "Integration tests" [icon: pipeline]
 level unit "Unit tests" [icon: code, highlight]
@@ -26,10 +27,13 @@ adds a second line. Use `icon: none` to omit an icon.
 ```
 pyramid "Workshop registrations" [subtitle: "Share of visitors who reached each stage"]
 
+# Give the count still in the funnel at each stage, starting with all visitors.
 stage page "Event page" [value: 2400]
 stage form "Registration form" [value: 1740]
 stage submitted "Submitted" [value: 1260]
 stage confirmed "Confirmed" [value: 980]
+
+# Highlight the final attendance count.
 stage arrived "Attended" [value: 750, highlight]
 ```
 

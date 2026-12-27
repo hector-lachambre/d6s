@@ -5,11 +5,14 @@
 ```
 kanban "Field guide publication" [subtitle: "Editorial work for the autumn edition"]
 
+# Each column holds the cards currently at that stage of publication.
 column queue "Backlog" {
   card cover "Sketch the cover" [description: "Illustration"]
   card index "Build the index" [description: "Editing"]
   card photos "Choose field photos" [description: "Photography"]
 }
+
+# Editing and review each allow two cards in progress.
 column editing "Editing" [limit: 2] {
   card text "Check species names" [highlight, description: "Botany"]
   card captions "Review captions" [description: "Photography"]

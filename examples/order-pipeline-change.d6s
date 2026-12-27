@@ -2,6 +2,7 @@ aws "Order processing, before and after" [delta, subtitle: "The servers give way
 
 person client "Mobile application" [icon: aws/mobile-client]
 
+# Keep the original VPC visible alongside the new managed services.
 cloud main {
   vpc network {
     service balancer "Load balancer" [removed, icon: aws/elb-application-load-balancer]
@@ -14,10 +15,13 @@ cloud main {
   service archive "S3" [description: "invoices", icon: aws/s3]
 }
 
+# The retired request path went through the load balancer and EC2.
 client -> balancer "POST /orders" [removed]
 balancer -> server [removed]
 server -> database "write" [removed]
 server -> archive [removed]
+
+# The new path writes to the same database and queues invoice processing.
 client -> api "POST /orders" [added]
 api -> intake [added]
 intake -> database "write" [added]

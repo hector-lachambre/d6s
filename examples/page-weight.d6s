@@ -1,5 +1,6 @@
 tree "What a web page weighs"
 
+# Start from the total transfer size and nest assets under their resource type.
 node load "Initial load" [description: "2,400 kB", highlight] {
   node images [description: "1,520 kB", icon: image] {
     node photos "Product photos" {
@@ -12,6 +13,8 @@ node load "Initial load" [description: "2,400 kB", highlight] {
       node logo [description: "1 kB"]
     }
   }
+
+  # The descriptions show measured sizes for the group and its individual files.
   node code [description: "640 kB", icon: code] {
     node scripts "JavaScript" {
       node framework "Framework and shared modules" [description: "352 kB"]

@@ -1,14 +1,18 @@
 sequence "Nightly export"
 
+# Declare the participants in the order they appear across the diagram.
 service scheduler
 service exporter "Export job" [highlight]
 store warehouse
 external partner "Partner API"
 queue alerts
 
+# The scheduler starts the job asynchronously.
 scheduler ->> exporter "start, every night at 2:00"
 exporter -> warehouse "open a cursor on the new orders"
 warehouse ..> exporter "cursor"
+
+# Repeat the export and its retry logic for each page.
 loop "for each page of 1000 orders" {
   exporter -> warehouse "read the next page"
   warehouse ..> exporter "orders"
@@ -19,6 +23,8 @@ loop "for each page of 1000 orders" {
     exporter -> partner "POST /orders"
     partner ..> exporter "status"
   }
+
+  # Save progress only after the partner accepts the page.
   alt "status = 202" {
     exporter -> exporter "save the position"
   } else {

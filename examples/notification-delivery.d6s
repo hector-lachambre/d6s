@@ -1,5 +1,6 @@
 classes "Notification delivery"
 
+# Define the channel contract and the message it accepts.
 interface Channel {
   + send(message: Message): Receipt
 }
@@ -11,6 +12,8 @@ class Template {
   - name: String
   + render(values: Map): String
 }
+
+# Some channels share retry logic through an abstract base class.
 class BaseChannel [abstract, implements: Channel] {
   # retries: Integer
   + send(message: Message): Receipt
@@ -32,12 +35,15 @@ class Mobile [extends: Push] {
 class Receipt {
   - sentAt: DateTime
 }
+
+# The enumeration lists the possible priorities.
 enumeration Priority {
   low
   normal
   high
 }
 
+# Show parameter and return types as dependencies.
 Channel ..> Message
 Channel ..> Receipt "returns"
 Message 0..* -- 0..1 Template "layout"

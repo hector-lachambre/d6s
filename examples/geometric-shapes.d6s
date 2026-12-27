@@ -6,12 +6,14 @@ class Drawing {
   + remove(shape: Shape)
 }
 
+# The abstract base class shares a protected origin and two public operations.
 class Shape [abstract, highlight] {
   # origin: Point
   + area(): Float [abstract]
   + perimeter(): Float [abstract]
 }
 
+# Subclasses inherit Shape and declare only their own members.
 class Circle [extends: Shape] {
   - radius: Float
   + diameter(): Float
@@ -40,5 +42,6 @@ class SvgRenderer {
   + render(shape: Shape): String
 }
 
+# A drawing aggregates shapes. The renderer only depends on their interface.
 Drawing 0..* -- 0..* Shape "shapes" [aggregation]
 SvgRenderer ..> Shape

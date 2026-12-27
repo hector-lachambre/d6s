@@ -1,13 +1,16 @@
 quadrant "What to build next quarter"
 
+# Effort increases to the right and value increases upwards.
 axis effort [from: "Low effort", to: "High effort"]
 axis value  [from: "Low value", to: "High value"]
 
+# Name each quarter after the decision it represents.
 quarter first "Do first" [at: top-left]
 quarter plan             [at: top-right]
 quarter fill-in          [at: bottom-left]
 quarter drop             [at: bottom-right]
 
+# Score proposals on the two axes. Low effort and high value put an item first.
 item order-tracking  [effort: 22, value: 82]
 item stock-alerts    [effort: 18, value: 75]
 item saved-carts     [effort: 22, value: 67]

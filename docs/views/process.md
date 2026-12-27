@@ -9,6 +9,7 @@ Use [the swimlane syntax](../kinds/swimlane.md). Remove `view: process` to see t
 ```
 swimlane "Journal publication" [view: process, subtitle: "Editorial handoffs from submission to release"]
 
+# Group steps by their owner, even when a role acts more than once.
 lane author "Author" [icon: person] {
   step submit "Submit" [description: "Manuscript"]
   step amend "Revise" [description: "Final copy"]
@@ -22,6 +23,7 @@ lane production "Production" [icon: people] {
   step release "Publish" [description: "Article"]
 }
 
+# The chain determines the sequence of handoffs in the process view.
 submit -> review -> amend -> compose -> approve -> release
 ```
 

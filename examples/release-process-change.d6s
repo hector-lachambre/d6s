@@ -1,5 +1,6 @@
 flowchart "Release process, before and after" [delta, subtitle: "The manual validation gives way to an automatic one"]
 
+# Mark the old approval step and the new decision in the same process.
 event merged "Change merged"
 step build "Build the image"
 step test "Run the tests" [changed, description: "20 minutes to 4"]
@@ -11,6 +12,8 @@ event live "In production"
 
 merged -> build
 build -> test
+
+# Replace the approval path with the two outcomes of the automated checks.
 test -> ask [removed]
 ask -> stage "approved" [removed]
 test -> green [added]

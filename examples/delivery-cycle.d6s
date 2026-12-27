@@ -1,5 +1,6 @@
 loop "Release cycle" [subtitle: "From planning to production feedback"]
 
+# List stations in cycle order. Review leads back to planning automatically.
 station plan "Plan"
 station build "Build"
 station test "Test"

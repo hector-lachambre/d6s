@@ -1,8 +1,11 @@
 venn "Community workshop" [subtitle: "Activities by area of interest"]
 
+# Use "only" for an activity unique to one set.
 set craft "Woodworking" [only: "Joinery"]
 set tech "Electronics" [only: "Radio"]
 set art "Design" [only: "Drawing"]
+
+# List the sets that share each activity. The last overlap includes all three.
 overlap pair "Robotics" [sets: craft, tech]
 overlap design "Furniture" [sets: craft, art]
 overlap signals "Lighting" [sets: tech, art]

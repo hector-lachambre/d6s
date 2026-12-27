@@ -9,6 +9,7 @@ Use [the architecture syntax](../kinds/architecture.md). Remove `view: lanes` to
 ```
 architecture "Museum collections" [view: lanes, subtitle: "Current systems and manual exchanges"]
 
+# The lanes view gives each department its own group.
 group registration "Registration" {
   service records "Accession register" [icon: file, description: "Local workbook"]
   service images "Photo library" [icon: image]
@@ -22,6 +23,7 @@ group outreach "Outreach" {
   external partner "Partner museums"
 }
 
+# Label the handoffs with the file format or delivery method.
 records -> drive "CSV"
 images -> drive "JPEG"
 drive -> catalog "Manual import"

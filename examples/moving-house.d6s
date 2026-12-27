@@ -1,5 +1,6 @@
 mindmap "Moving house" [subtitle: "From the notice to the first week"]
 
+# Each main branch groups related tasks for the move.
 idea notice [description: "Three months before", highlight] {
   idea letter "Registered letter"
   idea inspection "Final inspection"
@@ -23,6 +24,8 @@ idea sorting {
   idea donation "Items to give away"
   idea recycling-centre
 }
+
+# Group the practical arrangements for moving day.
 idea packing {
   idea boxes { idea books  idea dishes  idea clothes }
   idea labels "One label for each room"

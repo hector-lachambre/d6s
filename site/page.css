@@ -459,7 +459,6 @@ footer a:first-child { margin-right: auto }
   #zoom img { padding: 2px }
   .source .bar { padding: 8px; gap: 2px; font-size: 13px }
   pre { padding: 16px }
-  #source { white-space: pre-wrap; overflow-wrap: anywhere }
   pre, code, #filename { font-size: 12px }
   .platform { display: grid }
   .steps p code { overflow-wrap: anywhere }

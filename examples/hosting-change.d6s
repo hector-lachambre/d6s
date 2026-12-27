@@ -6,6 +6,7 @@ layer applications {
   component batch "Night batch" [icon: clock, removed]
 }
 
+# Add the container platform between the applications and operating system.
 layer platform "Container platform" [added] {
   component kubernetes [icon: cluster, added]
   component registry "Image registry" [icon: package, added]
@@ -16,6 +17,7 @@ layer system "Operating system" [changed, description: "Patched by the provider"
   component agent "Backup agent" [icon: file, removed]
 }
 
+# Keep the retired layer visible in the comparison.
 layer hypervisor [removed]
 
 layer hardware {
@@ -23,6 +25,7 @@ layer hardware {
   component network [icon: network]
 }
 
+# Monitoring spans the layers affected by the migration.
 across observability {
   component metrics [icon: activity]
   component logs [icon: file]

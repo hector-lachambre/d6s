@@ -5,11 +5,14 @@
 ```
 waterfall "Library collection" [subtitle: "Books in circulation during the spring term"]
 
+# Start from the January count. Enter both gains and losses as positive amounts.
 start january "January" [value: 1240]
 gain purchases "Purchases" [value: 420, highlight]
 gain donations "Donations" [value: 210]
 loss repairs "Repairs" [value: 165]
 loss withdrawn "Withdrawn" [value: 135]
+
+# The compiler calculates the closing balance from the preceding changes.
 total june "June"
 ```
 

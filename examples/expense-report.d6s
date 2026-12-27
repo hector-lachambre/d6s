@@ -2,6 +2,7 @@ states "Life of an expense report" [subtitle: "From the first receipt to the acc
 
 state draft [description: "lines and receipts"]
 
+# Each group has a local start marker for its entry state.
 group validation-circuit "Validation" {
   state validation "Waiting for the manager" [highlight, description: "reminder after 3 days"]
   state control "Accounting control" [description: "receipts and VAT"]
@@ -15,6 +16,7 @@ group validation-circuit "Validation" {
   control -> end "accept"
 }
 
+# Payment has its own lifecycle within the report.
 group payment "Payment" {
   state ready "Ready to pay"
   state ordered "Transfer ordered" [description: "file sent to the bank"]
@@ -32,6 +34,7 @@ state withdrawn
 state posted [description: "in the ledger"]
 state archived [description: "kept for 10 years"]
 
+# Top-level transitions connect entire groups to the rest of the workflow.
 start -> draft "create"
 draft -> draft "add a line"
 draft -> draft "attach a receipt / read its amount"

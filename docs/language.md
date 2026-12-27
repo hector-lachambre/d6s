@@ -59,7 +59,23 @@ api ..> events
 | `numbered` | A number on each step, link or layer, see [Numbers](#numbers) |
 | `delta` | Two versions in one drawing, see [Two versions](versions.md) |
 
-The compiler refuses an option that a statement does not have, and tells which ones it has. A `#` starts a comment.
+The compiler refuses an option that a statement does not have, and tells which ones it has.
+
+## Comments
+
+Use `#` to explain a group of statements or a choice that affects the drawing. Comments stay in the source. Inside a quoted label, `#` is ordinary text.
+
+```
+architecture "Image processing"
+
+# Both services write to the same store.
+service upload
+service resize
+store images
+upload, resize -> images
+```
+
+In [class diagrams](kinds/classes.md), `# origin: Point` inside a class declares a protected field. Place comments above the class to avoid ambiguity.
 
 ## Icons
 

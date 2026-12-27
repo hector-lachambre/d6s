@@ -7,6 +7,7 @@ A `bar` chart compares quantities from a common baseline of zero. The longest ba
 ```
 bar "API response times" [subtitle: "95th percentile by endpoint over the last 24 hours", unit: "ms"]
 
+# List endpoints from slowest to fastest. The highlight marks the highest p95.
 item checkout  "Place order"      [value: 342, highlight]
 item search    "Search products"  [value: 186]
 item cart      "Update cart"      [value: 148]

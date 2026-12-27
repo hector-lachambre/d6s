@@ -1,11 +1,13 @@
 timeline "Product roadmap 2026" [subtitle: "Booking application, all teams"]
 
+# Use periods for work that spans several dates and events for milestones.
 section "Discovery" {
   period 2026-01-05..2026-02-13 "User interviews" [description: "24 hotels"]
   period 2026-02-02..2026-03-20 "Prototype"
   event 2026-03-24 "Scope approved"
 }
 
+# Each team has a section on the same calendar.
 section "Web application" {
   period 2026-03-16..2026-05-29 "Search and availability"
   period 2026-04-27..2026-07-24 "Booking and payment" [description: "cards and vouchers"]

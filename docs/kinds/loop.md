@@ -5,6 +5,7 @@
 ```
 loop "Release cycle" [subtitle: "From planning to production feedback"]
 
+# List stations in cycle order. Review leads back to planning automatically.
 station plan "Plan"
 station build "Build"
 station test "Test"
@@ -26,7 +27,10 @@ and each station gains a dashed arrow to it.
 ```
 loop "Field observations" [subtitle: "Each survey updates the same record"]
 
+# The hub is the journal shared by every station in the cycle.
 hub record "Field journal"
+
+# Station order follows one round of fieldwork.
 station plan "Plan a route"
 station observe "Identify species"
 station collect "Take notes"

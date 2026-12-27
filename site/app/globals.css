@@ -10,6 +10,10 @@
   font-display: swap;
 }
 
+.source .comment { color: #90adca; white-space: pre-wrap }
+@media (max-width: 580px) {
+  code.source { white-space: pre-wrap; overflow-wrap: anywhere }
+}
 .notice:empty { display: none }
 body { margin: 0; background: #071223; color-scheme: dark }
 body:has(dialog[open]) { overflow: hidden }

@@ -9,6 +9,7 @@ Use [the matrix syntax](../kinds/matrix.md). Remove `view: badges` to see the sa
 ```
 matrix "Research data access" [view: badges, subtitle: "Permissions by team and dataset"]
 
+# Choose header icons independently for teams and datasets.
 column admin "Administrators" [icon: shield]
 column curator "Curators" [icon: folder]
 column analyst "Analysts" [icon: chart, highlight]
@@ -20,12 +21,15 @@ row catalog "Catalogue" [icon: repo]
 row lab "Notebooks" [icon: code]
 row public "Public extracts" [icon: external]
 
+# A single link can give several datasets the same permission badge.
 originals, clean, catalog, lab, public -> admin "Full" [icon: key]
 originals -> curator "Read" [icon: eye]
 clean, catalog, lab, public -> curator "Write" [icon: edit]
 clean, catalog, public -> analyst "Read" [icon: eye]
 lab -> analyst "Write" [icon: edit]
 public -> guest "Read" [icon: eye]
+
+# Set an explicit denial for restricted files.
 originals -> analyst, guest "Denied" [icon: lock]
 ```
 
