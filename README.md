@@ -159,6 +159,8 @@ source of a page in a file of your own, ready to change.
 | [`process`](docs/kinds/process.md) | Ordered handoffs between teams with tools and outputs |
 | [`procedure-chart`](docs/kinds/procedure-chart.md) | Document handling, inspections, delays and transfers between offices |
 | [`sbgn`](docs/kinds/sbgn.md) | Species and process glyphs with typed arcs in one compartment |
+| [`deployment`](docs/kinds/deployment.md) | Runtime instances, network boundaries and replica counts |
+| [`it-state`](docs/kinds/it-state.md) | Current systems by department and the exchanges between them |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

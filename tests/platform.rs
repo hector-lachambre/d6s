@@ -70,3 +70,29 @@ fn one_sided_integrations_omit_the_unused_column() {
     let input = "dp-integration \"T\"\nconsumer ui\ninterface index\nindex -> ui \"REST\"";
     assert!(!drawn(input).unwrap().contains(">Sources<"));
 }
+
+#[test]
+fn deployments_require_boundaries_and_replica_counts_are_positive() {
+    invalid("deployment \"T\"\ninstance api", "environment");
+    invalid("deployment \"T\"\nenvironment prod {\ninstance api [replicas: 0]\n}", "positive");
+    invalid("deployment \"T\"\nenvironment prod {\nexternal visitor\n}", "outside");
+    let svg = drawn("deployment \"T\"\nenvironment prod {\ninstance api [replicas: 12]\n}").unwrap();
+    assert!(svg.contains("×12"));
+}
+
+#[test]
+fn inventory_requires_zones_and_names_the_exchange() {
+    invalid("it-state \"T\"\nsystem db", "zones");
+    invalid("it-state \"T\"\nzone a {\nsystem db\nsystem web\n}\ndb -> web", "exchange");
+    let svg = drawn("it-state \"T\"\nzone a {\nsystem db [issue: \"Aging server\"]\n}").unwrap();
+    assert!(svg.contains("Issue"));
+}
+
+#[test]
+fn empty_groups_and_invalid_annotations_are_rejected() {
+    invalid("deployment \"T\"\nenvironment production {\n}", "no element");
+    invalid("it-state \"T\"\nzone a {\nsystem db [issue: \" \"]\n}", "blank");
+    invalid("it-state \"T\"\nzone a {\nsystem db\n}\ndb -> db \"CSV\"", "itself");
+    let svg = drawn("it-state \"T\"\nzone a {\nsystem db [description: \"Server.\", issue: \"Storage\"]\n}").unwrap();
+    assert!(!svg.contains("Server.."));
+}

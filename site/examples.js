@@ -328,5 +328,19 @@ const examples = [
     "file": "abstract-reactions",
     "title": "Process notation",
     "source": "sbgn \"Process notation\" [subtitle: \"Abstract species, association and separation\"]\n\ncompartment region \"Compartment 1\"\nspecies a \"A\"\nspecies b \"B\"\nprocess combine \"Association\"\nspecies ab \"AB\" [highlight]\nspecies m \"M\"\nprocess separate \"Separation\"\nspecies c \"C\"\nspecies d \"D\"\n\na, b -> combine\ncombine -> ab\nab -> separate\nm ..> separate\nseparate -> c, d\n"
+  },
+  {
+    "kind": "deployment",
+    "label": "Deployment diagram",
+    "file": "forecast-infrastructure",
+    "title": "Forecast service",
+    "source": "deployment \"Forecast service\" [subtitle: \"Production network and replica counts\"]\n\nexternal client \"Public website\"\nexternal feed \"Weather stations\"\nenvironment edge \"Public subnet\" {\n  instance proxy \"Load balancer\" [icon: gateway, replicas: 2]\n}\nenvironment private \"Application subnet\" {\n  instance api \"Forecast API\" [replicas: 3, highlight]\n  instance workers \"Import worker\" [replicas: 2, icon: processor]\n}\nenvironment managed \"Managed services\" {\n  store database \"Observations\"\n  queue jobs \"Update queue\"\n}\n\nclient -> proxy \"HTTPS\"\nproxy -> api \"HTTP\"\napi -> database \"SQL\"\nfeed -> jobs \"MQTT\"\njobs -> workers \"AMQP\"\nworkers -> database \"SQL\"\n"
+  },
+  {
+    "kind": "it-state",
+    "label": "Current IT landscape",
+    "file": "collections-inventory",
+    "title": "Museum collections",
+    "source": "it-state \"Museum collections\" [subtitle: \"Current systems and manual exchanges\"]\n\nzone registration \"Registration\" {\n  system records \"Accession register\" [icon: file, description: \"Local workbook\"]\n  system images \"Photo library\" [icon: image]\n}\nzone curation \"Curation\" {\n  system drive \"Shared drive\" [icon: folder, highlight, issue: \"No version history\"]\n  store catalog \"Collections DB\"\n}\nzone outreach \"Outreach\" {\n  system website \"Public catalogue\" [icon: globe]\n  external partner \"Partner museums\"\n}\n\nrecords -> drive \"CSV\"\nimages -> drive \"JPEG\"\ndrive -> catalog \"Manual import\"\ncatalog -> website \"Nightly export\"\ndrive -> partner \"Email\"\n"
   }
 ];

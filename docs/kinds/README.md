@@ -286,5 +286,17 @@ See also the [Diagram Design type index](../diagram-types.md).
       Species and process glyphs with typed arcs in one compartment<br><br>
       <a href="sbgn.md"><img src="../../examples/abstract-reactions.svg" alt="Process notation"></a>
     </td>
+    <td width="50%" valign="top">
+      <a href="deployment.md"><code>deployment</code></a><br>
+      Runtime instances, network boundaries and replica counts<br><br>
+      <a href="deployment.md"><img src="../../examples/forecast-infrastructure.svg" alt="Forecast service"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="it-state.md"><code>it-state</code></a><br>
+      Current systems by department and the exchanges between them<br><br>
+      <a href="it-state.md"><img src="../../examples/collections-inventory.svg" alt="Museum collections"></a>
+    </td>
   </tr>
 </table>
