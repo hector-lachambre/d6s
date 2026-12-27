@@ -10,7 +10,7 @@ use crate::model::Diagram;
 use crate::quantity::Quantity;
 use crate::shapes::ceil8;
 use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, LABEL, NAME, TITLE};
+use crate::text::{Fonts, NAME, TITLE};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
@@ -74,8 +74,10 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let shares: Vec<_> = rows.iter().map(|row| row.value.percentage(total, words)).collect();
 
     // Leave room for the corners of the text block inside the hole.
-    let text_width = fonts.width(&sum, TITLE).max(fonts.width(unit, LABEL));
-    let inner = ceil8((text_width / 2.0).hypot(44.0) + 16.0).max(120.0);
+    let large = chart::FIGURE;
+    let figure = if fonts.width(&sum, large) <= 184.0 { large } else { TITLE };
+    let text_width = fonts.width(&sum, figure).max(fonts.width(unit, NAME));
+    let inner = ceil8((text_width / 2.0).hypot(54.0) + 16.0).max(120.0);
     let radius = inner + RING_WIDTH;
     let names = rows.iter().map(|row| fonts.widest(&row.name, NAME)).fold(160.0, f64::max);
     let numbers = fonts.widest(&labels, NAME);
@@ -86,8 +88,8 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let mut canvas = Canvas::new(theme, fonts);
     let (width, top) = canvas.header(diagram, 2.0 * radius + KEY_GAP + key);
     let center = Point::new(MARGIN + radius, top + height / 2.0);
-    canvas.text(&sum, Point::new(center.x, center.y + 2.0), TITLE, &theme.ink, Anchor::Middle);
-    canvas.text(unit, Point::new(center.x, center.y + 36.0), LABEL, &theme.secondary, Anchor::Middle);
+    canvas.text(&sum, Point::new(center.x, center.y + 6.0), figure, &theme.ink, Anchor::Middle);
+    canvas.text(unit, Point::new(center.x, center.y + 44.0), NAME, &theme.secondary, Anchor::Middle);
 
     let left = MARGIN + 2.0 * radius + KEY_GAP;
     let right = width - MARGIN;
@@ -103,7 +105,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         let share = row.value.value() / total.value();
         let sector = Sector { start, end: start + share };
         let full = Sector { start: 0.0, end: 1.0 };
-        canvas.path(&full.path(mark, 16.0, 9.0), &theme.shape, None);
+        canvas.path(&full.path(mark, 16.0, 8.0), &theme.shape, None);
         if !row.value.is_zero() {
             // Zeroes have no sector. When the palette repeats, the last sector must also differ from the first.
             let color = if row.highlighted {
@@ -121,7 +123,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
             canvas.explained(Some(&title), |canvas| {
                 canvas.path(&visible.path(center, radius, inner), color, None);
             });
-            canvas.path(&sector.path(mark, 16.0, 9.0), color, None);
+            canvas.path(&sector.path(mark, 16.0, 8.0), color, None);
         }
         row.label(&mut canvas, Point::new(left + MARK_SPACE, middle));
         let ink = if row.highlighted { &theme.accent } else { &theme.ink };

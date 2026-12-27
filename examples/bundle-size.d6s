@@ -1,0 +1,10 @@
+treemap "JavaScript bundle size" [unit: "KB", subtitle: "Compressed size by module"]
+
+item editor    "Code editor"    [value: 312, highlight]
+item charts    "Charts"         [value: 196]
+item runtime   "Runtime"        [value: 137]
+item rendering "Rendering"      [value: 114]
+item search    "Search"         [value: 92]
+item maps      "Source maps"    [value: 68]
+item icons     "Icons"          [value: 42]
+item locales   "Translations"   [value: 39]

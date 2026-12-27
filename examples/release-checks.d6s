@@ -1,0 +1,3 @@
+unit-grid "Release checks" [subtitle: "One cell per automated check"]
+
+item passed "Checks passed" [value: 73, highlight]

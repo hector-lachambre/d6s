@@ -1,6 +1,7 @@
 # Kinds of diagrams
 
 One drawing for each kind. Its page has the source, the options and the limits.
+See also the [Diagram Design type index](../diagram-types.md).
 
 <table>
   <tr>
@@ -109,6 +110,30 @@ One drawing for each kind. Its page has the source, the options and the limits.
       <a href="donut.md"><code>donut</code></a><br>
       Each quantity as a share of the total<br><br>
       <a href="donut.md"><img src="../../examples/media-storage.svg" alt="Storage by file type"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="treemap.md"><code>treemap</code></a><br>
+      Parts of a total as rectangles with proportional areas<br><br>
+      <a href="treemap.md"><img src="../../examples/bundle-size.svg" alt="JavaScript bundle size"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="radar.md"><code>radar</code></a><br>
+      Profiles compared on a common scale across several axes<br><br>
+      <a href="radar.md"><img src="../../examples/camera-profiles.svg" alt="Camera profiles"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="packet.md"><code>packet</code></a><br>
+      Fields of a binary header at their bit offsets<br><br>
+      <a href="packet.md"><img src="../../examples/frame-header.svg" alt="Telemetry frame header"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="unit-grid.md"><code>unit-grid</code></a><br>
+      A count out of 100 shown as equal cells<br><br>
+      <a href="unit-grid.md"><img src="../../examples/release-checks.svg" alt="Release checks"></a>
     </td>
   </tr>
 </table>

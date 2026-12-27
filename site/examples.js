@@ -117,7 +117,7 @@ const examples = [
     "label": "Bar chart",
     "file": "api-response-times",
     "title": "API response times",
-    "source": "bar \"API response times\" [subtitle: \"95th percentile by endpoint over the last 24 hours\", unit: \"ms\"]\n\nitem search    \"Search products\"  [value: 186]\nitem checkout  \"Place order\"      [value: 342, highlight]\nitem inventory \"Check stock\"      [value: 93]\nitem cart      \"Update cart\"      [value: 148]\nitem reviews   \"List reviews\"     [value: 122]\nitem profile   \"Load profile\"     [value: 67]\n"
+    "source": "bar \"API response times\" [subtitle: \"95th percentile by endpoint over the last 24 hours\", unit: \"ms\"]\n\nitem checkout  \"Place order\"      [value: 342, highlight]\nitem search    \"Search products\"  [value: 186]\nitem cart      \"Update cart\"      [value: 148]\nitem reviews   \"List reviews\"     [value: 122]\nitem inventory \"Check stock\"      [value: 93]\nitem profile   \"Load profile\"     [value: 67]\n"
   },
   {
     "kind": "donut",
@@ -125,5 +125,33 @@ const examples = [
     "file": "media-storage",
     "title": "Storage by file type",
     "source": "donut \"Storage by file type\" [subtitle: \"Media library\", unit: \"GB\"]\n\nitem video     \"Video\"      [value: 540, highlight]\nitem originals \"Raw photos\" [value: 300]\nitem audio     \"Audio\"      [value: 180]\nitem exports   \"Exports\"    [value: 120]\nitem previews  \"Previews\"   [value: 60]\n"
+  },
+  {
+    "kind": "treemap",
+    "label": "Treemap",
+    "file": "bundle-size",
+    "title": "JavaScript bundle size",
+    "source": "treemap \"JavaScript bundle size\" [unit: \"KB\", subtitle: \"Compressed size by module\"]\n\nitem editor    \"Code editor\"    [value: 312, highlight]\nitem charts    \"Charts\"         [value: 196]\nitem runtime   \"Runtime\"        [value: 137]\nitem rendering \"Rendering\"      [value: 114]\nitem search    \"Search\"         [value: 92]\nitem maps      \"Source maps\"    [value: 68]\nitem icons     \"Icons\"          [value: 42]\nitem locales   \"Translations\"   [value: 39]\n"
+  },
+  {
+    "kind": "radar",
+    "label": "Radar",
+    "file": "camera-profiles",
+    "title": "Camera profiles",
+    "source": "radar \"Camera profiles\" [subtitle: \"Illustrative scores from 0 to 100. Higher is better.\"]\n\naxis detail\naxis speed\naxis battery\naxis portability\naxis stability\n\nseries studio [detail: 97, speed: 58, battery: 62, portability: 30, stability: 80]\nseries travel [detail: 72, speed: 74, battery: 88, portability: 94, stability: 66, highlight]\nseries sport  [detail: 64, speed: 96, battery: 54, portability: 68, stability: 92]\n"
+  },
+  {
+    "kind": "packet",
+    "label": "Packet",
+    "file": "frame-header",
+    "title": "Telemetry frame header",
+    "source": "packet \"Telemetry frame header\" [row: 32, subtitle: \"Illustrative 96-bit format\"]\n\nfield version  [bits: 4]\nfield flags    [bits: 4]\nfield channel  [bits: 8]\nfield length   \"Payload length\" [bits: 16, highlight]\nfield sequence \"Sequence number\" [bits: 16]\nfield device   \"Device ID\" [bits: 16]\nfield timestamp [bits: 32]\n"
+  },
+  {
+    "kind": "unit-grid",
+    "label": "Unit grid",
+    "file": "release-checks",
+    "title": "Release checks",
+    "source": "unit-grid \"Release checks\" [subtitle: \"One cell per automated check\"]\n\nitem passed \"Checks passed\" [value: 73, highlight]\n"
   }
 ];

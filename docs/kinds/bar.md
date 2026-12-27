@@ -7,11 +7,11 @@ A `bar` chart compares quantities from a common baseline of zero. The longest ba
 ```
 bar "API response times" [subtitle: "95th percentile by endpoint over the last 24 hours", unit: "ms"]
 
-item search    "Search products"  [value: 186]
 item checkout  "Place order"      [value: 342, highlight]
-item inventory "Check stock"      [value: 93]
+item search    "Search products"  [value: 186]
 item cart      "Update cart"      [value: 148]
 item reviews   "List reviews"     [value: 122]
+item inventory "Check stock"      [value: 93]
 item profile   "Load profile"     [value: 67]
 ```
 

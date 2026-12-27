@@ -139,6 +139,7 @@ fn labels_and_numbers_stay_legible_in_both_themes() {
         for index in 0..count {
             let title = random.pick(&[
                 "Storage",
+                "Requests processed successfully after more than three retries",
                 "Data transfers between availability zones",
                 "LongNameWithoutSpacesLongNameWithoutSpaces",
             ]);
@@ -152,5 +153,16 @@ fn labels_and_numbers_stay_legible_in_both_themes() {
                 drawn(&format!("{header}\n{items}")).unwrap();
             }
         }
+    }
+}
+
+#[test]
+fn the_total_and_a_long_unit_stay_inside_the_ring() {
+    for amount in ["9999", "10000", "100000", "999999999999.999999"] {
+        let source = format!(
+            r#"donut "Requests" [unit: "requests per second"]
+item requests [value: {amount}]"#
+        );
+        drawn(&source).unwrap();
     }
 }

@@ -130,6 +130,10 @@ source of a page in a file of your own, ready to change.
 | [`quadrant`](docs/kinds/quadrant.md) | Items on two axes, such as effort and value |
 | [`bar`](docs/kinds/bar.md) | Quantities compared on a common scale |
 | [`donut`](docs/kinds/donut.md) | Each quantity as a share of the total |
+| [`treemap`](docs/kinds/treemap.md) | Parts of a total as rectangles with proportional areas |
+| [`radar`](docs/kinds/radar.md) | Profiles compared on a common scale across several axes |
+| [`packet`](docs/kinds/packet.md) | Fields of a binary header at their bit offsets |
+| [`unit-grid`](docs/kinds/unit-grid.md) | A count out of 100 shown as equal cells |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

@@ -244,3 +244,16 @@ fn every_prefix_of_every_example_has_an_answer() {
         }
     }
 }
+
+#[test]
+fn charts_and_packets_expose_their_own_options() {
+    assert_proposes("|", &["treemap", "packet", "radar", "unit-grid"], &[]);
+    assert_proposes(
+        "radar \"T\"\naxis speed\naxis power\naxis range\nseries bike [|",
+        &["speed", "power", "range", "highlight"],
+        &["value", "icon"],
+    );
+    assert_proposes("packet \"T\" [row: |", &["8", "16", "32", "64"], &["24"]);
+    assert_describes("packet \"T\"\nfield length [|bits: 8]", "bits: 8", "width");
+    assert_describes("unit-grid \"T\"\nitem a [|value: 4]", "value: 73", "whole number");
+}

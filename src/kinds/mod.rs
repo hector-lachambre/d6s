@@ -17,13 +17,17 @@ pub mod git_graph;
 mod layers;
 mod mindmap;
 mod nesting;
+pub mod packet;
 pub mod quadrant;
+pub mod radar;
 mod sankey;
 mod sequence;
 mod states;
 mod swimlane;
 mod timeline;
 mod tree;
+mod treemap;
+mod unit_grid;
 
 use crate::diagnostic::{Diagnostic, Result, closest};
 use crate::grammar::Grammar;
@@ -32,7 +36,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 18] = [
+pub static ALL: [&Kind; 22] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -51,6 +55,10 @@ pub static ALL: [&Kind; 18] = [
     &quadrant::KIND,
     &bar::KIND,
     &donut::KIND,
+    &treemap::KIND,
+    &radar::KIND,
+    &packet::KIND,
+    &unit_grid::KIND,
 ];
 
 /// Draws a whole diagram.

@@ -1,0 +1,9 @@
+packet "Telemetry frame header" [row: 32, subtitle: "Illustrative 96-bit format"]
+
+field version  [bits: 4]
+field flags    [bits: 4]
+field channel  [bits: 8]
+field length   "Payload length" [bits: 16, highlight]
+field sequence "Sequence number" [bits: 16]
+field device   "Device ID" [bits: 16]
+field timestamp [bits: 32]
