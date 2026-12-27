@@ -7,18 +7,22 @@ import { createParticles } from './particles';
 export function mountPlayer(root) {
   const controller = new AbortController();
   const { signal } = controller;
-  const scoring = root.querySelector('.method');
+  const settings = root.querySelector('.playback-settings');
   document.addEventListener('pointerdown', event => {
-    if (!scoring.contains(event.target)) scoring.open = false;
+    if (!settings.contains(event.target)) settings.open = false;
   }, { signal });
-  scoring.addEventListener('focusout', event => {
-    if (event.relatedTarget && !scoring.contains(event.relatedTarget)) scoring.open = false;
+  settings.addEventListener('focusout', event => {
+    if (event.relatedTarget && !settings.contains(event.relatedTarget)) settings.open = false;
   }, { signal });
+  function closeSettings() {
+    settings.open = false;
+    settings.querySelector('summary').focus({ preventScroll: true });
+  }
+  settings.addEventListener('change', closeSettings, { signal });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && scoring.open) {
+    if (event.key === 'Escape' && settings.open) {
       event.preventDefault();
-      scoring.open = false;
-      scoring.querySelector('summary').focus();
+      closeSettings();
     }
   }, { signal });
 

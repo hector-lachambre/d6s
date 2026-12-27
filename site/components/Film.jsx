@@ -14,28 +14,6 @@ export default function Film({ source }) {
     <section className="demo" id="demo" aria-label="Diagram generation">
       <div className="output">
         <div className="stage">
-          <div className="film-info">
-            <label>
-              <select id="film-order" aria-label="Layout playback mode">
-                <option value="alignment">Alignment</option>
-                <option value="particles">Particles</option>
-                <option value="highlights">Highlights</option>
-                <option value="score">All by score</option>
-                <option value="search">Search order</option>
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </label>
-            <span>Layout <strong id="layout-number"></strong> / <span id="layout-count"></span></span>
-            <div className="bar">
-              <button id="show-code" aria-haspopup="dialog" aria-label="View diagram source">
-                <svg viewBox="0 0 24 24"><use href="#code"/></svg><span>Source</span>
-              </button>
-              <button id="zoom-film" aria-pressed="false" aria-label="Zoom diagram" title="Zoom diagram">
-                <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path d="M10 7v6"/></svg>
-              </button>
-              <button id="enlarge" aria-haspopup="dialog" aria-label="Expand diagram" title="Expand diagram"><svg viewBox="0 0 24 24"><use href="#expand"/></svg></button>
-            </div>
-          </div>
           <div className="diagram-viewport">
             <svg id="drawing" viewBox="-20 -90 1240 720" role="img" aria-label="Order processing. The web shop sends orders through the API gateway. The order service writes to PostgreSQL and publishes Kafka events. Billing charges Stripe and shipping books a pickup through the carrier API.">
               <defs>
@@ -158,19 +136,40 @@ export default function Film({ source }) {
             <div className="score">
               <span>Score</span>
               <strong id="film-score"></strong>
-              <details className="method">
-                <summary aria-label="How are layouts scored?" title="How are layouts scored?">
-                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.4 2.6C12.4 12.5 12 13 12 14m0 3h.01"/></svg>
+            </div>
+            <div className="film-actions">
+              <details className="playback-settings">
+                <summary aria-label="Playback settings and layout scoring" title="Playback settings and layout scoring">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+                    <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+                  </svg>
                 </summary>
                 <div>
-                  <strong>Layout scoring</strong>
-                  <p>d6s compared 275 layouts for this diagram. Bends, crossings and longer links increase the score. The lowest score wins.</p>
-                  <p>Alignment shows four layouts. Choose <strong>All by score</strong> or <strong>Search order</strong> to inspect all 275.</p>
+                  <label>
+                    Playback mode
+                    <select id="film-order" aria-label="Layout playback mode">
+                      <option value="alignment">Alignment</option>
+                      <option value="particles">Particles</option>
+                      <option value="highlights">Highlights</option>
+                      <option value="score">All by score</option>
+                      <option value="search">Search order</option>
+                    </select>
+                  </label>
+                  <p>Layout <strong id="layout-number"></strong> / <span id="layout-count"></span></p>
+                  <p>Bends, crossings and longer links increase the score. The lowest of 275 scores wins.</p>
                   <Link href="/docs/composition/">Composition and routing
                     <svg viewBox="0 0 24 24"><use href="#external"/></svg>
                   </Link>
                 </div>
               </details>
+              <button id="show-code" aria-haspopup="dialog" aria-label="View diagram source" title="View diagram source">
+                <svg viewBox="0 0 24 24"><use href="#code"/></svg>
+              </button>
+              <button id="zoom-film" aria-pressed="false" aria-label="Zoom diagram" title="Zoom diagram">
+                <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path d="M10 7v6"/></svg>
+              </button>
+              <button id="enlarge" aria-haspopup="dialog" aria-label="Expand diagram" title="Expand diagram"><svg viewBox="0 0 24 24"><use href="#expand"/></svg></button>
             </div>
           </div>
         </div>

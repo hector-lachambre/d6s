@@ -33,7 +33,12 @@ test('the exported App Router navigates without a server or a document reload', 
   await frames.first().waitFor({ state: 'attached' });
   await page.evaluate(() => { window.initialDocument = true; });
   assert.equal(await frames.count(), 9);
+  assert.ok(await page.locator('#demo .diagram-viewport:first-child').isVisible());
+  const settings = page.getByLabel('Playback settings and layout scoring');
+  await settings.click();
   await page.selectOption('#film-order', 'search');
+  assert.ok(await page.locator('#film-order').isHidden());
+  assert.ok(await settings.evaluate(button => button === document.activeElement));
   assert.equal(await page.textContent('#layout-count'), '275');
   await page.click('#next-layout');
   assert.equal(await page.textContent('#layout-number'), '002');
