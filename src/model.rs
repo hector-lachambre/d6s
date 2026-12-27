@@ -63,7 +63,7 @@ pub enum Role {
     State,
     /// What a layer is made of.
     Component,
-    /// What a quadrant holds: an item, an axis or a quarter.
+    /// An item in a chart, an axis or a quarter.
     Item,
     /// What a schedule holds: what lasts, and what takes no time.
     Task,
@@ -428,11 +428,22 @@ pub struct Diagram {
     pub history: History,
     /// The axes, the quarters and the items of a quadrant.
     pub quadrant: Quadrant,
+    /// A chart has one value per node, in source order.
+    pub values: Vec<Quantity>,
     /// The tasks and the milestones of a schedule.
     pub plan: Plan,
 }
 
 impl Diagram {
+    /// A quantity with its unit.
+    pub fn written(&self, quantity: Quantity) -> String {
+        let number = quantity.write(self.language.words());
+        match &self.unit {
+            Some(unit) => format!("{number}\u{A0}{unit}"),
+            None => number,
+        }
+    }
+
     /// How scarce the room is: 0 up to 10 elements, 1 from 22 on.
     pub fn crowding(&self) -> f64 {
         ((self.nodes.len() as f64 - 10.0) / 12.0).clamp(0.0, 1.0)

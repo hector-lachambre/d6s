@@ -140,6 +140,7 @@ impl Builder {
             grid: None,
             history: Default::default(),
             quadrant: Default::default(),
+            values: Vec::new(),
             plan: Default::default(),
         };
         let numbered = options.span(grammar::NUMBERED.name);

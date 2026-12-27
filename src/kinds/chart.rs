@@ -1,0 +1,83 @@
+//! A series of named quantities, in the order chosen by the author.
+
+use crate::diagnostic::{Diagnostic, Result};
+use crate::geometry::Point;
+use crate::grammar::*;
+use crate::model::{Diagram, Role};
+use crate::parser::Builder;
+use crate::quantity::Quantity;
+use crate::source::{Choice, Statement};
+use crate::svg::{Anchor, Canvas};
+use crate::text::{Fonts, NAME};
+
+const VALUE: Choice = Choice::number("value", "12.5", "The quantity for this item, zero or more");
+
+pub const GRAMMAR: Grammar = Grammar {
+    options: &[UNIT, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+    keywords: &[&[own(
+        "item",
+        "item storage \"Storage\" [value: 12.5]",
+        "A named quantity, in the order it appears on the chart",
+        &[VALUE, HIGHLIGHT],
+        item,
+    )]],
+    link: None,
+    hints: &[
+        ("->", "items have values, not links. For flows between them, use a `sankey`"),
+        ("grid", "write the items in the order you want to see them"),
+    ],
+    finish: |builder| {
+        if builder.diagram.values.is_empty() {
+            return Err(
+                Diagnostic::at(builder.header, "the chart has no items").help("add `item storage [value: 12.5]`")
+            );
+        }
+        Ok(())
+    },
+    ..Grammar::GRAPH
+};
+
+fn item(builder: &mut Builder, mut statement: Statement) -> Result<()> {
+    let id = builder.element("item", Role::Item, Icon::None, &mut statement)?;
+    statement.end()?;
+    let node = &builder.diagram.nodes[id];
+    let Some((number, span)) = statement.options.value(VALUE.name) else {
+        return Err(
+            Diagnostic::at(node.span, format!("`{}` has no value", node.name)).help("add `value: 12.5` to its options")
+        );
+    };
+    builder.diagram.values.push(Quantity::parse(&number, span)?);
+    Ok(())
+}
+
+pub struct Row {
+    pub name: Vec<String>,
+    pub value: Quantity,
+    pub highlighted: bool,
+}
+
+impl Row {
+    pub fn all(diagram: &Diagram, fonts: &Fonts) -> Vec<Self> {
+        diagram
+            .nodes
+            .iter()
+            .zip(&diagram.values)
+            .map(|(node, &value)| Self {
+                name: fonts.wrap(&node.title, NAME, 280.0),
+                value,
+                highlighted: node.highlighted,
+            })
+            .collect()
+    }
+
+    pub fn height(&self) -> f64 {
+        NAME.line_height * self.name.len() as f64 + 36.0
+    }
+
+    pub fn label(&self, canvas: &mut Canvas, at: Point) {
+        let baseline = at.y + 8.0 - NAME.line_height * self.name.len().saturating_sub(1) as f64 / 2.0;
+        let theme = canvas.theme;
+        let color = if self.highlighted { &theme.accent } else { &theme.ink };
+        canvas.lines(&self.name, Point::new(at.x, baseline), NAME, color, Anchor::Start);
+    }
+}

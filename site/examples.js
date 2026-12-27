@@ -111,5 +111,19 @@ const examples = [
     "file": "migration-risks",
     "title": "Risks of the migration",
     "source": "quadrant \"Risks of the migration\"\n\naxis likelihood [from: \"Low likelihood\", to: \"High likelihood\"]\naxis impact     [from: \"Low impact\", to: \"High impact\"]\n\nquarter prepare  [at: top-left]\nquarter mitigate [at: top-right, highlight]\nquarter accept   [at: bottom-left]\nquarter monitor  [at: bottom-right]\n\nitem rollback-failure   [likelihood: 6, impact: 89, description: \"Restores take six hours\"]\nitem lost-order-history [likelihood: 42, impact: 66]\nitem replication-lag    [likelihood: 61, impact: 90, description: \"Stock levels trail sales by 5 min\"]\nitem duplicate-orders   [likelihood: 74, impact: 65]\nitem missing-orders     [likelihood: 75, impact: 67]\nitem broken-links       [likelihood: 14, impact: 32]\nitem email-delays       [likelihood: 33, impact: 9]\nitem expired-sessions   [likelihood: 59, impact: 36]\nitem slow-queries       [likelihood: 95, impact: 13]\n"
+  },
+  {
+    "kind": "bar",
+    "label": "Bar chart",
+    "file": "api-response-times",
+    "title": "API response times",
+    "source": "bar \"API response times\" [subtitle: \"95th percentile by endpoint over the last 24 hours\", unit: \"ms\"]\n\nitem search    \"Search products\"  [value: 186]\nitem checkout  \"Place order\"      [value: 342, highlight]\nitem inventory \"Check stock\"      [value: 93]\nitem cart      \"Update cart\"      [value: 148]\nitem reviews   \"List reviews\"     [value: 122]\nitem profile   \"Load profile\"     [value: 67]\n"
+  },
+  {
+    "kind": "donut",
+    "label": "Donut chart",
+    "file": "media-storage",
+    "title": "Storage by file type",
+    "source": "donut \"Storage by file type\" [subtitle: \"Media library\", unit: \"GB\"]\n\nitem video     \"Video\"      [value: 540, highlight]\nitem originals \"Raw photos\" [value: 300]\nitem audio     \"Audio\"      [value: 180]\nitem exports   \"Exports\"    [value: 120]\nitem previews  \"Previews\"   [value: 60]\n"
   }
 ];

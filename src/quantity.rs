@@ -1,4 +1,4 @@
-//! What a link carries: exact decimal numbers, so that a total never shows a rounding error.
+//! Exact decimal numbers, so that a total never shows a rounding error.
 
 use std::fmt;
 use std::iter::Sum;
@@ -41,6 +41,20 @@ impl Quantity {
     /// The same number, for the reader.
     pub fn write(self, words: &Words) -> String {
         self.to_string().replace('.', &words.decimal_point.to_string())
+    }
+
+    /// Round to tenths of a percent without mistaking a small share for zero or a large one for the whole.
+    pub fn percentage(self, total: Self, words: &Words) -> String {
+        debug_assert!(self <= total && !total.is_zero());
+        let tenths = (self.0 * 1000 + total.0 / 2) / total.0;
+        let point = words.decimal_point;
+        let number = match tenths {
+            0 if !self.is_zero() => format!("<0{point}1"),
+            1000 if self != total => format!(">99{point}9"),
+            n if n.is_multiple_of(10) => (n / 10).to_string(),
+            n => format!("{}{point}{}", n / 10, n % 10),
+        };
+        format!("{number}{}%", words.percent_space)
     }
 
     /// The same number, as an author writes it.

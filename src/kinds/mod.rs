@@ -6,7 +6,10 @@
 
 mod architecture;
 mod aws;
+mod bar;
+mod chart;
 mod classes;
+mod donut;
 mod entities;
 mod flowchart;
 pub mod gantt;
@@ -29,7 +32,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 16] = [
+pub static ALL: [&Kind; 18] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -46,6 +49,8 @@ pub static ALL: [&Kind; 16] = [
     &tree::KIND,
     &mindmap::KIND,
     &quadrant::KIND,
+    &bar::KIND,
+    &donut::KIND,
 ];
 
 /// Draws a whole diagram.

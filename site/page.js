@@ -191,6 +191,8 @@ const kindIcons = {
   sankey: 'M3 5c12 0 6 8 18 8M3 10c12 0 6 8 18 8M3 16c10 0 7-11 18-11M3 19c11 0 8-11 18-11',
   tree: 'M4 3v15h9M4 6h9M8 12h5m-5-6v6M13 4h7v4h-7zm0 6h7v4h-7zm0 6h7v4h-7z',
   mindmap: 'M9 9h6v6H9zM9 11C5 11 8 5 2 5m7 8c-4 0-1 6-7 6m13-8c4 0 1-6 7-6m-7 8c4 0 1 6 7 6',
+  bar: 'M3 3v18M3 4h13v3H3m0 4h18v3H3m0 4h9v3H3',
+  donut: 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20v5a5 5 0 1 0 0 10 5 5 0 1 0 0-10m5 5h5',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 
