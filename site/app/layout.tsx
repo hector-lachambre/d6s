@@ -7,7 +7,7 @@ export const metadata = {
   metadataBase: new URL(siteUrl),
 };
 
-export const viewport = { themeColor: '#071223' };
+export const viewport = { themeColor: '#071223', colorScheme: 'dark' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" data-scroll-behavior="smooth"><body>{children}</body></html>;

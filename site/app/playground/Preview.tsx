@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CodeXml, Maximize, Minimize, Minus, Moon, Plus, Scan, Sun } from 'lucide-react';
 import DiagramTransition from '../../components/DiagramTransition';
-import Contours from '../../components/Contours';
 import type { Drawing, ThemeChoice } from '../../worker/protocol';
 
 const fit = { zoom: 1, x: 0, y: 0 };
@@ -110,7 +109,6 @@ export default function Preview({ drawing, preview, transition, busy, error, the
       </button>
     </div>
     <div className="drawing-area" data-theme={drawing?.theme ?? (preview ? 'dark' : theme)} style={{ backgroundColor: drawing?.canvas }}>
-      <Contours />
       {hasPreview
         ? <Canvas svg={svg} preview={preview} transition={transition} />
         : <p>{busy ? 'Compiling diagram…' : 'Fix the error to see your diagram.'}</p>}

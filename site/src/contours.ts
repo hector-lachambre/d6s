@@ -127,13 +127,7 @@ export function attach(
 
   function move(event: PointerEvent) {
     if (event.pointerType === 'touch' || motion.matches || document.hidden || context.isContextLost()) return;
-    const bounds = canvas.getBoundingClientRect();
-    const y = event.clientY - bounds.top;
-    if (y < 0 || y > bounds.height) {
-      hold = 0;
-      return;
-    }
-    target.set(event.clientX - bounds.left, y);
+    target.set(event.clientX, event.clientY);
     const now = performance.now();
     hold = now + 540;
     if (frame) return;
@@ -149,10 +143,6 @@ export function attach(
   observer.observe(canvas);
   window.addEventListener('pointermove', move, { signal, passive: true });
   document.addEventListener('pointerleave', () => { hold = 0; }, { signal });
-  window.addEventListener('scroll', () => {
-    if (frame && canvas.getBoundingClientRect().bottom <= 0) reset();
-    else hold = 0;
-  }, { signal, passive: true });
   document.addEventListener('visibilitychange', reset, { signal });
   motion.addEventListener('change', reset, { signal });
   canvas.addEventListener('webglcontextlost', reset, { signal });

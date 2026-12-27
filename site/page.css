@@ -1,4 +1,5 @@
 .landing {
+  isolation: isolate;
   font: 16px/1.55 Inter, sans-serif;
   color: var(--ink);
   color-scheme: dark;
@@ -58,8 +59,6 @@ nav a { padding-block: 10px }
 .primary:hover { background: #99cfff }
 
 .hero {
-  position: relative;
-  isolation: isolate;
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, .76fr) minmax(0, 1.35fr);
@@ -68,17 +67,24 @@ nav a { padding-block: 10px }
   min-height: min(calc(100svh - var(--header-height)), 934px);
 }
 .topography {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: radial-gradient(ellipse 66% 55% at 15% 104%, #0c3979, transparent);
-  top: calc(-1 * var(--header-height));
-  height: calc(100% + var(--header-height));
 }
 .contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   mask-image: linear-gradient(#0006, black 23%, black 88%, transparent),
     radial-gradient(ellipse 39% 42% at 18% 50%, transparent 32%, black);
   mask-composite: intersect;
 }
 .contours.interactive:not(.active), .contours:has(+ .interactive.active) { opacity: 0 }
 @media (prefers-reduced-motion: no-preference) {
+  .topography { view-transition-name: terrain }
   .contours { transition: opacity .16s ease }
 }
 h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -.058em; max-width: 8ch }
@@ -300,8 +306,18 @@ pre { padding: 26px; overflow: auto; tab-size: 2 }
   border-radius: 9px;
 }
 
-#examples, #install { padding-block: clamp(60px, 6vw, 96px) }
-#examples { background: #0a192d; border-block: 1px solid #1b3250 }
+#examples, #install {
+  --shade: #07122382;
+  padding-block: clamp(60px, 6vw, 96px);
+}
+#examples {
+  border-block: 1px solid var(--border);
+  background: linear-gradient(transparent, var(--shade) 64px);
+}
+#install {
+  padding-inline: var(--gutter);
+  background: linear-gradient(var(--shade) 75%, transparent);
+}
 .section-head { margin-bottom: 38px; gap: 16px; flex-wrap: wrap }
 h2 { font-size: clamp(34px, 3.8vw, 54px); line-height: 1.1; letter-spacing: -.05em }
 h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.04em; margin-bottom: 24px }

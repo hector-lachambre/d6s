@@ -11,7 +11,7 @@ function elevation(x: number, y: number) {
     + .31 * peak(-.04, -.12, .41, .32);
 }
 
-// Sample a height field in page coordinates. Each row of the mesh is used
+// Sample a height field in viewport coordinates. Each row of the mesh is used
 // twice, so even on a large display only two rows need to stay in memory.
 function drawContours(canvas: HTMLCanvasElement) {
   const { offsetWidth: width, offsetHeight: height } = canvas;
@@ -65,7 +65,7 @@ function contourLevels(width: number) {
   return Math.min(42, Math.max(1, Math.round(width / 36)));
 }
 
-export default function Contours({ interactive = false }: { interactive?: boolean }) {
+export default function Contours() {
   const terrain = useRef<HTMLCanvasElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
 
@@ -77,8 +77,6 @@ export default function Contours({ interactive = false }: { interactive?: boolea
   }, []);
 
   useEffect(() => {
-    if (!interactive) return;
-    const canvas = terrain.current!;
     const overlay = surface.current!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let disposed = false;
@@ -87,7 +85,7 @@ export default function Contours({ interactive = false }: { interactive?: boolea
     let detach: (() => void) | undefined;
 
     async function start(event: PointerEvent) {
-      if (event.pointerType === 'touch' || motion.matches || canvas.getBoundingClientRect().bottom < event.clientY) return;
+      if (event.pointerType === 'touch' || motion.matches) return;
       last = event;
       if (loading) return;
       loading = true;
@@ -109,10 +107,10 @@ export default function Contours({ interactive = false }: { interactive?: boolea
       window.removeEventListener('pointermove', start);
       detach?.();
     };
-  }, [interactive]);
+  }, []);
 
   return <div className="topography" aria-hidden="true">
     <canvas className="contours" ref={terrain} />
-    {interactive && <canvas className="contours interactive" ref={surface} />}
+    <canvas className="contours interactive" ref={surface} />
   </div>;
 }

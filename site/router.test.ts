@@ -56,8 +56,14 @@ test('the exported App Router navigates without a server or a document reload', 
   await page.keyboard.press('Escape');
   await page.waitForSelector('#demo #drawing');
 
+  const terrain = page.locator('.topography');
+  const bounds = await terrain.boundingBox();
+  assert.deepEqual(bounds, { x: 0, y: 0, ...page.viewportSize() });
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  assert.deepEqual(await terrain.boundingBox(), bounds);
   await page.click('header nav a[href$="/docs/"]');
   await page.waitForSelector('#content h1');
+  assert.equal(await terrain.count(), 0);
   await page.click('#sections a[href$="/docs/llms/"]');
   await page.waitForSelector('#reference-files');
   assert.match(await page.innerText('.prompt code'), /^Write a d6s architecture diagram/);
@@ -124,11 +130,16 @@ test('a diagram moves into the editor before the compiler loads, without replaci
   await page.waitForSelector('#filmstrip button', { state: 'attached' });
   await page.evaluate(() => {
     document.addEventListener('animationstart', event => {
-      if (event.animationName === 'redraw') document.documentElement.dataset.transfer = event.pseudoElement;
+      if (event.animationName !== 'redraw') return;
+      const root = document.documentElement;
+      root.dataset.transfer = event.pseudoElement;
+      root.dataset.backdrop = getComputedStyle(root).backgroundColor;
     });
   });
   await page.locator('.intro .primary').click();
   await page.waitForSelector('html[data-transfer="::view-transition-new(film)"]');
+  assert.equal(await page.locator('html').getAttribute('data-backdrop'), 'rgb(7, 18, 35)');
+  assert.equal(await page.locator('.topography').count(), 0);
   const preview = page.locator('.canvas img');
   await preview.waitFor();
   assert.equal(await preview.getAttribute('src'), base + 'examples/dark/order-processing.svg');

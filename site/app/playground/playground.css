@@ -145,12 +145,6 @@
     isolation: isolate;
     background: #101925 radial-gradient(#8ebfff1c .8px, transparent 1px) center / 20px 20px;
   }
-  .topography {
-    opacity: .34;
-    mask-image: radial-gradient(ellipse 50% 34% at 0 110%, black, transparent),
-      radial-gradient(ellipse 25% 44% at 109% 0, black, transparent);
-  }
-  .drawing-area[data-theme=light] .topography { opacity: .15 }
   .drawing-area[data-theme=light] { background: #fff radial-gradient(#36598622 .8px, transparent 1px) center / 20px 20px; color: #22354c }
   /* Blend the grid through the canvas without modifying the standalone SVG. */
   .canvas { display: flex; align-items: center; position: absolute; inset: 0; overflow: hidden; padding: 16px 8px 50px; user-select: none; mix-blend-mode: lighten }

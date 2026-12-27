@@ -1,6 +1,5 @@
 .manual {
   color-scheme: dark;
-  isolation: isolate;
   --bg: var(--site-bg);
   --panel: #0c1b31;
   --ink: #edf5ff;
@@ -41,13 +40,6 @@ header {
 }
 header > div { height: calc(var(--bar) - 1px); display: flex; align-items: center; gap: 20px; font-size: 14px }
 #menu, #sections .mobile-playground { display: none }
-.topography {
-  position: fixed;
-  inset: 0;
-  opacity: .42;
-  mask-image: radial-gradient(ellipse 29% 56% at 108% 12%, black, transparent),
-    radial-gradient(ellipse 38% 37% at 0% 104%, black, transparent);
-}
 #search {
   margin-left: auto;
   display: flex;

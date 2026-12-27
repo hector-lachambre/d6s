@@ -39,6 +39,7 @@ export default function Home() {
       </defs>
     </svg>
 
+    <Contours />
     <header className="wrap">
       <Wordmark home />
       <nav aria-label="Main">
@@ -52,7 +53,6 @@ export default function Home() {
 
     <main id="main" tabIndex={-1}>
       <div className="hero">
-        <Contours interactive />
         <section className="intro" aria-labelledby="title">
           <h1 id="title">Diagrams as code</h1>
           <p>Describe your system in plain text. d6s places the nodes, routes the links and exports your diagram as SVG or PNG.</p>

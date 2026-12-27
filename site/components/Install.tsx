@@ -25,7 +25,7 @@ export default function Install() {
   }, []);
 
   return (
-    <section id="install" aria-labelledby="install-title" className="wrap">
+    <section id="install" aria-labelledby="install-title">
       <div className="section-head">
         <h2 id="install-title">Get started</h2>
         <a href="https://github.com/hector-lachambre/d6s/releases/latest">Latest release<svg viewBox="0 0 24 24"><use href="#external"/></svg></a>
