@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "webworker"],
+    "types": [],
+    "rootDirs": ["worker", ".generated"],
+    "rootDir": "worker",
+    "outDir": "public/compiler",
+    "incremental": false,
+    "noEmit": false,
+    "allowImportingTsExtensions": false
+  },
+  "include": ["worker/*.ts"],
+  "exclude": ["node_modules"]
+}

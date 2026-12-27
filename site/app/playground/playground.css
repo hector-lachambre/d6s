@@ -126,7 +126,7 @@
   .cm-completionInfo { font: 13px/1.5 Inter, sans-serif; padding: 10px }
   .diagnostics { max-height: 35%; overflow: auto; background: #302619; color: #ffd38d }
   .diagnostics[data-error=true] { color: #ffb6bc; background: #321d2b }
-  .diagnostics button { text-align: left; justify-content: start; align-items: start; width: 100%; padding: 12px 18px; color: inherit; font-size: 13px; overflow-wrap: anywhere }
+  .diagnostics :is(button, p) { display: flex; gap: 8px; margin: 0; text-align: left; justify-content: start; align-items: start; width: 100%; padding: 12px 18px; color: inherit; font-size: 13px; overflow-wrap: anywhere }
   .diagnostics small { display: block; font-size: 12px; margin-top: 4px }
   .preview { flex: 1 }
   .compile-state { margin: 0 auto 0 10px; gap: 6px; color: #9edac7; font-size: 12px }
@@ -143,12 +143,15 @@
     display: grid;
     place-items: center;
     overflow: hidden;
+    isolation: isolate;
     background: #101925 radial-gradient(#8ebfff1c .8px, transparent 1px) center / 20px 20px;
   }
   .drawing-area[data-theme=light] { background: #fff radial-gradient(#36598622 .8px, transparent 1px) center / 20px 20px; color: #22354c }
-  .canvas { position: absolute; inset: 0; overflow: hidden; padding: 16px 8px 50px; user-select: none }
+  /* Blend the grid through the canvas without modifying the standalone SVG. */
+  .canvas { position: absolute; inset: 0; overflow: hidden; padding: 16px 8px 50px; user-select: none; mix-blend-mode: lighten }
   .canvas[data-pan=true] { cursor: grab; touch-action: none }
   .canvas[data-pan=true]:active { cursor: grabbing }
+  .drawing-area[data-theme=light] .canvas { mix-blend-mode: darken }
   .canvas img { width: 100%; height: 100%; object-fit: contain; pointer-events: none }
   .zoom-controls {
     position: absolute;

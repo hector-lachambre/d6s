@@ -46,16 +46,18 @@ npm run dev --prefix site
 ```
 
 Open [the local site](http://localhost:3000). Edit the Markdown guides in [docs](docs)
-and the examples in [the catalogue](site/src/catalog.mjs). Restart the development server
-after changing example files. The preparation step copies the public assets and compiles
-the dark diagrams with the current Rust sources. It also builds the same compiler for
-WebAssembly and writes the browser bindings into the generated public directory.
+and the examples in [the catalogue](site/src/catalog.ts). Restart the development server
+after changing examples, the worker or the Rust compiler. The preparation step builds the
+WebAssembly compiler and its TypeScript declarations, then compiles the worker and the dark previews.
+The app and worker share a [message protocol](site/worker/protocol.d.ts). Run
+`npm run typecheck --prefix site` to check both with their respective browser APIs.
 Keep the CLI version of wasm-bindgen in sync with the Rust dependency and both CI workflows.
 
 To test a production build at the root of a local HTTP server, run
 
 ```sh
 npm run build --prefix site
+npm run typecheck --prefix site
 npm test --prefix site
 npm run test:browser --prefix site  # requires Google Chrome
 python3 -m http.server 3000 --bind 127.0.0.1 --directory site/out

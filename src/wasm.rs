@@ -21,8 +21,10 @@ fn diagnostic(d: &Diagnostic) -> Value {
 #[wasm_bindgen]
 pub fn render(source: &str, theme: Option<String>, lock: Option<String>) -> String {
     let options = Options { theme, lock };
-    match crate::compile(source, Path::new(""), &options) {
-        Ok(drawing) => json!({
+    match crate::compile_with_theme(source, Path::new(""), &options) {
+        Ok((drawing, theme)) => json!({
+            "theme": if crate::theme::is_light(&theme.canvas) { "light" } else { "dark" },
+            "canvas": theme.canvas,
             "svg": drawing.svg,
             "lock": drawing.lock,
             "warnings": drawing.warnings.iter().map(diagnostic).collect::<Vec<_>>(),

@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { chromium } from 'playwright-core';
+
+const base = (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/';
+const root = resolve('out');
+const url = 'http://127.0.0.1' + base;
+
+async function openBrowser(t: TestContext) {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(8000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+
+  // Serve exactly the exported files. A missing route must not fall back to the homepage.
+  await page.route('http://127.0.0.1/**', async route => {
+    const { pathname } = new URL(route.request().url());
+    const path = resolve(root, decodeURIComponent(pathname.slice(base.length)), pathname.endsWith('/') ? 'index.html' : '');
+    if (!pathname.startsWith(base) || !path.startsWith(root + sep) || !existsSync(path)) {
+      errors.push(pathname);
+      return route.fulfill({ status: 404 });
+    }
+    await route.fulfill({ path });
+  });
+
+  return { page, errors };
+}
+
+test('the exported App Router navigates without a server or a document reload', async t => {
+  const { page, errors } = await openBrowser(t);
+  await page.goto(url);
+  const frames = page.locator('#filmstrip button');
+  await frames.first().waitFor({ state: 'attached' });
+  await page.evaluate(() => { document.documentElement.dataset.initialDocument = 'true'; });
+  assert.equal(await frames.count(), 9);
+  assert.ok(await page.locator('#demo .diagram-viewport:first-child').isVisible());
+  const settings = page.getByLabel('Playback settings and layout scoring');
+  await settings.click();
+  await page.selectOption('#film-order', 'search');
+  assert.ok(await page.locator('#film-order').isHidden());
+  assert.ok(await settings.evaluate(button => button === document.activeElement));
+  assert.equal(await page.textContent('#layout-count'), '275');
+  await page.click('#next-layout');
+  assert.equal(await page.textContent('#layout-number'), '002');
+  await page.click('#show-code');
+  await page.waitForSelector('#source-dialog[open]');
+  assert.ok(await page.locator('#source .comment').count() > 0);
+  await page.keyboard.press('Escape');
+  await page.click('#enlarge');
+  await page.waitForSelector('#expanded[open] #drawing');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#demo #drawing');
+
+  await page.click('header nav a[href$="/docs/"]');
+  await page.waitForSelector('#content h1');
+  await page.click('#sections a[href$="/docs/llms/"]');
+  await page.waitForSelector('#reference-files');
+  assert.match(await page.innerText('.prompt code'), /^Write a d6s architecture diagram/);
+  assert.ok(await page.locator('#content .snippet .comment').count() > 0);
+  assert.ok(await page.locator('#content a[href$="/llms.txt"]').isVisible());
+  await page.click('#sections a[href$="/docs/cli/"]');
+  await page.click('aside a[href$="#check-diagrams-in-ci"]');
+  await page.waitForURL(url + 'docs/cli/#check-diagrams-in-ci');
+  await page.click('.pagination a:last-child');
+  await page.waitForURL(url + 'docs/language/');
+  await page.goBack();
+  await page.waitForURL(url + 'docs/cli/#check-diagrams-in-ci');
+  await page.waitForSelector('#check-diagrams-in-ci');
+  await page.keyboard.press('Control+k');
+  await page.fill('#finder input', 'funnel');
+  await page.click('#results a[href$="/docs/kinds/pyramid/#funnel"]');
+  await page.waitForSelector('#funnel');
+  assert.equal(page.url(), url + 'docs/kinds/pyramid/#funnel');
+  assert.equal(await page.textContent('#sections a[aria-current]'), 'Pyramid and funnel');
+  await page.goBack();
+  await page.waitForSelector('#check-diagrams-in-ci');
+  await page.goForward();
+  await page.waitForSelector('#funnel');
+  await page.click('header a[aria-label="d6s home"]');
+  await frames.first().waitFor({ state: 'attached' });
+  assert.equal(await frames.count(), 9);
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.initialDocument === 'true'));
+
+  await page.click('#enlarge');
+  await page.waitForSelector('#expanded[open] #drawing');
+  await page.goBack();
+  await page.waitForSelector('#funnel');
+  await page.goForward();
+  await page.waitForSelector('#demo #drawing');
+  assert.equal(await frames.count(), 9);
+  await page.fill('#find-kind', 'classes');
+  await page.press('#find-kind', 'Enter');
+  await page.click('#raw');
+  assert.match(await page.innerText('#example-code'), /# origin: Point/);
+  assert.equal(await page.locator('#example-code .keyword').filter({ hasText: /^origin$/ }).count(), 1);
+  await page.fill('#find-kind', 'funnel');
+  await page.press('#find-kind', 'Enter');
+  assert.equal(await page.textContent('#filename'), 'registration-funnel.d6s');
+  await page.click('#reference');
+  await page.waitForSelector('#funnel');
+  await page.reload();
+  await page.waitForSelector('#funnel');
+  assert.equal(page.url(), url + 'docs/kinds/pyramid/#funnel');
+  assert.deepEqual(errors, []);
+});
+
+test('the exported playground edits, shares and downloads diagrams locally', async t => {
+  const { page, errors } = await openBrowser(t);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const image = page.locator('.canvas img');
+  const ready = () => page.waitForSelector('.compile-state[data-state=ready]');
+  async function replace(text: string) {
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(text);
+  }
+
+  await page.goto(url + 'docs/kinds/pyramid/');
+  await page.locator('figure a[href*="example=registration-funnel"]').first().click();
+  await image.waitFor();
+  assert.ok(page.url().endsWith('/playground/?example=registration-funnel'));
+  const src = await image.getAttribute('src');
+  await replace('architecture "Test"\nservice api\napi -> missing');
+  await page.locator('.diagnostics button').click();
+  assert.equal(await page.evaluate(() => getSelection()?.toString()), 'missing');
+  assert.equal(await image.getAttribute('src'), src);
+  await button('Export').click();
+  assert.ok(await button('SVG').isDisabled());
+  await page.keyboard.press('Escape');
+  await replace('architecture "Test"\nser');
+  await page.keyboard.press('Control+Space');
+  await page.locator('.cm-completionLabel').filter({ hasText: /^service$/ }).click();
+  assert.match(await page.locator('.cm-content').innerText(), /service name "Title"/);
+
+  const text = 'pyramid "A & B #1"\nlevel first "Café"\nlevel last "Last"';
+  await replace(text);
+  await ready();
+  await button('Light theme').click();
+  await ready();
+  await button('Zoom in').click();
+  assert.equal(await page.textContent('.zoom-controls output'), '125%');
+  await button('Full screen').click();
+  assert.ok(await page.locator('.cm-content').isHidden());
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('.cm-content').isVisible());
+
+  for (const [label, extension] of [['PNG', 'png'], ['SVG', 'svg'], ['Source (.d6s)', 'd6s']]) {
+    await button('Export').click();
+    const download = page.waitForEvent('download');
+    await button(label).click();
+    const result = await download;
+    assert.equal(result.suggestedFilename(), 'registration-funnel.' + extension);
+    const bytes = await (await result.createReadStream()).toArray();
+    const file = Buffer.concat(bytes);
+    if (extension === 'd6s') assert.equal(file.toString(), text);
+    if (extension === 'svg') assert.ok(file.toString().includes('A &amp; B #1'));
+    if (extension === 'png') assert.equal(file.subarray(1, 4).toString(), 'PNG');
+  }
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await button('Copy share link').click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  assert.equal(new URLSearchParams(new URL(link).hash.slice(1)).get('code'), text);
+  await button('Examples').click();
+  await page.fill('.picker input', 'order processing');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
+  await ready();
+  await page.reload();
+  await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
+  await ready();
+  await page.goto(link);
+  await page.waitForSelector('.editor-pane h2:has-text("shared.d6s")');
+  await ready();
+  assert.equal(await button('Light theme').getAttribute('aria-pressed'), 'true');
+  await page.setViewportSize({ width: 360, height: 740 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  assert.ok(await image.isVisible());
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Café'));
+
+  // A shared diagram must not replace the draft already saved in the receiving tab.
+  await replace('invalid');
+  await page.locator('.diagnostics').waitFor();
+  await page.goto(url + 'playground/?example=registration-funnel');
+  await page.waitForSelector('.editor-pane h2:has-text("registration-funnel.d6s")');
+  await ready();
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Café'));
+  await button('Reset to original example').click();
+  await ready();
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Workshop registrations'));
+  await page.keyboard.press('Control+z');
+  await ready();
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Café'));
+
+  await page.setInputFiles('.editor-pane input[type=file]', {
+    name: 'local.d6s', mimeType: 'text/plain', buffer: Buffer.from(text.replace('#1', '#2')),
+  });
+  await page.waitForSelector('.editor-pane h2:has-text("local.d6s")');
+  await ready();
+  assert.equal(await page.locator('.drawing-area').getAttribute('data-theme'), 'light');
+  await page.setInputFiles('.editor-pane input[type=file]', {
+    name: 'another.d6s', mimeType: 'text/plain', buffer: Buffer.from(text.replace('#1', '#3')),
+  });
+  await page.waitForSelector('.editor-pane h2:has-text("another.d6s")');
+  assert.ok((await page.locator('.cm-content').innerText()).includes('#3'));
+  await button('Examples').click();
+  await page.fill('.picker input', 'local.d6s');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("local.d6s")');
+  await page.reload();
+  await page.waitForSelector('.editor-pane h2:has-text("local.d6s")');
+  assert.ok((await page.locator('.cm-content').innerText()).includes('#2'));
+  await button('Examples').click();
+  await page.fill('.picker input', 'registration-funnel');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("registration-funnel.d6s")');
+  assert.ok((await page.locator('.cm-content').innerText()).includes('#1'));
+  assert.deepEqual(errors, []);
+});
+
+test('the playground retries failed downloads and preserves the last valid theme on source errors', async t => {
+  const { page } = await openBrowser(t);
+  await page.route('**/compiler/d6s_bg.wasm', route => route.abort(), { times: 1 });
+  await page.goto(url + 'playground/?example=registration-funnel');
+  const retry = page.getByRole('button', { name: /Could not load the compiler.*Retry/ });
+  await retry.click();
+  await page.locator('.compile-state[data-state=ready]').waitFor();
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('pyramid "Example" [theme: dark]\nlevel a "A"\nlevel b "B"');
+  await page.getByRole('button', { name: 'Use theme from source' }).click();
+  await page.locator('.compile-state[data-state=ready]').waitFor();
+  const drawing = page.locator('.drawing-area');
+  assert.equal(await drawing.getAttribute('data-theme'), 'dark');
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await page.locator('.drawing-area[data-theme=light]').waitFor();
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('pyramid "Example" [theme: "missing.toml"]\nlevel a "A"\nlevel b "B"');
+  await page.getByRole('button', { name: 'Use theme from source' }).click();
+  await page.locator('.diagnostics').waitFor();
+  assert.equal(await page.locator('.diagnostics button').count(), 0);
+  assert.equal(await drawing.getAttribute('data-theme'), 'light');
+  assert.ok(await page.locator('.canvas img').isVisible());
+});
