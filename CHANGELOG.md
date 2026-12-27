@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.18.0](https://github.com/hector-lachambre/d6s/compare/v0.17.0...v0.18.0) (2026-12-27)
+
+### ⚠ BREAKING CHANGES
+
+* The unit-grid diagram type from 0.17 is retired. Use a bar labelled with the percentage or a donut showing the count and its complement.
+
+### Features
+
+* expand the diagram catalogue, share syntax across views and publish the reference site ([#45](https://github.com/hector-lachambre/d6s/issues/45)) ([457e957](https://github.com/hector-lachambre/d6s/commit/457e9578fac364e78b51864bff108a7c0d746c15))
+
 ## [0.17.0](https://github.com/hector-lachambre/d6s/compare/v0.16.0...v0.17.0) (2026-12-27)
 
 ### Features
