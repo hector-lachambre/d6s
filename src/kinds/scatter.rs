@@ -106,7 +106,8 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
             (position(x, y), selected, names)
         })
         .collect();
-    let cell = |p: Point| ((p.x / 20.0) as i32, (p.y / 20.0) as i32);
+    const CLEARANCE: f64 = 26.0;
+    let cell = |p: Point| ((p.x / CLEARANCE) as i32, (p.y / CLEARANCE) as i32);
     let mut cells = BTreeMap::<_, Vec<usize>>::new();
     for (i, (p, _, _)) in marks.iter().enumerate() {
         cells.entry(cell(*p)).or_default().push(i);
@@ -129,7 +130,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
                 for y in row - 1..=row + 1 {
                     if let Some(bucket) = cells.get_mut(&(x, y)) {
                         bucket.retain(|&j| {
-                            if !visited[j] && marks[j].0.distance(*p) < 20.0 {
+                            if !visited[j] && marks[j].0.distance(*p) < CLEARANCE {
                                 visited[j] = true;
                                 pending.push(j);
                             }

@@ -120,9 +120,9 @@ fn polar_labels_clear_even_the_longest_spokes() {
 
 #[test]
 fn chains_of_nearby_observations_share_one_tooltip() {
-    let svg=drawn("scatter \"T\"\naxis x\naxis y\npoint a [x: 50, y: 50, highlight]\npoint b [x: 52, y: 50]\npoint c [x: 52.2, y: 50]\npoint d [x: 100, y: 100]").unwrap();
+    let svg=drawn("scatter \"T\"\naxis x\naxis y\npoint a [x: 50, y: 50, highlight]\npoint b [x: 52, y: 50]\npoint c [x: 53.1, y: 50]\npoint d [x: 100, y: 100]").unwrap();
     let tooltip = svg.split("<g><title>").nth(1).unwrap().split("</title>").next().unwrap();
-    assert!(["A (50,", "B (52,", "C (52.2,"].iter().all(|s| tooltip.contains(s)));
+    assert!(["A (50,", "B (52,", "C (53.1,"].iter().all(|s| tooltip.contains(s)));
     assert_eq!(svg.matches("rx=\"3\"").count(), 3);
 }
 
@@ -131,4 +131,10 @@ fn tiny_changes_have_a_visible_rule_and_amounts_stay_clear_of_zero() {
     for entries in ["start a [value: 1]\ngain b [value: 999999]", "start a [value: 100]\nloss b [value: 95]"] {
         drawn(&format!("waterfall \"T\"\n{entries}\ntotal c")).unwrap();
     }
+}
+
+#[test]
+fn an_accent_ring_keeps_nearby_points_accessible() {
+    let svg=drawn("scatter \"T\"\naxis x\naxis y\npoint a [x: 0, y: 50, highlight]\npoint b [x: 2.3, y: 50]\npoint c [x: 100, y: 100]").unwrap();
+    assert!(svg.contains("A (0, 50) · B (2.3, 50)"));
 }
