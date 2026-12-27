@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { posix } from 'node:path';
+import { doc, repo, siteUrl } from './paths.mjs';
 import { examples, exampleGroups as groups } from './catalog.mjs';
 
 const views = examples.flatMap(item => item.views).filter(v => v.reference.startsWith('views/'));
@@ -6,6 +8,7 @@ const views = examples.flatMap(item => item.views).filter(v => v.reference.start
 export const sections = {
   'Getting started': [
     ['', 'Your first diagram'],
+    ['llms', 'Using d6s with LLMs'],
     ['cli', 'Command line'],
   ],
   'Reference': [
@@ -45,4 +48,22 @@ export function readPage(page) {
   });
   const text = body.replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1').replace(/[`#|]/g, ' ').replace(/\s+/g, ' ').trim();
   return { file, title, body, text, toc };
+}
+
+// Rooted paths are application routes. Relative paths point to static files.
+export function reference(href, source) {
+  if (href.startsWith(siteUrl)) return href.slice(siteUrl.length);
+  if (href.startsWith('#') || href.startsWith('https:')) return href;
+  const [relative, hash] = href.split('#');
+  const target = posix.join('docs', posix.dirname(source), relative);
+  const fragment = hash ? '#' + hash : '';
+  if (target === 'README.md') {
+    if (hash === 'kinds-of-diagrams') return doc('kinds');
+    if (hash === 'installation' || hash === 'vs-code') return '/#install';
+  }
+  if (target.startsWith('docs/') && target.endsWith('.md')) {
+    return doc(target.slice(5, -3).replace(/\/README$/, '')) + fragment;
+  }
+  if (target.startsWith('examples/')) return target;
+  return repo + '/blob/main/' + target + fragment;
 }

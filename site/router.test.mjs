@@ -53,6 +53,11 @@ test('the exported App Router navigates without a server or a document reload', 
 
   await page.click('header nav a[href$="/docs/"]');
   await page.waitForSelector('#content h1');
+  await page.click('#sections a[href$="/docs/llms/"]');
+  await page.waitForSelector('#reference-files');
+  assert.match(await page.textContent('.prompt code'), /^Write a d6s architecture diagram/);
+  assert.ok(await page.locator('#content .snippet .comment').count() > 0);
+  assert.ok(await page.locator('#content a[href$="/llms.txt"]').isVisible());
   await page.click('#sections a[href$="/docs/cli/"]');
   await page.click('aside a[href$="#check-diagrams-in-ci"]');
   await page.waitForURL(url + 'docs/cli/#check-diagrams-in-ci');

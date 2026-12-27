@@ -247,6 +247,7 @@ An extension installed this way does not update itself: install the file of the 
 
 ## Documentation
 
+- [Using d6s with LLMs](docs/llms.md)
 - [Language](docs/language.md): statements, options, icons, grid, numbers and themes
 - [Two versions in one drawing](docs/versions.md): the `delta` option and `d6s diff`
 - [Composition](docs/composition.md): lock file, spacing and steps of the compiler

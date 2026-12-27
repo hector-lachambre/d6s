@@ -4,8 +4,8 @@ import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { exampleGroups as groups } from '../src/catalog.mjs';
-import { headingText, pages, readPage, slug } from '../src/docs.mjs';
-import { asset, doc, repo } from '../src/paths.mjs';
+import { headingText, pages, readPage, reference, slug } from '../src/docs.mjs';
+import { asset, doc } from '../src/paths.mjs';
 import Copy from './Copy';
 import Diagram from './Diagram';
 import Source from './Source';
@@ -39,32 +39,24 @@ function Icons() {
   </>;
 }
 
-// Resolve links against the source Markdown, independently of the exported URL.
 function ReferenceLink({ href, source, children }) {
-  if (href.startsWith('#')) return <Link href={href}>{children}</Link>;
-  if (href.startsWith('https:')) return <a href={href}>{children}</a>;
-  const [relative, hash] = href.split('#');
-  const target = posix.join('docs', posix.dirname(source), relative);
-  const fragment = hash ? '#' + hash : '';
-  if (target === 'README.md') {
-    if (hash === 'kinds-of-diagrams') return <Link href={doc('kinds')}>{children}</Link>;
-    if (hash === 'installation' || hash === 'vs-code') return <Link href="/#install">{children}</Link>;
-  }
-  if (target.startsWith('docs/') && target.endsWith('.md')) {
-    const path = target.slice(5, -3).replace(/\/README$/, '');
-    return <Link href={doc(path) + fragment}>{children}</Link>;
-  }
-  if (target.startsWith('examples/')) return <a href={asset(target)} download={target.endsWith('.d6s')}>{children}</a>;
-  return <a href={repo + '/blob/main/' + target + fragment}>{children}</a>;
+  const url = reference(href, source);
+  if (url.startsWith('https:')) return <a href={url}>{children}</a>;
+  if (url.startsWith('/') || url.startsWith('#')) return <Link href={url}>{children}</Link>;
+  return <a href={asset(url)} download={url.endsWith('.d6s')}>{children}</a>;
 }
 
 function Snippet({ node }) {
   const code = node.children[0];
   const text = code.children[0].value.replace(/\n$/, '');
   const shell = code.properties.className?.includes('language-sh') || text.startsWith('d6s ');
+  const prompt = code.properties.className?.includes('language-prompt');
+  const label = prompt ? 'Prompt' : shell ? 'Shell' : 'd6s';
   return <div className="snippet">
-    <div><span>{shell ? 'Shell' : 'd6s'}</span><Copy text={text} target="">Copy</Copy></div>
-    <pre tabIndex={0}>{shell ? <code>{text}</code> : <Source text={text} />}</pre>
+    <div><span>{label}</span><Copy text={text} target="">Copy</Copy></div>
+    <pre tabIndex={0} className={prompt ? 'prompt' : undefined}>
+      {prompt || shell ? <code>{text}</code> : <Source text={text} />}
+    </pre>
   </div>;
 }
 

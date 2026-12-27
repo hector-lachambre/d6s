@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { examples } = require('./src/catalog.mjs');
+const { siteUrl, doc: docPath } = require('./src/paths.mjs');
 
 const root = join(__dirname, 'out');
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -31,6 +32,28 @@ test('every diagram type and view has a searchable reference page', () => {
   }
   assert.ok(read('docs/kinds/index.html').includes('/docs/kinds/pyramid/'));
   assert.ok(read('docs/language/index.html').includes('data-icon="gateway"'));
+});
+
+test('LLM references include annotated examples, all reference pages and working absolute links', () => {
+  const index = read('llms.txt');
+  const full = read('llms-full.txt');
+  for (const { file, reference, anchor } of examples.flatMap(item => [item, ...item.views])) {
+    const source = 'examples/' + file + '.d6s';
+    assert.match(read(source), /^# .+/m, source);
+    assert.ok(index.includes(siteUrl + source), source);
+    const url = siteUrl + docPath(reference).slice(1);
+    assert.ok(index.includes(url + (anchor ? '#' + anchor : '')), reference);
+    assert.ok(full.includes('\n' + url + '\n'), reference);
+  }
+  assert.ok(full.includes(read('examples/photo-upload.d6s')));
+  for (const [, href] of (index + full).matchAll(/\]\(([^)\s]+)\)/g)) {
+    assert.ok(href.startsWith('https://'), href);
+    if (!href.startsWith(siteUrl)) continue;
+    const [path, anchor] = href.slice(siteUrl.length).split('#');
+    const target = !path || path.endsWith('/') ? path + 'index.html' : path;
+    assert.ok(existsSync(join(root, target)), href);
+    if (anchor) assert.ok(read(target).includes('id="' + anchor + '"'), href);
+  }
 });
 
 test('exported routes, assets and anchors resolve under the configured base path', () => {

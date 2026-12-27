@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { examples, exampleGroups } from '../src/catalog.mjs';
-import { asset } from '../src/paths.mjs';
+import { asset, siteUrl } from '../src/paths.mjs';
 import Contours from '../components/Contours';
 import Film from '../components/Film';
 import Gallery from '../components/Gallery';
@@ -13,7 +13,7 @@ export const metadata = {
   openGraph: {
     title: 'd6s | Diagrams as code',
     description: 'Write plain text, compare layouts and compile diagrams to SVG and PNG.',
-    images: ['https://hector-lachambre.github.io/d6s/assets/brand/social-preview.png'],
+    images: [siteUrl + 'assets/brand/social-preview.png'],
   },
   twitter: { card: 'summary_large_image' },
 };

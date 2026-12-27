@@ -138,6 +138,7 @@ figcaption :first-child, .snippet span { margin-right: auto }
 .snippet button, figcaption a, figcaption button { font-weight: 600; color: var(--accent) }
 .snippet button:hover { color: white }
 pre { padding: 18px 22px; overflow: auto; background: #091728; tab-size: 2; line-height: 1.55 }
+.prompt { white-space: pre-wrap; overflow-wrap: anywhere }
 .keyword { color: #86bbff }
 .literal { color: #90e2d6 }
 .table { overflow-x: auto; background: transparent }
