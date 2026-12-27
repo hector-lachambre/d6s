@@ -221,6 +221,7 @@ const kindIcons = {
   'steps': 'M3 5h4v4H3zm7 5h4v4h-4zm7 5h4v4h-4z',
   'process': 'M2 4h20v16H2zM2 12h20M6 4v16M9 8h5v8h5',
   'procedure-chart': 'M3 3h18v18H3zM10 3v18m5-15v12m-3-3 3 3 3-3',
+  'sbgn': 'M2 9h6v6H2zM10 10h4v4h-4zM16 9h6v6h-6zM8 12h2m4 0h2',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

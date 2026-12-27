@@ -41,6 +41,7 @@ mod radar;
 mod ranks;
 mod requirement_traceability;
 mod sankey;
+mod sbgn;
 mod scale;
 mod scatter;
 mod sequence;
@@ -66,7 +67,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 46] = [
+pub static ALL: [&Kind; 47] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -113,6 +114,7 @@ pub static ALL: [&Kind; 46] = [
     &steps::KIND,
     &process::KIND,
     &procedure_chart::KIND,
+    &sbgn::KIND,
 ];
 
 /// Draws a whole diagram.

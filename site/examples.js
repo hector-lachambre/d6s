@@ -321,5 +321,12 @@ const examples = [
     "file": "travel-claim",
     "title": "Travel claim",
     "source": "procedure-chart \"Travel claim\" [subtitle: \"Receipt and approval of an expense form\"]\n\ndocument claim \"Expense form\"\noffice staff \"Employee\"\noffice manager \"Manager\"\noffice pay \"Accounts\"\n\naction create \"Completes form\" [office: staff, kind: origin, state: \"Form created\"]\naction send \"Submits claim\" [office: staff, kind: move, state: \"Sent for review\"]\naction check \"Checks receipts\" [office: manager, kind: inspection, state: \"Receipts verified\"]\naction sign \"Signs claim\" [office: manager, kind: operation, state: \"Approved\"]\naction pass \"Forwards form\" [office: manager, kind: move, state: \"Sent for payment\"]\naction wait \"Waits for payment run\" [office: pay, kind: delay, state: \"Pending\", highlight]\naction file \"Archives form\" [office: pay, kind: file, state: \"Filed\"]\n"
+  },
+  {
+    "kind": "sbgn",
+    "label": "SBGN process description",
+    "file": "abstract-reactions",
+    "title": "Process notation",
+    "source": "sbgn \"Process notation\" [subtitle: \"Abstract species, association and separation\"]\n\ncompartment region \"Compartment 1\"\nspecies a \"A\"\nspecies b \"B\"\nprocess combine \"Association\"\nspecies ab \"AB\" [highlight]\nspecies m \"M\"\nprocess separate \"Separation\"\nspecies c \"C\"\nspecies d \"D\"\n\na, b -> combine\ncombine -> ab\nab -> separate\nm ..> separate\nseparate -> c, d\n"
   }
 ];

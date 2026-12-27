@@ -280,4 +280,11 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="procedure-chart.md"><img src="../../examples/travel-claim.svg" alt="Travel claim"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="sbgn.md"><code>sbgn</code></a><br>
+      Species and process glyphs with typed arcs in one compartment<br><br>
+      <a href="sbgn.md"><img src="../../examples/abstract-reactions.svg" alt="Process notation"></a>
+    </td>
+  </tr>
 </table>

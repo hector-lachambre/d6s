@@ -61,3 +61,46 @@ fn long_transfer_ids_and_long_names_remain_visible() {
     let source = d6s::starter("steps").unwrap();
     drawn(&source.replace("Edit", &"X".repeat(60))).unwrap();
 }
+
+#[test]
+fn process_description_checks_arc_types() {
+    let base = "sbgn \"T\"\ncompartment region\nspecies a\nprocess p\nempty b\na -> p\np -> b";
+    drawn(base).unwrap();
+    drawn(&base.replace("a -> p", "a <-> p")).unwrap();
+    invalid(&base.replace("a -> p", "a -> b"), "join a species");
+    invalid(&base.replace("a -> p", "a ..> p"), "material input");
+    invalid(&base.replace("p -> b", "p ..> b"), "modulation");
+    invalid(&format!("{base}\nspecies c"), "disconnected");
+    invalid(&format!("{base}\np -> a"), "cycle");
+}
+
+#[test]
+fn process_description_displays_modulators_and_long_arcs() {
+    let source = d6s::starter("sbgn").unwrap();
+    for theme in ["dark", "light"] {
+        let svg = drawn(&source.replacen('[', &format!("[theme: {theme}, "), 1)).unwrap();
+        assert!(svg.contains("<ellipse "));
+    }
+    drawn(&format!("{source}\na -> separate")).unwrap();
+}
+
+#[test]
+fn modulation_does_not_cover_the_material_input() {
+    let svg =
+        drawn("sbgn \"T\"\ncompartment region\nspecies s\nspecies m\nprocess p\nspecies x\ns -> p\nm ..> p\np -> x")
+            .unwrap();
+    let arrow = svg
+        .split("transform=\"translate(")
+        .nth(1)
+        .unwrap()
+        .split(')')
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .nth(1)
+        .unwrap()
+        .parse::<f64>()
+        .unwrap();
+    let circle = svg.split(" cy=\"").nth(1).unwrap().split('"').next().unwrap().parse::<f64>().unwrap();
+    assert!((circle - arrow).abs() > 14.0);
+}
