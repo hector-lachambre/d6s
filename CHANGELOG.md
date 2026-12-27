@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.16.0](https://github.com/hector-lachambre/d6s/compare/v0.15.0...v0.16.0) (2026-12-27)
+
+### Features
+
+* add horizontal bar and donut charts with a shared item syntax ([#43](https://github.com/hector-lachambre/d6s/issues/43)) ([ea6b29f](https://github.com/hector-lachambre/d6s/commit/ea6b29ff53d0785be56d67c9ce0c6d1ca577e696))
+
 ## [0.15.0](https://github.com/hector-lachambre/d6s/compare/v0.14.0...v0.15.0) (2026-12-26)
 
 ### Features
