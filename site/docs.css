@@ -132,7 +132,7 @@ figcaption, .snippet > div, dialog form {
   font-size: 13px;
   color: var(--secondary);
 }
-figcaption { border-top: 1px solid var(--border) }
+figcaption { border-top: 1px solid var(--border); flex-wrap: wrap }
 figcaption :first-child, .snippet span { margin-right: auto }
 .snippet > div { border-bottom: 1px solid var(--border) }
 .snippet button, figcaption a, figcaption button { font-weight: 600; color: var(--accent) }
@@ -195,7 +195,8 @@ input { font: inherit; font-size: 16px; color: var(--ink); flex: 1; background: 
   h1 { margin: 12px 0 18px }
   h1 + p { font-size: 17px }
   h2 { font-size: 25px; margin-top: 36px }
-  figcaption, .snippet > div { gap: 14px; padding-inline: 14px }
+  .snippet > div { gap: 14px; padding-inline: 14px }
+  figcaption { gap: clamp(7px, 2.4vw, 14px); padding-inline: 10px; font-size: 12px }
   pre { font-size: 14px; padding: 14px }
 }
 }

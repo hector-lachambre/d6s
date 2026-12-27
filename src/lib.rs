@@ -21,6 +21,7 @@ mod model;
 mod numbers;
 mod parser;
 mod phases;
+#[cfg(not(target_arch = "wasm32"))]
 mod png;
 mod pool;
 mod quantity;
@@ -31,12 +32,15 @@ mod table;
 mod text;
 mod theme;
 mod time;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 mod words;
 
 use std::path::Path;
 
 pub use diagnostic::{Diagnostic, Result};
 pub use diff::{Difference, Version, diff};
+#[cfg(not(target_arch = "wasm32"))]
 pub use png::to_png;
 
 use geometry::Size;

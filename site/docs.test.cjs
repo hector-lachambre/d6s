@@ -57,7 +57,7 @@ test('LLM references include annotated examples, all reference pages and working
 });
 
 test('exported routes, assets and anchors resolve under the configured base path', () => {
-  const html = new Map(['index.html', ...manual].map(path => [path, read(path)]));
+  const html = new Map(['index.html', 'playground/index.html', ...manual].map(path => [path, read(path)]));
   for (const [page, content] of html) {
     const markup = content.replace(/<link rel="preconnect"[^>]*>/g, '');
     for (const [, url] of markup.matchAll(/\b(?:href|src)="([^"]+)"/g)) {

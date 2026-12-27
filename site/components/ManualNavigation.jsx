@@ -50,6 +50,7 @@ export default function ManualNavigation({ sections, children }) {
       <Link href="/" aria-label="d6s home"><img src={asset('assets/brand/logo-dark.svg')} width="56" height="34" alt="d6s" /></Link>
       <Link className="brand" href={doc()}>Documentation</Link>
       <Search />
+      <Link className="home" href="/playground/" prefetch={false}>Playground</Link>
       <Link className="home" href="/#examples">Examples</Link>
       <a className="home" href={repo}>GitHub ↗</a>
     </div></header>

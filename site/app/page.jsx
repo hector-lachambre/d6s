@@ -56,7 +56,7 @@ export default function Home() {
           <h1 id="title">Diagrams as code</h1>
           <p>Describe your system in plain text. d6s places the nodes, routes the links and exports your diagram as SVG or PNG.</p>
           <div className="actions">
-            <Link className="button primary" href="/docs/"><svg viewBox="0 0 24 24"><use href="#terminal"/></svg>Get started</Link>
+            <Link className="button primary" href="/playground/" prefetch={false}><svg viewBox="0 0 24 24"><use href="#terminal"/></svg>Open playground</Link>
             <a className="github" target="_blank" rel="noopener" href="https://github.com/hector-lachambre/d6s">
               <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.79-.25.79-.56v-2.16c-3.22.7-3.9-1.37-3.9-1.37-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.03 1.78 2.72 1.26 3.38.96.1-.75.41-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.19-3.11-.12-.29-.51-1.47.11-3.07 0 0 .98-.31 3.19 1.19a11.2 11.2 0 0 1 5.81 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.07.74.81 1.19 1.84 1.19 3.11 0 4.45-2.72 5.43-5.3 5.72.42.36.79 1.07.79 2.15v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
               View on GitHub

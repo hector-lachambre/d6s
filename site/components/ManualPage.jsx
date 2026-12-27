@@ -42,7 +42,7 @@ function Icons() {
 function ReferenceLink({ href, source, children }) {
   const url = reference(href, source);
   if (url.startsWith('https:')) return <a href={url}>{children}</a>;
-  if (url.startsWith('/') || url.startsWith('#')) return <Link href={url}>{children}</Link>;
+  if (url.startsWith('/') || url.startsWith('#')) return <Link href={url} prefetch={url === '/playground/' ? false : null}>{children}</Link>;
   return <a href={asset(url)} download={url.endsWith('.d6s')}>{children}</a>;
 }
 

@@ -41,12 +41,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with:
+          tool: wasm-bindgen@0.2.130
       - run: npm ci --prefix site --ignore-scripts
       - run: npm run build --prefix site
       - run: npm test --prefix site
       - run: npm run test:browser --prefix site
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
 
   editor:
     name: VS Code extension

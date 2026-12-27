@@ -287,6 +287,10 @@ fn drafts(diagram: &Diagram, needs: &Needs, candidates: Vec<place::Candidate>, l
 /// depend on timing.
 fn in_parallel<T: Send, R: Send>(items: Vec<T>, work: impl Fn(T) -> R + Sync) -> Vec<R> {
     let workers = std::thread::available_parallelism().map_or(1, usize::from).min(items.len());
+    // A browser worker has no native threads. Keep the same candidate order there.
+    if workers <= 1 {
+        return items.into_iter().map(work).collect();
+    }
     let queue = Mutex::new(items.into_iter().enumerate());
     let next = || queue.lock().expect("taking an item does not panic").next();
     let run = || std::iter::from_fn(next).map(|(i, item)| (i, work(item))).collect::<Vec<_>>();

@@ -52,6 +52,7 @@ export function readPage(page) {
 
 // Rooted paths are application routes. Relative paths point to static files.
 export function reference(href, source) {
+  if (href === siteUrl + 'playground/') return '/playground/';
   if (href.startsWith(siteUrl)) return href.slice(siteUrl.length);
   if (href.startsWith('#') || href.startsWith('https:')) return href;
   const [relative, hash] = href.split('#');

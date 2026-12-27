@@ -8,7 +8,7 @@ const base = (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/';
 const root = resolve('out');
 const url = 'http://127.0.0.1' + base;
 
-test('the exported App Router navigates without a server or a document reload', async t => {
+async function openBrowser(t) {
   const browser = await chromium.launch({ channel: 'chrome' });
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: 'reduce' });
@@ -28,6 +28,11 @@ test('the exported App Router navigates without a server or a document reload', 
     await route.fulfill({ path });
   });
 
+  return { page, errors };
+}
+
+test('the exported App Router navigates without a server or a document reload', async t => {
+  const { page, errors } = await openBrowser(t);
   await page.goto(url);
   const frames = page.locator('#filmstrip button');
   await frames.first().waitFor({ state: 'attached' });
@@ -101,5 +106,119 @@ test('the exported App Router navigates without a server or a document reload', 
   await page.reload();
   await page.waitForSelector('#funnel');
   assert.equal(page.url(), url + 'docs/kinds/pyramid/#funnel');
+  assert.deepEqual(errors, []);
+});
+
+test('the exported playground edits, shares and downloads diagrams locally', async t => {
+  const { page, errors } = await openBrowser(t);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const image = page.locator('.canvas img');
+  const ready = () => page.waitForSelector('.compile-state[data-state=ready]');
+  async function replace(text) {
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(text);
+  }
+
+  await page.goto(url + 'docs/kinds/pyramid/');
+  await page.locator('figure a[href*="example=registration-funnel"]').first().click();
+  await image.waitFor();
+  assert.ok(page.url().endsWith('/playground/?example=registration-funnel'));
+  const src = await image.getAttribute('src');
+  await replace('architecture "Test"\nservice api\napi -> missing');
+  await page.locator('.diagnostics button').click();
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'missing');
+  assert.equal(await image.getAttribute('src'), src);
+  await button('Export').click();
+  assert.ok(await button('SVG').isDisabled());
+  await page.keyboard.press('Escape');
+  await replace('architecture "Test"\nser');
+  await page.keyboard.press('Control+Space');
+  await page.locator('.cm-completionLabel').filter({ hasText: /^service$/ }).click();
+  assert.match(await page.locator('.cm-content').innerText(), /service name "Title"/);
+
+  const text = 'pyramid "A & B #1"\nlevel first "Café"\nlevel last "Last"';
+  await replace(text);
+  await ready();
+  await button('Light theme').click();
+  await ready();
+  await button('Zoom in').click();
+  assert.equal(await page.textContent('.zoom-controls output'), '125%');
+  await button('Full screen').click();
+  assert.ok(await page.locator('.cm-content').isHidden());
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('.cm-content').isVisible());
+
+  for (const [label, extension] of [['PNG', 'png'], ['SVG', 'svg'], ['Source (.d6s)', 'd6s']]) {
+    await button('Export').click();
+    const download = page.waitForEvent('download');
+    await button(label).click();
+    const result = await download;
+    assert.equal(result.suggestedFilename(), 'registration-funnel.' + extension);
+    const bytes = await (await result.createReadStream()).toArray();
+    const file = Buffer.concat(bytes);
+    if (extension === 'd6s') assert.equal(file.toString(), text);
+    if (extension === 'svg') assert.ok(file.toString().includes('A &amp; B #1'));
+    if (extension === 'png') assert.equal(file.subarray(1, 4).toString(), 'PNG');
+  }
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await button('Copy share link').click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  assert.equal(new URLSearchParams(new URL(link).hash.slice(1)).get('code'), text);
+  await button('Examples').click();
+  await page.fill('.picker input', 'order processing');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
+  await ready();
+  await page.reload();
+  await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
+  await ready();
+  await page.goto(link);
+  await page.waitForSelector('.editor-pane h2:has-text("shared.d6s")');
+  await ready();
+  assert.equal(await button('Light theme').getAttribute('aria-pressed'), 'true');
+  await page.setViewportSize({ width: 360, height: 740 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  assert.ok(await image.isVisible());
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Café'));
+
+  // A shared diagram must not replace the draft already saved in the receiving tab.
+  await replace('invalid');
+  await page.locator('.diagnostics').waitFor();
+  await page.goto(url + 'playground/?example=registration-funnel');
+  await page.waitForSelector('.editor-pane h2:has-text("registration-funnel.d6s")');
+  await ready();
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Café'));
+  await button('Reset to original example').click();
+  await ready();
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Workshop registrations'));
+  await page.keyboard.press('Control+z');
+  await ready();
+  assert.ok((await page.locator('.cm-content').innerText()).includes('Café'));
+
+  await page.setInputFiles('.editor-pane input[type=file]', {
+    name: 'local.d6s', mimeType: 'text/plain', buffer: Buffer.from(text.replace('#1', '#2')),
+  });
+  await page.waitForSelector('.editor-pane h2:has-text("local.d6s")');
+  await ready();
+  assert.equal(await page.locator('.drawing-area').getAttribute('data-theme'), 'light');
+  await page.setInputFiles('.editor-pane input[type=file]', {
+    name: 'another.d6s', mimeType: 'text/plain', buffer: Buffer.from(text.replace('#1', '#3')),
+  });
+  await page.waitForSelector('.editor-pane h2:has-text("another.d6s")');
+  assert.ok((await page.locator('.cm-content').innerText()).includes('#3'));
+  await button('Examples').click();
+  await page.fill('.picker input', 'local.d6s');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("local.d6s")');
+  await page.reload();
+  await page.waitForSelector('.editor-pane h2:has-text("local.d6s")');
+  assert.ok((await page.locator('.cm-content').innerText()).includes('#2'));
+  await button('Examples').click();
+  await page.fill('.picker input', 'registration-funnel');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("registration-funnel.d6s")');
+  assert.ok((await page.locator('.cm-content').innerText()).includes('#1'));
   assert.deepEqual(errors, []);
 });

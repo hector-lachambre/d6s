@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useRef } from 'react';
 import { asset } from '../src/paths.mjs';
 
@@ -22,6 +23,7 @@ export default function Diagram({ file, alt }) {
       </a>
       <figcaption>
         <button type="button" className="theme" onClick={() => setLight(!light)}>{light ? 'Dark theme' : 'Light theme'}</button>
+        <Link prefetch={false} href={'/playground/?example=' + file}>Edit</Link>
         <a href={asset('examples/' + file + '.d6s')} download>.d6s</a>
         <a href={src} className="svg" download>SVG</a>
         <a href={src} className="expand" onClick={expand}>Expand ↗</a>

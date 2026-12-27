@@ -35,10 +35,12 @@ The visual direction and its reference drawings are in [design/](design/tokens.m
 
 ## Website
 
-The Next.js App Router generates the homepage and the documentation as a static site.
+The Next.js App Router generates the homepage, playground and documentation as a static site.
 Use Node.js 24 and the Rust toolchain from the repository root.
 
 ```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --locked --version 0.2.130
 npm ci --prefix site --ignore-scripts
 npm run dev --prefix site
 ```
@@ -46,7 +48,9 @@ npm run dev --prefix site
 Open [the local site](http://localhost:3000). Edit the Markdown guides in [docs](docs)
 and the examples in [the catalogue](site/src/catalog.mjs). Restart the development server
 after changing example files. The preparation step copies the public assets and compiles
-the dark diagrams with the current Rust sources.
+the dark diagrams with the current Rust sources. It also builds the same compiler for
+WebAssembly and writes the browser bindings into the generated public directory.
+Keep the CLI version of wasm-bindgen in sync with the Rust dependency and both CI workflows.
 
 To test a production build at the root of a local HTTP server, run
 

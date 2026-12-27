@@ -370,8 +370,8 @@ figure .viewport { overflow: auto; color-scheme: light }
 #zoom[aria-pressed=true] img { width: auto; height: auto; min-width: 100%; padding: 0 }
 figure pre { background: var(--bg) }
 figure pre:focus-visible { outline-offset: -3px }
-figcaption { border-top: 1px solid var(--border); padding-block: 13px }
-#filename { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+figcaption { border-top: 1px solid var(--border); padding-block: 13px; column-gap: 18px }
+#filename { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 
 .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8% }
 .steps p { color: var(--secondary); margin-bottom: 20px }
@@ -455,6 +455,7 @@ footer a:first-child { margin-right: auto }
   .demo .output { border-radius: 12px }
   .diagram-viewport { border-radius: 11px 11px 0 0 }
   .toolbar, figcaption { padding: 10px 12px; gap: 3px }
+  figcaption { column-gap: 14px }
   .switch button { padding: 0 10px }
   #zoom img { padding: 2px }
   .source .bar { padding: 8px; gap: 2px; font-size: 13px }

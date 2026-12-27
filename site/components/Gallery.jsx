@@ -70,6 +70,7 @@ function Preview({ item, selector }) {
     <pre key={file} hidden={!raw} tabIndex={0}><Source id="example-code" text={item.source} /></pre>
     <figcaption>
       <span id="filename">{item.file}.d6s</span>
+      <Link prefetch={false} href={'/playground/?example=' + item.file}>Edit</Link>
       <Link id="reference" href={doc(item.reference) + (item.anchor ? '#' + item.anchor : '')}>
         Syntax<svg viewBox="0 0 24 24"><use href="#external" /></svg>
       </Link>
