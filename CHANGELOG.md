@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.1](https://github.com/hector-lachambre/d6s/compare/v0.18.0...v0.18.1) (2026-12-27)
+
+### Bug Fixes
+
+* **vscode:** use the blue d6s icons for the extension and diagram files ([#46](https://github.com/hector-lachambre/d6s/issues/46)) ([fe28064](https://github.com/hector-lachambre/d6s/commit/fe280648913eee3569b4174f0e5ad63d8f031dbb))
+
 ## [0.18.0](https://github.com/hector-lachambre/d6s/compare/v0.17.0...v0.18.0) (2026-12-27)
 
 ### ⚠ BREAKING CHANGES
