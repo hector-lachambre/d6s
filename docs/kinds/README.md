@@ -159,7 +159,7 @@ Browse the [specialised views](../views/README.md) for additional layouts.
     <td width="50%" valign="top">
       <a href="pyramid.md"><code>pyramid</code></a><br>
       Ranked levels or a narrowing sequence of counts<br><br>
-      <a href="pyramid.md"><img src="../../examples/registration-funnel.svg" alt="Workshop registrations"></a>
+      <a href="pyramid.md"><img src="../../examples/test-pyramid.svg" alt="Software tests"></a>
     </td>
   </tr>
   <tr>

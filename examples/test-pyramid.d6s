@@ -1,0 +1,5 @@
+pyramid "Software tests"
+
+level system "End-to-end tests" [icon: browser]
+level integration "Integration tests" [icon: pipeline]
+level unit "Unit tests" [icon: code, highlight]

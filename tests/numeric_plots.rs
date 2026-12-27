@@ -96,10 +96,47 @@ fn waterfall_changes_are_exact_and_subtotals_preserve_the_balance() {
 }
 
 #[test]
+fn pyramid_labels_stay_inside_their_tiers() {
+    for theme in ["light", "dark"] {
+        let source = format!(
+            r#"pyramid "Verification" [theme: {theme}]
+level system "Cross-platform acceptance tests" [icon: browser, description: "Live data from a staging account"]
+level contract "Contract tests" [icon: none]
+level service "AnUnbreakableIdentifierThatIsWiderThanTheWrappingLimit" [highlight, description: "Service boundaries"]
+level integration "Integration tests" [icon: pipeline]
+level component
+level unit "Unit tests" [icon: code]"#
+        );
+        let svg = drawn(&source).unwrap();
+        let (size, texts) = common::texts(&svg);
+        let background = common::background(&svg);
+        let canvas = background.pixel(0, 0).unwrap();
+        for text in texts.iter().skip(1) {
+            for x in [text.area.left(), text.area.right()] {
+                for y in [text.area.top(), text.area.bottom()] {
+                    assert_ne!(background.pixel(x as u32, y as u32).unwrap(), canvas, "{}", text.content);
+                }
+            }
+            assert!(
+                ((text.area.left() + text.area.right()) / 2.0 - size.width() / 2.0).abs() < 3.0,
+                "{}",
+                text.content
+            );
+        }
+        assert_eq!(svg.matches("stroke-width=\"1.75\"").count(), 3);
+    }
+}
+
+#[test]
 fn ranks_and_quantitative_stages_are_distinct() {
     drawn("pyramid \"T\"\nlevel end\nlevel integration\nlevel unit").unwrap();
     let svg = drawn("pyramid \"T\"\nstage a [value: 400]\nstage b [value: 100]\nstage c [value: 0]").unwrap();
     assert!(svg.contains("width=\"600\"") && svg.contains("width=\"150\"") && svg.contains("100 · 25%"));
+    let inline = drawn("pyramid \"T\"\nstage a [value: 400]\nstage b \"A stage with a title that wraps over two lines\" [value: 300, highlight]\nstage c [value: 200]").unwrap();
+    assert!(inline.contains(">300<") && inline.contains(">75%<"));
+    let tiny = drawn("pyramid \"T\"\nstage a [value: 1000000]\nstage b [value: 1]\nstage c [value: 0]").unwrap();
+    // Three leaders and a single centre mark for the positive subpixel count.
+    assert_eq!(tiny.matches("stroke-linecap=\"butt\"").count(), 4);
     rejects("pyramid \"T\"\nstage a [value: 1]\nstage b [value: 2]", "widens");
     rejects("pyramid \"T\"\nlevel a\nstage b [value: 2]", "cannot mix");
     rejects("pyramid \"T\"\nstage a [value: 0]\nstage b [value: 0]", "positive");
