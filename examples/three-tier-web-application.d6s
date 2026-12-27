@@ -3,10 +3,12 @@ aws "Three-tier web application" [
   legend-dashed: "Asynchronous"
 ]
 
+# Visitors reach the application through DNS and the CDN.
 person visitor "Visitors" [icon: aws/users]
 service dns "Route 53" [icon: aws/route-53]
 service cdn "CloudFront" [icon: aws/cloudfront]
 
+# Nest both Availability Zones inside the same regional VPC.
 cloud main {
   region paris "Region eu-west-3" {
     vpc network {
@@ -32,6 +34,7 @@ cloud main {
   }
 }
 
+# Separate requests for static files from traffic sent to the load balancer.
 visitor  ->  dns
 visitor  ->  cdn      "HTTPS"
 cdn      ->  files
@@ -39,4 +42,6 @@ cdn      ->  balancer
 balancer ->  web-a, web-b
 web-a    ->  db-a
 web-b    ->  db-a
+
+# The dashed link shows replication from the writer to the second zone.
 db-a     ..> db-b     "replication"

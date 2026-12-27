@@ -1,5 +1,6 @@
 layers "Network model" [numbered]
 
+# List the layers from application to physical. The compiler numbers them.
 layer application [description: "Provides network services to applications"] {
   component http "HTTP"
   component dns
@@ -19,6 +20,8 @@ layer transport [description: "Delivers data between processes"] {
   component udp "UDP"
   component sctp "SCTP"
 }
+
+# The lower layers cover routing, local delivery and transmission.
 layer network [description: "Routes packets across networks"] {
   component ipv4 "IPv4"
   component ipv6 "IPv6"

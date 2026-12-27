@@ -1,6 +1,6 @@
 // The search runs on elapsed time. Even at 30 Hz, every candidate contributes
 // to the dotted outlines between refreshes.
-function particleTimeline(count) {
+export function particleTimeline(count) {
   const end = count - 1;
   const times = Array.from({ length: end }, (_, i) => {
     const p = i / (end - 1);
@@ -28,7 +28,7 @@ function particleTimeline(count) {
 
 // Each call handles one block. Compare positions in the same coordinate
 // system as the SVG, at the same precision used to paint the dots.
-function retainedDots(outline, candidates) {
+export function retainedDots(outline, candidates) {
   const visits = new Map(outline.map(key => [key, []]));
   candidates.forEach((dots, i) => {
     for (const key of dots) visits.get(key)?.push(i);
@@ -46,7 +46,7 @@ function retainedDots(outline, candidates) {
   return retained;
 }
 
-function createParticles(drawing, frames) {
+export function createParticles(drawing, frames) {
   const timeline = particleTimeline(frames.length);
   const { times, settle, duration } = timeline;
   const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -229,5 +229,3 @@ function createParticles(drawing, frames) {
   }
   return { timeline, paint, clear };
 }
-
-if (typeof module !== 'undefined') module.exports = { particleTimeline, retainedDots };

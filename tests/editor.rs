@@ -247,7 +247,7 @@ fn every_prefix_of_every_example_has_an_answer() {
 
 #[test]
 fn charts_and_packets_expose_their_own_options() {
-    assert_proposes("|", &["treemap", "packet", "radar", "unit-grid"], &[]);
+    assert_proposes("|", &["treemap", "packet", "radar"], &["unit-grid"]);
     assert_proposes(
         "radar \"T\"\naxis speed\naxis power\naxis range\nseries bike [|",
         &["speed", "power", "range", "highlight"],
@@ -255,5 +255,38 @@ fn charts_and_packets_expose_their_own_options() {
     );
     assert_proposes("packet \"T\" [row: |", &["8", "16", "32", "64"], &["24"]);
     assert_describes("packet \"T\"\nfield length [|bits: 8]", "bits: 8", "width");
-    assert_describes("unit-grid \"T\"\nitem a [|value: 4]", "value: 73", "whole number");
+}
+
+#[test]
+fn a_view_keeps_the_same_completions() {
+    assert_proposes(
+        "|",
+        &["tree", "traceability", "matrix"],
+        &["steps", "it-state", "org-chart", "dp-security-matrix"],
+    );
+    assert_proposes("tree \"T\" [view: |", &["org-chart", "nested"], &["steps"]);
+    for (kind, view) in [
+        ("architecture", "integration"),
+        ("architecture", "lanes"),
+        ("tree", "org-chart"),
+        ("tree", "nested"),
+        ("matrix", "badges"),
+        ("traceability", "table"),
+        ("layers", "columns"),
+        ("swimlane", "process"),
+        ("flowchart", "steps"),
+    ] {
+        let plain = labels(&format!("{kind} \"T\"\n|"));
+        assert!(!plain.is_empty());
+        assert_eq!(plain, labels(&format!("{kind} \"T\" [\nsubtitle: \"Team\"\nview: {view}\n]\n|")));
+    }
+}
+
+#[test]
+fn matrix_icons_are_suggested_on_axes_and_assignments() {
+    for statement in ["row users", "column ui", "users -> ui \"Ready\""] {
+        let line = format!("matrix \"T\" [view: badges]\n{statement} [");
+        assert_proposes(&format!("{line}|"), &["icon"], &["description"]);
+        assert_proposes(&format!("{line}icon: |"), &["eye", "edit", "check"], &[]);
+    }
 }

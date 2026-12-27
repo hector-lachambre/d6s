@@ -1,5 +1,6 @@
 sankey "Monthly cloud costs" [subtitle: "In thousands of euros"]
 
+# Follow spending from teams through services to environments.
 stage teams "Teams" {
   node product
   node data
@@ -19,6 +20,7 @@ stage environments "Environments" {
   node development
 }
 
+# Each link carries a monthly amount in thousands of euros.
 product -> compute    46
 product -> databases  16
 data    -> compute    12
@@ -28,6 +30,7 @@ data    -> network    6
 tools   -> storage    8
 tools   -> network    6
 
+# Split each service's cost across the environments that use it.
 compute   -> production   50
 compute   -> staging      8
 databases -> production   16

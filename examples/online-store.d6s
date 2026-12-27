@@ -1,5 +1,6 @@
 entities "Online store" [subtitle: "Orders, catalogue and payments"]
 
+# An address refers to its customer through the customer_id field.
 entity customer {
   id          uuid         [key]
   email       text         [unique]
@@ -15,6 +16,7 @@ entity address {
   country      char(2)
 }
 
+# An order links the buyer to a delivery address.
 entity order [highlight] {
   id           uuid         [key]
   customer_id  uuid         [ref: customer, label: "places"]
@@ -23,6 +25,7 @@ entity order [highlight] {
   placed_at    timestamptz
 }
 
+# The order and product references form a composite key.
 entity order-line {
   order_id    uuid           [key, ref: order, label: "contains"]
   product_id  uuid           [key, ref: product]
@@ -44,6 +47,7 @@ entity category {
   name       text
 }
 
+# Payments refer back to the order they settle.
 entity payment {
   id        uuid           [key]
   order_id  uuid           [unique, ref: order, label: "is paid by"]

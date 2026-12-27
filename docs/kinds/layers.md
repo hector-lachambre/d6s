@@ -35,8 +35,8 @@ across observability { component metrics  component logs  component traces }
 | `component search "Search"` | What a layer is made of, from left to right |
 | `across security "Security" { … }` | What concerns every layer: it stands beside them, over their whole height |
 
-A layer and an `across` take a `description` and a `highlight`, a component takes an `icon` too. The icons of a layer are drawn when
-each of its components has one.
+Layers, shared blocks and components accept `description` and `highlight`.
+Each component can have its own `icon`, even when its neighbours have none.
 
 The components share the width of their layer, so two layers with as many components have the same columns. A row holds up to six of
 them, and a longer list takes several rows of close lengths. Up to two `across` stand on the right, in the order of the source.
@@ -48,3 +48,9 @@ With `numbered`, each layer gets its number, from the lowest one:
 
 The order of the source decides where everything goes: a stack has no links, no groups and no `grid`.
 Another example has wrapped rows and two `across`: [meter-firmware](../../examples/meter-firmware.svg).
+
+See [station usage surveys](../../examples/survey-quality.d6s) for a [Bronze, Silver and Gold example](../../examples/survey-quality.svg) with ordinary layers.
+
+## Views
+
+- [`view: columns`](../views/columns.md) for layer columns.

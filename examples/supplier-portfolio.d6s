@@ -1,13 +1,16 @@
 quadrant "Supplier portfolio of a bakery chain" [subtitle: "Purchases of the year, by supply risk and share of the spend"]
 
+# Position purchases by supply risk and their share of spending.
 axis risk  "Supply risk"
 axis spend "Share of the spend"
 
+# The four quarters represent different purchasing strategies.
 quarter leverage   [at: top-left]
 quarter strategic  [at: top-right]
 quarter routine    [at: bottom-left]
 quarter bottleneck [at: bottom-right]
 
+# Express each item's position using the risk and spend identifiers.
 item flour             [risk: 38, spend: 96, description: "Three mills under contract"]
 item electricity       [risk: 47, spend: 84]
 item packaging         [risk: 21, spend: 73]

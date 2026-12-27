@@ -1,0 +1,6 @@
+pyramid "Software tests"
+
+# List levels from the tip down to the base. The highlight marks the unit tests.
+level system "End-to-end tests" [icon: browser]
+level integration "Integration tests" [icon: pipeline]
+level unit "Unit tests" [icon: code, highlight]

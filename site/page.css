@@ -1,16 +1,4 @@
-@font-face {
-  font-family: Inter;
-  src: url("../assets/fonts/Inter-Regular.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
-  font-family: Inter;
-  src: url("../assets/fonts/Inter-SemiBold.woff2") format("woff2");
-  font-weight: 600 800;
-  font-display: swap;
-}
-
-:root {
+.landing {
   font: 16px/1.55 Inter, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -21,7 +9,9 @@
   --dot-link: #5be0ff;
   --dot-primary: #d3efff;
 }
-[data-layout=site][data-palette=dark] {
+
+:where(.landing) {
+&[data-layout=site][data-palette=dark] {
   --bg: #071223;
   --panel: #10233d;
   --border: #263d5a;
@@ -29,7 +19,7 @@
   --secondary: #bccde4;
 }
 * { box-sizing: border-box }
-body, h1, h2, h3, figure, pre, p { margin: 0 }
+h1, h2, h3, figure, pre, p { margin: 0 }
 h1, h2, h3, strong { font-weight: 600 }
 button, select { font: inherit; cursor: pointer; color: inherit }
 button { padding: 0; border: 0; background: none; justify-content: center }
@@ -91,8 +81,9 @@ nav a { padding-block: 10px }
     radial-gradient(ellipse 39% 42% at 18% 50%, transparent 32%, black);
   mask-composite: intersect;
 }
+.contours.interactive:not(.active), .contours:has(+ .interactive.active) { opacity: 0 }
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth }
+  .contours { transition: opacity .16s ease }
 }
 h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -.058em; max-width: 8ch }
 .intro p {
@@ -113,19 +104,8 @@ h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -
   border-radius: 16px;
   box-shadow: 0 18px 54px -18px #01081199;
 }
-.demo .film-info, #expanded .film-info {
-  border-bottom: 1px solid var(--border);
-  padding: 9px 14px 9px 21px;
-  gap: 16px;
-}
-.film-info > span { border-left: 1px solid var(--border); padding-left: 17px }
-.film-info label { color: var(--ink) }
-.film-info select { padding-left: 0 }
-.film-info .bar { margin-left: auto; gap: 6px }
-#show-code { width: auto; padding: 0 9px; gap: 7px; color: var(--secondary); font-weight: 600 }
-#show-code:hover { color: var(--ink) }
-#show-code svg { width: 17px }
-.bar :is(a, button), .controls button, .toolbar :is(a, button), .command button {
+.film-actions { display: flex; margin-left: 5px; color: var(--secondary) }
+.bar :is(a, button), .controls button, .playback-settings summary, .toolbar :is(a, button), .command button {
   width: 36px;
   height: 36px;
   border-radius: 8px;
@@ -133,15 +113,16 @@ h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -
   flex: none;
 }
 .bar :is(a, button):hover, .toolbar a:hover { background: var(--hover) }
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) }
+.stage { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) }
 .diagram-viewport {
   position: relative;
   display: flow-root;
+  border-radius: 15px 15px 0 0;
   padding-inline: clamp(6px, 1vw, 20px);
   background: radial-gradient(circle, #294263a1 .9px, transparent 1px) center / 21px 21px;
 }
 .stage .diagram-viewport #drawing { background: none; margin-block: clamp(15px, 2.5vh, 34px) }
-.demo .diagram-viewport #drawing { max-height: max(280px, 100svh - 360px) }
+.demo .diagram-viewport #drawing { max-height: max(280px, 100svh - 306px) }
 #drawing { font-weight: 600; fill: var(--ink) }
 #drawing .diagram-title { font-size: 30px; letter-spacing: -.03em }
 .legend { font-size: 20px; fill: var(--secondary) }
@@ -196,7 +177,7 @@ h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -
   font-size: 14px;
   font-weight: 600;
 }
-.controls button { border-radius: 50% }
+.controls button, .playback-settings summary { border-radius: 50% }
 .stage #filmstrip { padding-inline: 10px; margin: 0; border-color: var(--border); border-bottom: none }
 .controls .timeline { height: 30px; color: var(--blue) }
 .controls #score-line { stroke-width: 1.8 }
@@ -224,7 +205,7 @@ h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -
 }
 summary { cursor: pointer; list-style: none; display: flex; gap: 12px; align-items: center }
 summary::-webkit-details-marker { display: none }
-.method:not([open]) div { display: none }
+.playback-settings:not([open]) div { display: none }
 .steps summary::after {
   content: '';
   width: 7px;
@@ -235,26 +216,35 @@ summary::-webkit-details-marker { display: none }
 }
 details[open] summary::after { transform: translateY(2px) rotate(225deg) }
 summary:hover { color: var(--blue) }
-.method { font-size: 14px; color: var(--secondary) }
-.method summary { padding: 5px 3px }
-.method[open] summary { color: var(--blue) }
-.method div {
+.playback-settings { font-size: 14px; font-weight: 400 }
+.playback-settings summary:hover { background: var(--hover) }
+.playback-settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); font-weight: 600 }
+#film-order {
+  padding: 6px 8px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#film-order:hover { border-color: var(--blue) }
+.playback-settings[open] summary { color: var(--blue) }
+.playback-settings div {
   position: absolute;
   bottom: calc(100% - 4px);
   right: 10px;
   width: min(360px, 100% - 20px);
-  padding: 19px;
+  padding: 16px;
+  max-height: min(80dvh, 100dvh - 90px);
+  overflow: auto;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 10px 24px #020b1a77;
 }
-.method strong { color: var(--ink) }
-.method p { margin: 10px auto }
-.method a, #install a:not(.button) { color: var(--blue) }
-.method a:hover, #install a:not(.button):hover, #examples a:not(.toolbar a):hover { text-decoration: underline }
+.playback-settings strong { color: var(--ink) }
+.playback-settings p { margin: 10px auto }
+.playback-settings a, #install a:not(.button) { color: var(--blue) }
+.playback-settings a:hover, #install a:not(.button):hover, #examples a:not(.toolbar a):hover { text-decoration: underline }
 
-body:has(dialog[open]) { overflow: hidden }
 dialog {
   background: var(--bg);
   color: var(--ink);
@@ -272,10 +262,10 @@ dialog::backdrop { background: #030d1bce }
 #zoom-film[aria-pressed=true] path:last-child { display: none }
 #expanded .diagram-viewport {
   overflow: auto;
-  height: clamp(180px, 100dvh - 320px, 65vw);
+  height: clamp(180px, 100dvh - 266px, 65vw);
   margin-block: 12px;
 }
-[data-highlights] #expanded .diagram-viewport { height: clamp(180px, 100dvh - 216px, 80vw) }
+[data-highlights] #expanded .diagram-viewport { height: clamp(180px, 100dvh - 162px, 80vw) }
 #expanded #drawing { height: 100%; margin: 0; aspect-ratio: auto }
 @media (scripting: enabled) {
   .diagram-viewport { cursor: zoom-in }
@@ -293,7 +283,7 @@ pre, code, #filename { font: 14px/1.7 "SFMono-Regular", Consolas, "Liberation Mo
 pre { padding: 26px; overflow: auto; tab-size: 2 }
 .keyword { color: var(--blue); font-weight: bold }
 .literal { color: #ffcd91 }
-#notice:not(:empty) {
+.notice:not(:empty) {
   position: fixed;
   bottom: 24px;
   left: 50%;
@@ -312,17 +302,35 @@ pre { padding: 26px; overflow: auto; tab-size: 2 }
 h2 { font-size: clamp(34px, 3.8vw, 54px); line-height: 1.1; letter-spacing: -.05em }
 h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.04em; margin-bottom: 24px }
 .section-head a, figcaption a { font-size: 15px; color: var(--blue); font-weight: 600 }
-.gallery { display: grid; grid-template-columns: minmax(185px, 18%) minmax(0, 1fr); gap: 4% }
-.kinds { display: grid; gap: 2px; max-height: clamp(460px, 72svh, 720px); overflow-y: auto; scrollbar-color: #486785 transparent; scrollbar-width: thin }
-.kinds button {
+.gallery { display: grid; grid-template-columns: minmax(218px, 21%) minmax(0, 1fr); gap: 3% }
+.browser { display: flex; flex-direction: column; height: clamp(460px, 72svh, 720px); gap: 12px }
+#find-kind {
+  font: inherit;
   font-size: 15px;
-  height: 39px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #486785;
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+}
+#find-kind::placeholder, #no-results { color: var(--secondary) }
+.kinds { overflow-y: auto; scrollbar-color: #486785 transparent; scrollbar-width: thin }
+.kinds h3 { margin: 20px 10px 6px; font-size: 13px; font-weight: 400; color: #9ab2cf; letter-spacing: 0 }
+.kinds > :first-child h3 { margin-top: 6px }
+.kinds button {
+  width: 100%;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.35;
+  min-height: 39px;
   border-radius: 7px;
   color: var(--secondary);
   justify-content: flex-start;
-  gap: 15px;
-  padding: 0 14px;
+  gap: 11px;
+  padding: 8px 10px;
 }
+.kinds button:focus-visible { outline-offset: -2px }
 .kinds svg { width: 20px; height: 20px; stroke-width: 1.6; color: #8caace }
 .kinds button[aria-pressed=true] { background: #173966; color: var(--ink); font-weight: 600 }
 .kinds button[aria-pressed=true] svg { color: var(--blue) }
@@ -338,6 +346,18 @@ figure {
 }
 .toolbar, figcaption { gap: 8px; padding: 10px 20px; color: var(--secondary) }
 .toolbar { border-bottom: 1px solid var(--border) }
+#variant {
+  background: var(--panel);
+  border: 1px solid #486785;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 14px;
+  max-width: 46%;
+}
+@media (max-width: 620px) {
+  .toolbar { flex-wrap: wrap }
+  #variant { order: -1; flex-basis: 100%; max-width: 100%; margin-bottom: 6px }
+}
 .switch { display: flex; margin-right: auto; gap: 4px }
 .switch button { width: auto; padding-inline: 14px; height: 34px; font-size: 14px; font-weight: 600; border-radius: 7px }
 .switch [aria-pressed=true] { color: var(--ink); background: #244364 }
@@ -377,12 +397,12 @@ footer a:first-child { margin-right: auto }
 @media (min-width: 841px) and (max-height: 860px) {
   #examples { padding-block: 48px }
   .section-head { margin-bottom: 28px }
-  .kinds button { height: clamp(29px, 4vh, 36px); font-size: 14px }
+  .kinds button { min-height: 34px; padding-block: 6px; font-size: 14px }
   .hero { padding-block: 24px 66px }
-  .demo .diagram-viewport #drawing { max-height: max(278px, 100svh - 330px) }
+  .demo .diagram-viewport #drawing { max-height: max(278px, 100svh - 276px) }
 }
 @media (max-width: 940px) {
-  :root { --header-height: 74px }
+  & { --header-height: 74px }
   nav { gap: 19px; font-size: 14px }
   .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 40px 4% 78px; gap: 44px; min-height: 0 }
   .intro { text-align: center }
@@ -393,7 +413,7 @@ footer a:first-child { margin-right: auto }
   .actions { justify-content: center }
   .section-head { margin-bottom: 28px }
   .gallery, .steps { grid-template-columns: minmax(0, 1fr); gap: 16px }
-  .kinds { display: none }
+  .browser { display: none }
   #kind { display: block; border-radius: 9px; border: 1px solid #486785 }
   figure { height: clamp(440px, 72vw, 615px) }
   figure:has(.viewport:not([hidden])) {
@@ -402,32 +422,43 @@ footer a:first-child { margin-right: auto }
   }
   .steps { gap: 44px }
 }
+@container (max-width: 660px) {
+  .controls #stage-name { display: none }
+  .score { margin-left: 0; padding-left: 0; border: 0 }
+}
+@container (max-width: 525px) {
+  .output .stage .controls { padding: 9px 6px; font-size: 12px; gap: 2px }
+  .stage #filmstrip { padding-inline: 5px; gap: 3px }
+  .controls button, .playback-settings summary { width: 32px; height: 32px }
+  .film-actions { margin-left: 0 }
+  .score > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px }
+  #film-score { font-size: 15px }
+  [data-highlights] .controls .timeline { margin: 0 10px; height: 25px }
+  .playback-settings { font-size: 13px }
+  .playback-settings div { padding: 12px }
+}
+@container (max-width: 408px) {
+  .output .stage .controls { flex-wrap: wrap; row-gap: 8px }
+  [data-highlights] .controls .timeline, .controls #position {
+    order: -1;
+    flex: 1 0 90%;
+  }
+  .score { margin-inline: auto }
+}
 @media (max-width: 580px) {
-  :root { --header-height: 65px }
+  & { --header-height: 65px }
   header img { width: 53px; height: auto }
   .download { display: none }
   .hero { gap: 36px; padding: 36px 3% 78px }
   .intro p { font-size: 16px; max-width: 35ch; margin: 16px auto 22px }
   .intro .button { height: 42px }
   .demo .output { border-radius: 12px }
-  .demo .film-info, #expanded .film-info { padding: 4px 5px 4px 12px; gap: 9px; flex-wrap: wrap }
-  .film-info > span { padding-left: 9px }
-  .film-info .bar { gap: 0 }
-  #show-code span { display: none }
-  #show-code { width: 34px; padding: 0 }
-  .output .stage .controls { padding: 9px 6px; font-size: 12px; gap: 2px }
-  .stage #filmstrip { padding-inline: 5px; gap: 3px }
-  .controls button { width: 32px; height: 32px }
-  .score { margin-left: 5px; padding-left: 8px; gap: 2px }
-  .score > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px }
-  #film-score { font-size: 15px }
-  [data-highlights] .controls .timeline { margin: 0 10px; height: 25px }
+  .diagram-viewport { border-radius: 11px 11px 0 0 }
   .toolbar, figcaption { padding: 10px 12px; gap: 3px }
   .switch button { padding: 0 10px }
   #zoom img { padding: 2px }
   .source .bar { padding: 8px; gap: 2px; font-size: 13px }
   pre { padding: 16px }
-  #source { white-space: pre-wrap; overflow-wrap: anywhere }
   pre, code, #filename { font-size: 12px }
   .platform { display: grid }
   .steps p code { overflow-wrap: anywhere }
@@ -436,11 +467,6 @@ footer a:first-child { margin-right: auto }
   footer img { width: 42px; height: auto }
 }
 @media (max-width: 370px) {
-  .output .film-info label { order: 0; flex-basis: auto }
-  .output .film-info label svg { position: absolute; margin-left: 0 }
-  .stage .film-info { font-size: 11px; gap: 4px }
-  .controls #stage-name { display: none }
-  .film-info > span { padding-left: 6px }
   .actions a svg { display: none }
   h2 { font-size: 30px }
   .toolbar { padding-inline: 6px }
@@ -448,8 +474,9 @@ footer a:first-child { margin-right: auto }
   footer a:first-child { display: none }
 }
 @media (scripting: none) {
-  .output .stage .controls, .stage .film-info, .bar, #kind, .switch, .kinds, #platform, [data-copy] { display: none !important }
+  .output .stage .controls, .bar, #kind, .switch, .browser, #platform, [data-copy] { display: none !important }
   .gallery { display: block }
   figure { height: 550px }
   #zoom { cursor: auto }
+}
 }

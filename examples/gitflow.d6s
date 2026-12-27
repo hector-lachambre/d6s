@@ -1,9 +1,12 @@
 git-graph "GitFlow release cycle" [subtitle: "From the first feature to a patched version in production"]
 
+# Create develop from the tagged production release on main.
 branch main
 commit main "First version" [tag: "2.0.0"]
 branch develop [from: main]
 commit develop "Open version 2.1"
+
+# Feature branches can advance independently before merging into develop.
 branch search "feature/search" [from: develop]
 commit search "Index the catalogue"
 branch cart "feature/cart" [from: develop]
@@ -12,12 +15,16 @@ commit search "Rank the results"
 search -> develop
 commit cart
 cart -> develop
+
+# Stabilise the release, tag it on main and merge the fixes back into develop.
 branch release "release/2.1" [highlight, from: develop]
 commit release "Freeze the translations" [tag: "2.1.0-rc.1"]
 commit develop "Open version 2.2"
 commit release "Fix the empty cart" [tag: "2.1.0-rc.2"]
 release -> main [tag: "2.1.0"]
 release -> develop
+
+# Apply the same production patch to both long-lived branches.
 branch hotfix "hotfix/2.1.1" [from: main]
 commit hotfix "Escape the search query"
 hotfix -> main [tag: "2.1.1"]

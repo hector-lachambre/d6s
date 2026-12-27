@@ -1,0 +1,24 @@
+traceability "Retail data lineage" [subtitle: "Source records, transformations and downstream reports"]
+
+# Define each record, transformation and report once within its stage.
+stage origin "Source" {
+  item src-orders "Order lines"
+  item src-refunds "Refunds"
+  item src-visits "Page views"
+}
+stage model "Model" {
+  item net-sales "Net revenue"
+  item web-sessions "Store traffic"
+}
+stage output "Report" {
+  item daily "Daily sales"
+  item summary "Store overview"
+}
+
+# Traces reuse items to show how several inputs feed the same report.
+trace purchases "Purchases" [items: src-orders, net-sales, daily]
+trace returns "Returns" [highlight, items: src-refunds, net-sales, daily]
+trace acquisition "Acquisition" [items: src-visits, web-sessions, summary]
+
+# The refund rate connects a source directly to the overview.
+trace rate "Refund rate" [items: src-refunds, summary]

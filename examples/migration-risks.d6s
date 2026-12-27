@@ -1,13 +1,16 @@
 quadrant "Risks of the migration"
 
+# Set the low and high labels for both risk dimensions.
 axis likelihood [from: "Low likelihood", to: "High likelihood"]
 axis impact     [from: "Low impact", to: "High impact"]
 
+# Assign an action to each quarter of the chart.
 quarter prepare  [at: top-left]
 quarter mitigate [at: top-right, highlight]
 quarter accept   [at: bottom-left]
 quarter monitor  [at: bottom-right]
 
+# Position each risk using the two axis identifiers on a 0 to 100 scale.
 item rollback-failure   [likelihood: 6, impact: 89, description: "Restores take six hours"]
 item lost-order-history [likelihood: 42, impact: 66]
 item replication-lag    [likelihood: 61, impact: 90, description: "Stock levels trail sales by 5 min"]

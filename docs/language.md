@@ -55,11 +55,27 @@ api ..> events
 | `direction: down`, `direction: right` | The way a [tree](kinds/tree.md) is read, chosen by the compiler without it |
 | `legend-dashed: "…"`, `legend-highlight: "…"` | What the dashed links or the highlight mean |
 | `start: 2027-03-01` | The first day of a [Gantt chart](kinds/gantt.md) |
-| `unit: "k€"` | The unit of the quantities, in [Sankey diagrams](kinds/sankey.md), [bar charts](kinds/bar.md), [donut charts](kinds/donut.md) and [treemaps](kinds/treemap.md) |
+| `unit: "k€"` | The unit of the quantities, in [Sankey diagrams](kinds/sankey.md), [bar charts](kinds/bar.md), [donut charts](kinds/donut.md), [treemaps](kinds/treemap.md), [line charts](kinds/line.md) and [heatmaps](kinds/heatmap.md) |
 | `numbered` | A number on each step, link or layer, see [Numbers](#numbers) |
 | `delta` | Two versions in one drawing, see [Two versions](versions.md) |
 
-The compiler refuses an option that a statement does not have, and tells which ones it has. A `#` starts a comment.
+The compiler refuses an option that a statement does not have, and tells which ones it has.
+
+## Comments
+
+Use `#` to explain a group of statements or a choice that affects the drawing. Comments stay in the source. Inside a quoted label, `#` is ordinary text.
+
+```
+architecture "Image processing"
+
+# Both services write to the same store.
+service upload
+service resize
+store images
+upload, resize -> images
+```
+
+In [class diagrams](kinds/classes.md), `# origin: Point` inside a class declares a protected field. Place comments above the class to avoid ambiguity.
 
 ## Icons
 
@@ -68,7 +84,7 @@ The compiler refuses an option that a statement does not have, and tells which o
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/dark/icons.svg">
-  <img src="images/icons.svg" alt="The 48 built-in icons with their names, by theme" width="720">
+  <img src="images/icons.svg" alt="The 50 built-in icons with their names, by theme" width="720">
 </picture>
 
 The AWS icons come from the [official package](https://aws.amazon.com/architecture/icons/) of July 2026, converted by

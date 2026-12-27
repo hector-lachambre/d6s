@@ -1,5 +1,6 @@
 entities "Subscription platform"
 
+# Group organisations, users and memberships under identity.
 group identity {
   entity organisation {
     id    uuid  [key]
@@ -28,6 +29,7 @@ group identity {
   }
 }
 
+# Billing records refer to identities defined in the previous group.
 group billing {
   entity plan {
     id        uuid           [key]
@@ -61,6 +63,7 @@ group billing {
   }
 }
 
+# Keep usage records together so references across domains stand out.
 group usage {
   entity project {
     id               uuid  [key]

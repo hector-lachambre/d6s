@@ -165,7 +165,7 @@ impl Keyword {
         self.options
             .iter()
             .copied()
-            .chain(measures.map(|name| Choice::number(name, "50", "The place on this axis, from 0 to 100")))
+            .chain(measures.map(|name| Choice::number(name, "50", "The value for this axis or column")))
             .collect()
     }
 }

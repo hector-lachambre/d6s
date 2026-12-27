@@ -1,5 +1,6 @@
 entities "Clinic appointments" [subtitle: "From the booking to the prescription"]
 
+# Define the people, coverage and rooms involved in a visit.
 entity patient {
   id          uuid  [key]
   full_name   text
@@ -29,6 +30,7 @@ entity room {
   label  text
 }
 
+# The appointment links the patient, practitioner and room.
 entity appointment [highlight] {
   id               uuid         [key]
   patient_id       uuid         [ref: patient, label: "books"]
@@ -38,6 +40,7 @@ entity appointment [highlight] {
   status           text
 }
 
+# Each prescription line refers to a drug in the catalogue.
 entity prescription {
   id              uuid  [key]
   appointment_id  uuid  [unique, ref: appointment, label: "results in"]

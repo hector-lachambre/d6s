@@ -167,7 +167,7 @@ impl Drawing {
 
 /// A link with right angles.
 fn angular(diagram: &Diagram, corners: Vec<Point>) -> Path {
-    let Traits { symbol, trunk, .. } = diagram.kind.traits;
+    let Traits { symbol, trunk, .. } = *diagram.traits();
     if symbol > 0.0 || trunk.is_some() { Path::Relation(corners) } else { Path::Angular(corners) }
 }
 
@@ -215,7 +215,7 @@ pub fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
     };
     let mut drafts = match &diagram.grid {
         Some(cells) => drafts(diagram, needs, vec![place::Candidate::imposed(cells.clone())], f64::INFINITY),
-        None if diagram.kind.traits.lanes => {
+        None if diagram.traits().lanes => {
             // Each direction gets its best drawing before they are compared.
             let flows = [Flow::Rightward, Flow::Downward];
             let mut drafts: Vec<Draft> =
@@ -449,7 +449,7 @@ fn crowded_sides(diagram: &Diagram, needs: &Needs, cells: &[Cells], routes: &[Ro
         *sides.entry((edge.to, route.entry())).or_default() += usize::from(is_counted);
     }
     let room = |(end, side): &(Endpoint, Side)| match end {
-        Endpoint::Node(_) if side.is_horizontal() => diagram.kind.traits.links_beside,
+        Endpoint::Node(_) if side.is_horizontal() => diagram.traits().links_beside,
         Endpoint::Node(node) if !side.is_horizontal() => 3 * (cells[*node].right - cells[*node].left + 1),
         _ => 3,
     };

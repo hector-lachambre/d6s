@@ -75,7 +75,7 @@ fn collect(group: &Group, texts: &mut Vec<Text>) {
 }
 
 /// The drawing without its texts.
-fn background(svg: &str) -> Pixmap {
+pub fn background(svg: &str) -> Pixmap {
     let mut bare = String::new();
     let mut rest = svg;
     while let Some(start) = rest.find("<text") {

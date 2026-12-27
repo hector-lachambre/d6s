@@ -1,12 +1,16 @@
 flowchart "Release promotion" [links: orthogonal, legend-dashed: "Automatic"]
 
+# Represent each branch as a step and the acceptance gate as a decision.
 step develop "develop" [description: "a snapshot on every push", icon: repo]
 step release "release" [description: "a new candidate on every fix", icon: repo]
 decision passed "Acceptance passed?"
 step main "main" [highlight, description: "the stable version", icon: repo]
 
+# Failed candidates return to release for a fix.
 develop ->  release "sprint end"
 release ->  passed
 passed  ->  main    "yes"
 passed  ->  release "no, fix"
+
+# The legend identifies the automatic merge back into develop.
 main    ..> develop "back-merge"

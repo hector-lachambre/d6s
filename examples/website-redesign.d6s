@@ -4,6 +4,7 @@ gantt "Website redesign" [
   legend-highlight: "Opening to the public"
 ]
 
+# Sections group the work by discipline. The header sets the project start date.
 section "Research" {
   task interviews "Reader interviews" [duration: 2w, description: "24 readers in 3 branches"]
   task analytics "Traffic analysis" [duration: 1w]
@@ -35,10 +36,13 @@ section "Launch" {
   milestone launch "New website online" [highlight]
 }
 
+# All three research tasks must finish before the team can agree on scope.
 interviews, analytics, inventory -> scope
 scope -> structure -> visual -> accessibility -> templates -> import
 scope -> rewriting -> import
 scope -> photographs -> import
 scope -> catalogue -> trial
 structure -> accounts -> trial
+
+# The launch follows the trial and its corrections.
 import -> trial -> corrections -> launch

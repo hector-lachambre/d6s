@@ -1,5 +1,6 @@
 layers "Smart meter firmware" [subtitle: "What runs on the device, from the readings to the board"]
 
+# Begin with the features the device exposes to users.
 layer application {
   component readings "Meter readings"
   component tariffs "Tariff schedule"
@@ -17,6 +18,7 @@ layer middleware {
   component messages "Message bus" [description: "publish and subscribe"]
 }
 
+# The operating system sits between middleware and hardware drivers.
 layer system "Real-time operating system" [highlight, description: "Preemptive scheduler, 12 tasks, no dynamic allocation"]
 
 layer drivers {
@@ -33,6 +35,7 @@ layer board {
   component modem "Radio modem" [description: "868 MHz"]
 }
 
+# Security and diagnostics apply across several layers.
 across security {
   component boot "Secure boot"
   component keys "Key storage"

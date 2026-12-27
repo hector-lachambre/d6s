@@ -3,6 +3,7 @@ architecture "Deployment of a merge request" [legend-dashed: "Runs once the imag
 person dev "Developer"
 service repo "Repository" [description: "merge request", icon: repo]
 
+# Keep the preview workloads inside the cluster boundary.
 group cluster "Kubernetes cluster" {
   service runner [description: "ephemeral pod", icon: pipeline]
   group preview "Preview namespace" {
@@ -13,6 +14,7 @@ group cluster "Kubernetes cluster" {
 }
 store registry "Image registry" [description: "signed images", icon: package]
 
+# A push starts the build and deployment.
 dev    ->  repo     "push"
 repo   ->  runner   "job"
 runner ->  registry "push image"
@@ -20,4 +22,6 @@ runner ->  preview  "helm upgrade"
 registry ..> preview "pull"
 web    ->  api      "/api"
 api    ->  db
+
+# The dashed link returns the preview URL to the merge request.
 preview ..> repo    "URL of the preview"

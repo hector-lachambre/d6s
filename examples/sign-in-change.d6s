@@ -1,5 +1,6 @@
 sequence "Sign-in, before and after" [delta, subtitle: "A passkey replaces the password and the code sent by text message"]
 
+# Keep both the retired SMS provider and the new key store in the comparison.
 person user "Customer"
 service app "Web shop"
 service accounts "Account service"
@@ -7,16 +8,22 @@ external sms "SMS provider" [removed]
 store keys "Passkeys" [added]
 
 user -> app "open the sign-in page"
+
+# The password and text message exchanges belong to the old flow.
 app -> accounts "sign in with a password" [removed]
 accounts -> sms "send a code" [removed]
 sms ->> user "code 482 913" [removed]
 user -> app "type the code" [removed]
+
+# The new flow uses a challenge signed on the device.
 app -> accounts "ask for a challenge" [added]
 accounts ..> app "challenge" [added]
 app -> app "sign with the key of the device" [added]
 app -> accounts "signed challenge" [added]
 accounts -> keys "read the public key" [added]
 keys ..> accounts "public key" [added]
+
+# Both versions branch on the result, but the session lifetime has changed.
 alt "the answer is valid" {
   accounts ..> app "session, 30 days instead of 1" [changed]
 } else "it is not" {

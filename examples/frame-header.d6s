@@ -1,9 +1,14 @@
 packet "Telemetry frame header" [row: 32, subtitle: "Illustrative 96-bit format"]
 
+# The first four fields fill one 32-bit row in transmission order.
 field version  [bits: 4]
 field flags    [bits: 4]
 field channel  [bits: 8]
 field length   "Payload length" [bits: 16, highlight]
+
+# The sequence number and device ID share the second row.
 field sequence "Sequence number" [bits: 16]
 field device   "Device ID" [bits: 16]
+
+# The timestamp occupies a full row.
 field timestamp [bits: 32]

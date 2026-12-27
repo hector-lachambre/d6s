@@ -330,13 +330,25 @@ impl<'a> Merge<'a> {
     /// The first line of the new version, with the legend of the dashed links when only the old one has them.
     fn header(&self) -> Line {
         let header = &self.after.header;
+        // A graph view can show changes if both versions satisfy its structural constraints.
+        let keep_view =
+            self.after.diagram.view.is_some_and(|view| {
+                !view.is_fixed() && self.before.diagram.view.is_some_and(|old| old.name == view.name)
+            });
         let own = |name: &str| header.options.has(name);
         let legend = self.before.header.options.sources().filter(|(name, _)| *name == LEGEND_DASHED.name && !own(name));
         Line {
             words: self.after.diagram.kind.name.to_owned(),
             text: Some(self.after.diagram.title.clone()),
             options: std::iter::once(DELTA.name.to_owned())
-                .chain(header.options.sources().chain(legend).map(|(_, option)| option))
+                .chain(
+                    header
+                        .options
+                        .sources()
+                        .filter(|(key, _)| *key != "view" || keep_view)
+                        .chain(legend)
+                        .map(|(_, option)| option),
+                )
                 .collect(),
             ..Line::default()
         }

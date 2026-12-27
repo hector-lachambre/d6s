@@ -1,4 +1,4 @@
-function setBox(rect, x, y, w, h) {
+export function setBox(rect, x, y, w, h) {
   rect.setAttribute('x', x - w / 2);
   rect.setAttribute('y', y - h / 2);
   rect.setAttribute('width', w);
@@ -6,10 +6,10 @@ function setBox(rect, x, y, w, h) {
 }
 
 // One entry per visible layout, even when the display misses a refresh.
-function createFilm(playback, run, cut, createScene, createParticles, layoutMotion) {
-  const drawing = document.querySelector('#drawing');
-  const slider = document.querySelector('#position');
-  const stageName = document.querySelector('#stage-name');
+export function createFilm(root, playback, run, cut, createScene, createParticles, layoutMotion) {
+  const drawing = root.querySelector('#drawing');
+  const slider = root.querySelector('#position');
+  const stageName = root.querySelector('#stage-name');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const highlights = cut.map(([id]) => run[id - 1]);
   // On equal costs the compiler keeps the first successful candidate.
@@ -20,13 +20,13 @@ function createFilm(playback, run, cut, createScene, createParticles, layoutMoti
   const sequences = { particles: ranked, highlights, score: ranked, search: run };
   const timeline = layoutMotion?.(run, winner, drawing);
   if (timeline) sequences.alignment = timeline.frames;
-  const order = document.querySelector('#film-order');
-  const number = document.querySelector('#layout-number');
-  const count = document.querySelector('#layout-count');
-  const score = document.querySelector('#film-score');
-  const previous = document.querySelector('#previous-layout');
-  const next = document.querySelector('#next-layout');
-  const strip = document.querySelector('#filmstrip');
+  const order = root.querySelector('#film-order');
+  const number = root.querySelector('#layout-number');
+  const count = root.querySelector('#layout-count');
+  const score = root.querySelector('#film-score');
+  const previous = root.querySelector('#previous-layout');
+  const next = root.querySelector('#next-layout');
+  const strip = root.querySelector('#filmstrip');
   let frames, last, index, width, height, particles, tracing, charted, alignment;
 
   const at = (time) => Math.round((time * last) / 1000);
@@ -96,14 +96,15 @@ function createFilm(playback, run, cut, createScene, createParticles, layoutMoti
     const start = Math.max(0, Math.min(frames.length - size, index - Math.floor(size / 2)));
     for (let i = 0; i < size; i++) thumbnails[i](start + i);
   }
-  new ResizeObserver(([entry]) => {
+  const observer = new ResizeObserver(([entry]) => {
     if (!entry.contentRect.width || !frames || charted) return;
     size = entry.contentRect.width < 490 ? 5 : entry.contentRect.width < 680 ? 7 : 9;
     Array.from(strip.children).forEach((button, i) => {
       button.hidden = i >= size;
     });
     paintStrip();
-  }).observe(strip);
+  });
+  observer.observe(strip);
   strip.onkeydown = (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
@@ -113,9 +114,9 @@ function createFilm(playback, run, cut, createScene, createParticles, layoutMoti
 
   // The short film uses its score curve as a scrubber. Every vertex is a
   // measured score. The horizontal axis advances one step per frame.
-  const line = document.querySelector('#score-line');
-  const area = document.querySelector('#score-area');
-  const point = document.querySelector('#score-point');
+  const line = root.querySelector('#score-line');
+  const area = root.querySelector('#score-area');
+  const point = root.querySelector('#score-point');
   let points;
   function plotScores() {
     points = frames.map(([cost], i) => {
@@ -123,7 +124,7 @@ function createFilm(playback, run, cut, createScene, createParticles, layoutMoti
       const x = alignment ? timeline.stops[i] / timeline.duration : i / last;
       return [460 * x, 6 + 48 * rise];
     });
-    document.querySelector('#score-trail').setAttribute('d', 'M' + points.join('L'));
+    root.querySelector('#score-trail').setAttribute('d', 'M' + points.join('L'));
   }
 
   function paintCurve(progress = 0) {
@@ -203,7 +204,7 @@ function createFilm(playback, run, cut, createScene, createParticles, layoutMoti
     const visible = charted ? highlights : frames;
     width = Math.max(...visible.map((f) => f[1][2])) + 40;
     height = Math.max(...visible.map((f) => f[1][3])) + (charted ? scene.padding : 40);
-    document.documentElement.toggleAttribute('data-highlights', charted);
+    root.toggleAttribute('data-highlights', charted);
     if (tracing) {
       scene.reset();
       scene.render(winner, last, true, width, height);
@@ -216,7 +217,12 @@ function createFilm(playback, run, cut, createScene, createParticles, layoutMoti
   }
   function leave() {
     scene.reset();
-    document.documentElement.removeAttribute('data-highlights');
+    observer.disconnect();
+    strip.replaceChildren();
+    previous.onclick = next.onclick = order.onchange = strip.onkeydown = null;
+    particles?.clear();
+    drawing.querySelector('.particles')?.remove();
+    timeline?.clear();
     scene.leave?.();
     drawing.classList.remove('fast');
   }

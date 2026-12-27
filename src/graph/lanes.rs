@@ -63,7 +63,7 @@ pub fn flow(diagram: &Diagram, cells: &[Cells]) -> Option<Flow> {
 
 /// The same, or nothing for the other kinds of diagram.
 pub fn flow_of(diagram: &Diagram, cells: &[Cells]) -> Option<Flow> {
-    if diagram.kind.traits.lanes { flow(diagram, cells) } else { None }
+    if diagram.traits().lanes { flow(diagram, cells) } else { None }
 }
 
 /// The first and the last step of each phase.

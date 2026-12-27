@@ -1,0 +1,17 @@
+layers "Station usage surveys" [subtitle: "Data quality from source records to station metrics"]
+
+# Each layer pairs a dataset with the component that produces it.
+layer bronze "Bronze" [description: "Field team"] {
+  component raw "survey-raw" [icon: bucket, description: "Original responses in JSON"]
+  component collect "Collector" [icon: mobile]
+}
+layer silver "Silver" [description: "Data engineers"] {
+  component clean "survey-clean" [icon: store, description: "Validated station codes in Parquet"]
+  component validate "Validation job" [icon: check]
+}
+
+# Highlight the aggregated metrics that analysts use.
+layer gold "Gold" [description: "Analysts", highlight] {
+  component marts "survey-marts" [icon: chart, description: "Trips per station in Iceberg"]
+  component model "SQL model" [icon: code]
+}

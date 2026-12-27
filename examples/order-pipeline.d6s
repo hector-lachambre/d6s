@@ -2,6 +2,7 @@ aws "Serverless order processing" [legend-dashed: "Asynchronous"]
 
 person client "Mobile application" [icon: aws/mobile-client]
 
+# Group AWS resources inside the cloud boundary. The carrier sits outside it.
 cloud main {
   service api "API Gateway" [description: "REST API", icon: aws/api-gateway]
   service intake "Lambda" [description: "validate the order", icon: aws/lambda]
@@ -14,9 +15,12 @@ cloud main {
 
 external carrier "Carrier API"
 
+# Follow the request from the mobile client to the database.
 client         ->  api            "POST /orders"
 api            ->  intake
 intake         ->  orders         "write"
+
+# The stream triggers invoicing and shipping independently.
 orders         ..> events         "stream"
 events         ..> invoices, queue-shipping
 invoices       ->  archive

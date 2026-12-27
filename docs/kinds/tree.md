@@ -37,3 +37,8 @@ name, and the quantities of a level share a column:
 ![What a web page weighs](../../examples/page-weight.svg)
 
 [Opening a second warehouse](../../examples/warehouse-opening.svg) has five levels and branches of very different sizes.
+
+## Views
+
+- [`view: nested`](../views/nested.md) for nested groups.
+- [`view: org-chart`](../views/org-chart.md) for organisation chart.

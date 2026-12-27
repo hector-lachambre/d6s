@@ -11,6 +11,7 @@ Steps and decisions, from one event to another.
 ```
 flowchart "Life of a support ticket"
 
+# Declare the two decisions alongside the actions they control.
 event opened
 step triage [description: "priority and owner", icon: mail]
 decision known "Known problem?"
@@ -20,11 +21,14 @@ decision fixable "Fix needed?"
 step fix "Ship a fix" [icon: pipeline]
 event closed
 
+# Known problems go straight to an article. Other tickets need investigation.
 opened      -> triage
 triage      -> known
 known       -> article     "yes"
 known       -> investigate "no"
 investigate -> fixable
+
+# A second decision determines whether a fix is required before closing.
 fixable     -> fix         "yes"
 fixable     -> closed      "no"
 fix         -> closed
@@ -37,3 +41,7 @@ or in line with the main path. The answer of a decision is written where its bra
 
 Each corner of a decision has a single line. A step that leads back to it takes a free corner, or joins the link that already
 comes in: only links with a text of their own, or more than three answers, can make two lines share a side.
+
+## Views
+
+- [`view: steps`](../views/steps.md) for numbered steps.

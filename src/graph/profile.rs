@@ -158,7 +158,7 @@ impl Profile {
     }
 
     pub fn of(diagram: &Diagram) -> Self {
-        let profile = diagram.kind.traits.weights;
+        let profile = diagram.traits().weights;
         // What revolves around a hub has no direction, so it can be as high as it is wide. A large diagram fills
         // a page, where a narrow one keeps larger texts.
         let is_free = diagram.nodes.len() > LARGE || !hubs(diagram).is_empty();

@@ -1,0 +1,84 @@
+//! Semantic checks and geometry for column-based diagrams.
+mod common;
+use common::drawn;
+use std::path::Path;
+
+fn rejects(source: &str, part: &str) {
+    let errors = d6s::check(source, Path::new("."));
+    assert_eq!(errors.len(), 1, "{source}");
+    assert!(errors[0].message.contains(part), "{errors:?}");
+}
+
+#[test]
+fn board_examples_compile_in_both_languages() {
+    for kind in ["journey", "kanban", "service-blueprint", "story-map", "event-modeling"] {
+        let source = d6s::starter(kind).unwrap();
+        for options in ["language: fr, theme: dark", "language: en, theme: light"] {
+            let svg = drawn(&source.replacen('[', &format!("[{options}, "), 1)).unwrap();
+            assert!(d6s::to_png(&svg, 0.5).is_ok());
+        }
+    }
+}
+
+#[test]
+fn stages_have_specific_content() {
+    rejects("journey \"T\"\nstage a [feeling: 6]", "cannot be");
+    rejects("journey \"T\"\nstage a [feeling: 3]", "action");
+    rejects("service-blueprint \"T\"\nstage a [customer: \"A\", frontstage: \"B\"]", "backstage");
+    rejects("event-modeling \"T\"\nstage a [command: \"A\", event: \"B\"]", "view");
+}
+
+#[test]
+fn limits_and_status_are_explicit() {
+    let svg=drawn("kanban \"T\"\ncolumn first [limit: 1] {\ncard a [state: waiting]\ncard b [state: blocked]\n}\ncolumn second {\n}").unwrap();
+    for label in ["2 / 1 !", "Blocked", "Waiting", "0"] {
+        assert!(svg.contains(&format!(">{label}<")));
+    }
+    rejects("kanban \"T\"\ncard a", "belongs");
+    rejects("kanban \"T\"\ncolumn a [limit: 0] {\n}", "positive");
+    rejects("kanban \"T\"\ncolumn a {\ncolumn b {\n}\n}", "unexpected");
+}
+
+#[test]
+fn stories_must_belong_to_an_activity_and_a_release() {
+    let source = "story-map \"T\"\nrelease main\nactivity a [step: \"Browse\"] {\nstory b [release: main]\nstory c [release: main]\n}";
+    drawn(source).unwrap();
+    rejects(&source.replace("release: main", "release: other"), "not a release");
+    rejects(&source.replace(" [release: main]", ""), "needs");
+}
+
+#[test]
+fn long_titles_and_multiline_stages_stay_clear() {
+    for title in ["W".repeat(75), "Long event description ".repeat(9)] {
+        for kind in ["journey", "service-blueprint", "event-modeling", "story-map", "kanban"] {
+            let input = d6s::starter(kind).unwrap();
+            let body = input
+                .lines()
+                .skip(1)
+                .map(|s| {
+                    s.split('"')
+                        .enumerate()
+                        .map(|(i, part)| if i % 2 == 1 { title.as_str() } else { part })
+                        .collect::<Vec<_>>()
+                        .join("\"")
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            drawn(&format!("{kind} \"T\"\n{body}")).unwrap();
+        }
+    }
+}
+
+#[test]
+fn empty_content_is_explicit() {
+    rejects("journey \"T\"\nstage a \"\"", "title");
+    rejects("journey \"T\"\nstage a [action: \"  \"]", "action");
+    let stages = "service-blueprint \"T\"\nstage a [customer: \"C\", frontstage: \"F\", backstage: \"B\"]\nstage b [customer: \"C\", frontstage: \"F\", backstage: \"B\"]";
+    let none = drawn(stages).unwrap();
+    let one = drawn(&stages.replacen("backstage:", "support: \"Desk\", backstage:", 1)).unwrap();
+    let empty = drawn(&stages.replacen("backstage:", "support: \"  \", backstage:", 1)).unwrap();
+    assert_eq!(empty, none);
+    assert!(!none.contains(">Support<"));
+    assert!(one.contains(">Support<"));
+    assert_eq!(one.matches("<rect ").count(), none.matches("<rect ").count() + 1);
+}

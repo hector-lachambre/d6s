@@ -32,3 +32,32 @@ the same mark drawn for 16 pixels, with a wider gap at the crossing.
 `social-preview.png` is uploaded by hand in the settings of the GitHub repository.
 
 The visual direction and its reference drawings are in [design/](design/tokens.md). Where they differ, the code is right.
+
+## Website
+
+The Next.js App Router generates the homepage and the documentation as a static site.
+Use Node.js 24 and the Rust toolchain from the repository root.
+
+```sh
+npm ci --prefix site --ignore-scripts
+npm run dev --prefix site
+```
+
+Open [the local site](http://localhost:3000). Edit the Markdown guides in [docs](docs)
+and the examples in [the catalogue](site/src/catalog.mjs). Restart the development server
+after changing example files. The preparation step copies the public assets and compiles
+the dark diagrams with the current Rust sources.
+
+To test a production build at the root of a local HTTP server, run
+
+```sh
+npm run build --prefix site
+npm test --prefix site
+npm run test:browser --prefix site  # requires Google Chrome
+python3 -m http.server 3000 --bind 127.0.0.1 --directory site/out
+```
+
+GitHub Pages sets `NEXT_PUBLIC_BASE_PATH` to the repository path for both the build
+and tests. The workflow publishes the entire `site/out` directory, including the route
+payloads and the `_next` assets. Local links use `next/link`. Use the `asset` helper
+for public files and requests that need the project prefix.

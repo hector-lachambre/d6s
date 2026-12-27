@@ -1,5 +1,6 @@
 flowchart "Refund request"
 
+# Use decisions for questions and steps for actions.
 event ask "Request received"
 decision order "Order found?"
 step search "Ask for the number"
@@ -10,6 +11,7 @@ step voucher "Offer a voucher"
 step refuse "Explain the refusal"
 event done "Request closed"
 
+# Label the outgoing links so each decision has an explicit outcome.
 ask -> order
 order -> search "no"
 search -> order

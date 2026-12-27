@@ -11,16 +11,20 @@ A `states` diagram shows the life of one object: its states, and what makes it g
 ```
 states "Order lifecycle"
 
+# Declare the states and highlight the successful outcome.
 state draft [description: "the customer edits it"]
 state submitted
 state paid [highlight]
 state cancelled
 
+# A guard on submission requires a non-empty cart.
 start -> draft
 draft -> submitted "submit [cart not empty]"
 draft -> draft "add an item"
 submitted -> paid "payment received / send the receipt"
 submitted -> cancelled "cancel"
+
+# Both payment and cancellation end the lifecycle.
 paid -> end
 cancelled -> end
 ```

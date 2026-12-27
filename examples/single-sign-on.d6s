@@ -6,18 +6,21 @@ architecture "Single sign-on for the internal tools" [
 
 person employee
 
+# Group the applications that will share a sign-in service.
 group tools "Internal tools" {
   service wiki [description: "knowledge base"]
   service tickets "Ticketing" [description: "support requests"]
   service payroll [description: "salaries and leave"]
 }
 
+# Show the new identity provider alongside the retired account stores.
 service idp "Identity provider" [added, highlight, description: "OpenID Connect", icon: key]
 store directory "Staff directory" [description: "LDAP"]
 
 store wiki-users "Wiki accounts" [removed, description: "local passwords"]
 store ticket-users "Ticketing accounts" [removed, description: "local passwords"]
 
+# The employee still opens each tool directly. The authentication links change.
 employee -> wiki, tickets, payroll
 wiki -> wiki-users [removed]
 tickets -> ticket-users [removed]

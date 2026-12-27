@@ -8,6 +8,7 @@ layer screens "Screens and code" {
   component i-code "code" [icon: code]
   component i-function "function" [icon: function]
   component i-font "font" [icon: font]
+  component i-edit "edit" [icon: edit]
   component i-image "image" [icon: image]
 }
 
@@ -52,6 +53,7 @@ layer people-layer "People and messages" {
   component i-bell "bell" [icon: bell]
   component i-calendar "calendar" [icon: calendar]
   component i-clock "clock" [icon: clock]
+  component i-eye "eye" [icon: eye]
   component i-check "check" [icon: check]
 }
 

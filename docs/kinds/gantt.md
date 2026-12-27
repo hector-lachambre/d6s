@@ -7,11 +7,12 @@ computes the dates, the critical path and the slack.
 |---|---|---|
 | `gantt` | `task`, `milestone` | One row for each task, in the order of the source, on a scale proportional to its working days |
 
-![Schedule of a website redesign](../../examples/website-redesign.svg)
+![Schedule of an office move](../../examples/office-move.svg)
 
 ```
 gantt "Office move" [start: 2027-03-01, legend-highlight: "What the team waits for"]
 
+# Durations use weeks and days. The opening milestone has no duration.
 task lease "Sign the lease" [duration: 1w]
 task works "Fit out the rooms" [duration: 4w, description: "walls, lighting, kitchen"]
 task network "Install the network" [duration: 2w]
@@ -19,6 +20,7 @@ task furniture "Order the furniture" [duration: 3w]
 task move "Move the desks" [duration: 3d]
 milestone opening "Opening day" [highlight]
 
+# Three chains start at the lease and converge when the desks can move.
 lease -> works -> move -> opening
 lease -> network -> move
 lease -> furniture -> move

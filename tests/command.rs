@@ -203,3 +203,15 @@ fn a_mistake_is_shown_in_the_version_that_has_it() {
     let (succeeded, _, errors) = folder.run(&["diff", "v2.d6s", "v1.d6s"]);
     assert!(!succeeded && errors.contains("v2.d6s:2:1"), "{errors}");
 }
+
+#[test]
+fn a_new_view_has_its_own_starter() {
+    let folder = Folder::new("views");
+    let (ok, _, errors) = folder.run(&["new", "tree", "team.d6s", "--view", "org-chart"]);
+    assert!(ok, "{errors}");
+    let source = std::fs::read_to_string(folder.0.join("team.d6s")).unwrap();
+    assert!(source.starts_with("tree \"") && source.contains("view: org-chart"));
+    assert!(folder.run(&["check", "team.d6s"]).0);
+    let (ok, _, errors) = folder.run(&["new", "tree", "invalid.d6s", "--view", "steps"]);
+    assert!(!ok && !folder.holds("invalid.d6s") && errors.contains("org-chart"));
+}

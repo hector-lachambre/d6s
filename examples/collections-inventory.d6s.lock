@@ -1,0 +1,9 @@
+# Composition chosen by d6s, to commit with the source.
+# `d6s build --recompose` looks for a new one.
+structure 2d59de43d3dfd07f
+grid {
+  records  .        .
+  images   .        .
+  .        drive    catalog
+  .        partner  website
+}

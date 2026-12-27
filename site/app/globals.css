@@ -1,0 +1,23 @@
+@font-face {
+  font-family: Inter;
+  src: url("../../assets/fonts/Inter-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("../../assets/fonts/Inter-SemiBold.woff2") format("woff2");
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+.source .comment { color: #90adca; white-space: pre-wrap }
+@media (max-width: 580px) {
+  code.source { white-space: pre-wrap; overflow-wrap: anywhere }
+}
+.notice:empty { display: none }
+body { margin: 0; background: #071223; color-scheme: dark }
+body:has(dialog[open]) { overflow: hidden }
+html:has(.manual) { scroll-padding-top: 104px }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) { scroll-behavior: smooth }
+}

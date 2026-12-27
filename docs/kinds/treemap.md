@@ -5,6 +5,7 @@
 ```
 treemap "JavaScript bundle size" [unit: "KB", subtitle: "Compressed size by module"]
 
+# Each rectangle's area represents one module's compressed size.
 item editor    "Code editor"    [value: 312, highlight]
 item charts    "Charts"         [value: 196]
 item runtime   "Runtime"        [value: 137]

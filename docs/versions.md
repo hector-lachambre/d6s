@@ -1,7 +1,7 @@
 # Two versions in one drawing
 
 With `delta` on its first line, a diagram shows two versions in one drawing: what is added, removed and changed, and what stays.
-Every kind has it, except `timeline`, `gantt`, `git-graph`, `sankey`, `mindmap`, `quadrant`, `bar`, `donut`, `packet`, `radar`, `treemap`, `unit-grid` and `classes`.
+It is available for `architecture`, `flowchart`, `aws`, `sequence`, `entities`, `swimlane`, `states`, `layers` and `tree`.
 
 ![Checkout migration to events](../examples/checkout-migration.svg)
 

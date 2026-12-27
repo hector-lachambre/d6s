@@ -30,6 +30,9 @@ pub fn read<'a>(lock: &'a str, diagram: &Diagram) -> Option<&'a str> {
 /// numbers, icons and colours are left out.
 fn fingerprint(diagram: &Diagram) -> u64 {
     let mut structure = format!("{}{}", diagram.kind.name, if diagram.delta { "-delta" } else { "" });
+    if let Some(view) = diagram.view {
+        let _ = write!(structure, " view:{}", view.name);
+    }
     for node in &diagram.nodes {
         let _ = write!(structure, "\n{} {:?} {:?}", node.name, node.role, node.parent);
     }

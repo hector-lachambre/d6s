@@ -161,7 +161,8 @@ pub struct Row<'a> {
 }
 
 impl<'a> Row<'a> {
-    fn new(components: &[&'a Node], width: f64, has_icons: bool, fonts: &Fonts) -> Self {
+    fn new(components: &[&'a Node], width: f64, fonts: &Fonts) -> Self {
+        let has_icons = components.iter().any(|node| node.icon.is_some());
         let pitch = width / components.len() as f64;
         let text = |node: &&'a Node| {
             let limit = pitch - INSETS;
@@ -173,8 +174,8 @@ impl<'a> Row<'a> {
     }
 
     /// A component that has the whole width.
-    pub fn alone(component: &'a Node, width: f64, has_icons: bool, fonts: &Fonts) -> Self {
-        Self::new(&[component], width, has_icons, fonts)
+    pub fn alone(component: &'a Node, width: f64, fonts: &Fonts) -> Self {
+        Self::new(&[component], width, fonts)
     }
 
     /// Whether every word fits in its column.
@@ -198,7 +199,7 @@ impl<'a> Row<'a> {
                 let area = Rect { y: area.y - BOX_AIR, height: area.height + 2.0 * BOX_AIR, ..area };
                 canvas.rect(area, BOX_RADIUS, paint.fill, None);
             }
-            if let Some(icon) = node.icon.as_ref().filter(|_| self.has_icons) {
+            if let Some(icon) = &node.icon {
                 canvas.icon(icon, Point::new(x, top + ICON / 2.0), ICON, paint.symbol);
             }
             text.draw(canvas, Point::new(x, text_top), Anchor::Middle, &paint);
@@ -207,10 +208,10 @@ impl<'a> Row<'a> {
 }
 
 /// Breaks the components of a layer into rows, in their order. Low rows are better, and so are few rows of close lengths.
-pub fn arrange<'a>(components: &[&'a Node], width: f64, has_icons: bool, fonts: &Fonts) -> Vec<Row<'a>> {
+pub fn arrange<'a>(components: &[&'a Node], width: f64, fonts: &Fonts) -> Vec<Row<'a>> {
     let count = components.len();
     let most = ((width / NARROWEST) as usize).clamp(1, MOST);
-    let row = |start: usize, length: usize| Row::new(&components[start..start + length], width, has_icons, fonts);
+    let row = |start: usize, length: usize| Row::new(&components[start..start + length], width, fonts);
     // From the last component to the first one, what it costs to start a row there: its length, and the one of the next.
     let mut choices: Vec<Vec<Choice>> = vec![Vec::new(); count];
     for start in (0..count).rev() {

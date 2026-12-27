@@ -1,5 +1,6 @@
 entities "Conference programme"
 
+# Name each entity once so it can take part in several relationships.
 entity speaker
 entity talk
 entity track
@@ -9,6 +10,7 @@ entity review
 entity sponsor
 entity slot
 
+# The number beside each entity shows how many instances can participate.
 speaker  1..* -- * talk     "presents"
 track    1    -- 1..* talk  "gathers"
 talk     1    -- 0..1 slot  "is scheduled in"

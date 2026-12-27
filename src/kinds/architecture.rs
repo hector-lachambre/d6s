@@ -3,7 +3,11 @@
 use super::Kind;
 use crate::grammar::*;
 
+const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["lanes", "integration"], "Choose a layout for the same data");
+
 pub static KIND: Kind = Kind {
+    views: &[&super::lanes::VIEW, &super::integration::VIEW],
     name: "architecture",
     help: "Services, stores and queues, what they send to each other, the groups they belong to",
     page: include_str!("../../docs/kinds/architecture.md"),
@@ -12,8 +16,8 @@ pub static KIND: Kind = Kind {
 };
 
 const GRAMMAR: Grammar = Grammar {
-    aliases: &["c4", "component", "components", "deployment", "system"],
-    options: &[DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LINKS, LEGEND_DASHED, LEGEND_HIGHLIGHT],
+    aliases: &["c4", "component", "components", "system"],
+    options: &[VIEW, DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LINKS, LEGEND_DASHED, LEGEND_HIGHLIGHT],
     keywords: &[&[SERVICE, STORE, QUEUE, PERSON, EXTERNAL, GROUP, GRID]],
     ..Grammar::GRAPH
 };

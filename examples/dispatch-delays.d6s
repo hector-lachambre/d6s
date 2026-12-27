@@ -1,0 +1,31 @@
+fishbone "Dispatch delays" [subtitle: "Orders received before the 4 pm cut-off"]
+
+# Name the outcome under investigation once.
+effect result "Late dispatch"
+
+# Group possible causes by category. Equipment is the focus of this review.
+category picking "Picking" {
+  cause aisles "Long walking routes"
+  cause bins "Unlabelled bins"
+}
+category staff "Staffing" {
+  cause shift "Shift handover"
+  cause rotation "New starters"
+}
+category equipment "Equipment" [highlight] {
+  cause printer "Printer queue"
+  cause scanner "Shared scanners"
+  cause stock "Label supply"
+}
+category packing "Packing" {
+  cause boxes "Missing cartons"
+  cause check "Manual checks"
+}
+category transport "Transport" {
+  cause dock "Occupied dock"
+  cause truck "Early collection"
+}
+category software "Software" {
+  cause sync "Stock updates"
+  cause batch "Batch processing"
+}

@@ -1,5 +1,6 @@
 swimlane "Recruitment" [subtitle: "From the opening of a position to the signed contract"]
 
+# Place each action in the lane of the person or team responsible.
 lane team "Hiring team" [icon: person] {
   event need "Position open"
   step profile "Write the job profile"
@@ -21,6 +22,7 @@ lane candidate [icon: browser] {
   event hired "Contract signed"
 }
 
+# Connect the steps in hiring order, including handoffs to the candidate.
 need -> profile
 profile -> publish
 publish -> apply

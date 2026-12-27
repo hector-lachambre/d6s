@@ -53,7 +53,7 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
         brackets.draw(&mut canvas, shift);
         pool::draw_lanes(&mut canvas, &drawing.groups, drawing.lane_header, flow);
     }
-    let has_lanes = diagram.kind.traits.lanes;
+    let has_lanes = diagram.traits().lanes;
     for (group, frame) in drawing.groups.iter().enumerate().filter(|_| !has_lanes) {
         match diagram.groups[group].frame {
             Some(preset) => {
@@ -80,7 +80,7 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
     open_doorways(&mut canvas, &drawing, &backdrop);
 
     // The straightest links are painted last and pass over the others.
-    let has_trunks = diagram.kind.traits.trunk.is_some();
+    let has_trunks = diagram.traits().trunk.is_some();
     let mut order: Vec<usize> = (0..edges.len()).filter(|_| !has_trunks).collect();
     order.sort_by_key(|&link| (std::cmp::Reverse(winding(&drawing.links[link])), std::cmp::Reverse(link)));
     for (rank, &link) in order.iter().enumerate() {
@@ -170,7 +170,7 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
     }
     let upstream: Vec<bool> = (0..edges.len()).map(|link| reads_upstream(&drawing, link)).collect();
     let style = if is_delta { text::label(diagram.crowding()) } else { LABEL };
-    let limit = diagram.kind.traits.label_limit;
+    let limit = diagram.traits().label_limit;
     let ink = if is_delta { &theme.secondary } else { &theme.ink };
     for (link, (edge, area)) in edges.iter().zip(&drawing.labels).enumerate() {
         let Some(area) = *area else { continue };

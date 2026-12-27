@@ -1,2 +1,5 @@
 /target
 node_modules
+/site/.next/
+/site/out/
+/site/public/

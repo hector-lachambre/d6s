@@ -1,5 +1,6 @@
 entities "Online store, version 2" [delta, subtitle: "Addresses leave the customer, and an order can be paid in several times"]
 
+# Move address fields from the customer into a separate entity.
 entity customer {
   id uuid [key]
   email text [unique]
@@ -11,6 +12,8 @@ entity address [added] {
   customer_id uuid [ref: customer, label: "lives at"]
   postcode text
 }
+
+# Mark changes to individual fields on the existing order.
 entity order {
   id uuid [key]
   customer_id uuid [ref: customer, label: "places"]
@@ -18,6 +21,8 @@ entity order {
   total "integer to numeric" [changed]
   paid_at timestamp [null, removed]
 }
+
+# Each payment now records one amount against an order.
 entity payment [added] {
   id uuid [key]
   order_id uuid [ref: order, label: "is paid by"]

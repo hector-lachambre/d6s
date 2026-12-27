@@ -8,7 +8,7 @@ mod rows;
 
 use super::Kind;
 use crate::delta;
-use crate::diagnostic::{Diagnostic, Result};
+use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
 use crate::graph::{Numbered, Traits};
 use crate::model::{Change, Diagram, Group, Node};
@@ -19,14 +19,18 @@ use crate::theme::Theme;
 use language::GRAMMAR;
 use rows::{COMPONENT, Look, Row, Text, Widths};
 
+const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["columns"], "Choose a layout for the same data");
+
 pub static KIND: Kind = Kind {
+    views: &[&super::columns::VIEW],
     name: "layers",
     help: "What a system stands on, one layer above the other",
     page: include_str!("../../docs/kinds/layers.md"),
     grammar: GRAMMAR,
     traits: Traits { numbered: Numbered::Groups, ..Traits::STANDARD },
     render: Some(render),
-    warnings,
+    ..Kind::GRAPH
 };
 
 const LAYER: Look = Look {
@@ -115,9 +119,8 @@ impl<'a> Part<'a> {
         self.group.frame.is_some()
     }
 
-    /// An icon alone among names would draw the eye for no reason.
     fn has_icons(&self) -> bool {
-        !self.components.is_empty() && self.components.iter().all(|component| component.icon.is_some())
+        self.components.iter().any(|component| component.icon.is_some())
     }
 
     fn text(&self, look: &'static Look, limit: f64, fonts: &Fonts) -> Text {
@@ -161,7 +164,7 @@ impl<'a> Part<'a> {
     }
 
     fn rows(&self, width: f64, fonts: &Fonts) -> Vec<Row<'a>> {
-        rows::arrange(&self.components, width, self.has_icons(), fonts)
+        rows::arrange(&self.components, width, fonts)
     }
 
     /// The colours of its text and of its fill, which is `usual` for a layer that stays the same.
@@ -472,8 +475,7 @@ impl<'a> Crossing<'a> {
     fn new(part: Part<'a>, area: Rect, fonts: &Fonts) -> Self {
         let text = part.text(&LAYER, area.width - 2.0 * INSET, fonts);
         let title = if part.components.is_empty() { 0.0 } else { ceil8(LOWEST.max(text.height() + TITLE_AIR)) };
-        let has_icons = part.has_icons();
-        let row = |node: &&'a Node| Row::alone(node, area.width, has_icons, fonts);
+        let row = |node: &&'a Node| Row::alone(node, area.width, fonts);
         let slots = part.components.iter().map(row).collect();
         Self { part, area, text, title, slots }
     }
@@ -562,16 +564,4 @@ fn level(heights: &[f64], total: f64) -> f64 {
     let reached = |count: usize| (total - sorted[count..].iter().sum::<f64>()) / count as f64;
     let count = (1..sorted.len()).find(|&count| reached(count) <= sorted[count]).unwrap_or(sorted.len());
     if count == 0 { 0.0 } else { reached(count) }
-}
-
-/// The icons of a layer where some components have none.
-fn warnings(diagram: &Diagram) -> Vec<Diagnostic> {
-    let has_icons = |node: &Node| diagram.nodes.iter().any(|other| other.parent == node.parent && other.icon.is_some());
-    let bare = diagram.nodes.iter().filter(|node| node.icon.is_none() && has_icons(node));
-    let warning = |node: &Node| {
-        Diagnostic::at(node.span, format!("`{}` has no icon, so those of its layer are not drawn", node.name))
-            .warning()
-            .help("give one to each component of the layer, or to none")
-    };
-    bare.map(warning).collect()
 }

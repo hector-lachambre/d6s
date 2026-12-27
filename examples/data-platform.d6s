@@ -3,6 +3,7 @@ architecture "Data platform" [
   legend-dashed: "Runs on its own schedule"
 ]
 
+# Group the systems by their role in the data pipeline.
 group sources {
   store crm "CRM" [description: "accounts and contacts"]
   external events "Web events" [description: "clickstream"]
@@ -24,6 +25,7 @@ group platform "Warehouse" {
 service bi "Dashboards" [icon: chart]
 service sync "Reverse ETL" [description: "segments to the CRM", icon: pipeline]
 
+# Batch imports and streamed events both feed the raw tables.
 crm        ->  connectors "nightly"
 apis       ->  connectors "REST"
 events     ->  bus        "clicks"
@@ -34,4 +36,6 @@ models     ->  marts      "publish"
 models     ..> checks     "validate"
 marts      ->  bi         "query"
 marts      ->  sync
+
+# The dashed return link sends segments back to the CRM on a separate schedule.
 sync       ..> crm        "segments"

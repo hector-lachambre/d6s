@@ -30,6 +30,7 @@ architecture "Order processing" [legend-dashed: "Asynchronous"]
 
 person web "Web shop" [description: "Next.js"]
 
+# The group encloses the platform's own services and data stores.
 group platform "Commerce platform" {
   service gateway "API gateway" [description: "TLS, rate limits", icon: gateway]
   service order "Order service" [highlight, description: "validates and prices"]
@@ -39,12 +40,16 @@ group platform "Commerce platform" {
   service shipping [description: "labels and tracking"]
 }
 
+# Payment and shipping providers sit outside that boundary.
 external stripe [description: "card payments"]
 external carrier "Carrier API"
 
+# Solid arrows trace the request through to the database write.
 web      ->  gateway           "HTTPS"
 gateway  ->  order             "POST /orders"
 order    ->  orders            "writes"
+
+# Dashed arrows deliver the order event to both consumers.
 order    ..> events            "order.created"
 events   ..> billing, shipping
 billing  ->  stripe            "charge"
@@ -78,11 +83,13 @@ Write this in `photo-sharing.d6s`:
 ```
 architecture "Photo sharing"
 
+# Declare the visitor, the application and its two data stores.
 person visitor
 service app "Web application"
 store accounts [description: "PostgreSQL"]
 store photos [description: "object storage"]
 
+# Links use identifiers, so you can change labels without rewriting links.
 visitor -> app "HTTPS"
 app -> accounts "signs in"
 app -> photos "uploads"
@@ -111,6 +118,10 @@ The first word of a source is the kind of its diagram. Each page has a drawing a
 [one page](docs/kinds/README.md) shows a drawing of every kind. `d6s new gantt plan.d6s` writes the
 source of a page in a file of your own, ready to change.
 
+A [view](docs/views/README.md) changes the layout while keeping the same syntax and data.
+For example, add `[view: org-chart]` to the first line of a tree to draw reporting lines.
+Run `d6s new tree team.d6s --view org-chart` for a complete example.
+
 | Kind | Shows |
 |---|---|
 | [`architecture`](docs/kinds/architecture.md) | Services, stores and queues, what they send to each other, the groups they belong to |
@@ -133,7 +144,27 @@ source of a page in a file of your own, ready to change.
 | [`treemap`](docs/kinds/treemap.md) | Parts of a total as rectangles with proportional areas |
 | [`radar`](docs/kinds/radar.md) | Profiles compared on a common scale across several axes |
 | [`packet`](docs/kinds/packet.md) | Fields of a binary header at their bit offsets |
-| [`unit-grid`](docs/kinds/unit-grid.md) | A count out of 100 shown as equal cells |
+| [`heatmap`](docs/kinds/heatmap.md) | Values at the intersection of rows and columns |
+| [`line`](docs/kinds/line.md) | Trends over evenly spaced periods |
+| [`scatter`](docs/kinds/scatter.md) | Pairs of measurements on two numeric axes |
+| [`waterfall`](docs/kinds/waterfall.md) | Running totals and the changes between them |
+| [`pyramid`](docs/kinds/pyramid.md) | Ranked levels or a narrowing sequence of counts |
+| [`journey`](docs/kinds/journey.md) | Actions, touchpoints and sentiment over time |
+| [`service-blueprint`](docs/kinds/service-blueprint.md) | Customer actions and the work above and below the line of visibility |
+| [`event-modeling`](docs/kinds/event-modeling.md) | Commands, domain events and the read models they update |
+| [`kanban`](docs/kinds/kanban.md) | Work items by state with optional work in progress limits |
+| [`story-map`](docs/kinds/story-map.md) | User activities in order, sliced by release |
+| [`fishbone`](docs/kinds/fishbone.md) | Possible causes of an observed effect, grouped by category |
+| [`venn`](docs/kinds/venn.md) | Intersections between two or three sets |
+| [`matrix`](docs/kinds/matrix.md) | Relationships between rows and columns, including responsibilities and compatibility |
+| [`traceability`](docs/kinds/traceability.md) | Linked records across stages, with missing links shown explicitly |
+| [`loop`](docs/kinds/loop.md) | A repeating sequence with an optional shared record |
+| [`dependency`](docs/kinds/dependency.md) | Dependencies by depth with incoming counts and an optional cycle |
+| [`wardley`](docs/kinds/wardley.md) | Visibility and evolution of components in a value chain |
+| [`deployment`](docs/kinds/deployment.md) | Runtime instances, network boundaries and replica counts |
+| [`data-flow`](docs/kinds/data-flow.md) | Data transformations by owner and stage, with named input and output formats |
+| [`db-schema`](docs/kinds/db-schema.md) | SQL tables, column constraints, indexes and column-level foreign keys |
+| [`schedule-network`](docs/kinds/schedule-network.md) | Critical paths and total float from task durations and dependencies |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>
@@ -216,6 +247,7 @@ An extension installed this way does not update itself: install the file of the 
 
 ## Documentation
 
+- [Using d6s with LLMs](docs/llms.md)
 - [Language](docs/language.md): statements, options, icons, grid, numbers and themes
 - [Two versions in one drawing](docs/versions.md): the `delta` option and `d6s diff`
 - [Composition](docs/composition.md): lock file, spacing and steps of the compiler
