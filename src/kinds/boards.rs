@@ -75,7 +75,7 @@ pub fn validate(b: &Builder, parent: &str, child: &str) -> Result<()> {
         }
     }
     if !d.records.iter().any(|r| r.word == parent) {
-        return Err(Diagnostic::at(b.header, format!("this board needs a {parent}"))
+        return Err(Diagnostic::at(b.header, format!("this diagram needs a {parent}"))
             .help(format!("add `{parent} first {{ ... }}`")));
     }
     Ok(())

@@ -11,10 +11,12 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 |---|---|---|
 | [Architecture delta](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-architecture-delta.md) | [`architecture`](kinds/architecture.md) | Use the [`delta` option](versions.md) or `d6s diff`. |
 | [Architecture](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-architecture.md) | [`architecture`](kinds/architecture.md) |  |
+| [Axonometric plan](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-axonometric-plan.md) | [`axonometric-plan`](kinds/axonometric-plan.md) | Regular plots with building heights and open squares. |
 | [Bar chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-bar.md) | [`bar`](kinds/bar.md) | Horizontal bars. |
 | [Dependency graph](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dependency.md) | [`dependency`](kinds/dependency.md) | Dependency ranks, fan-in counts and one optional cycle. |
 | [Entity relationship model](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-er.md) | [`entities`](kinds/entities.md) |  |
 | [Event modeling](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-event-modeling.md) | [`event-modeling`](kinds/event-modeling.md) | A command, an event and a read model per stage. |
+| [Exploded axonometric](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-exploded.md) | [`exploded`](kinds/exploded.md) | Two to five rectangular parts on one vertical axis. |
 | [Fishbone](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-fishbone.md) | [`fishbone`](kinds/fishbone.md) | Ishikawa diagram with categories and one level of causes. |
 | [Flowchart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-flowchart.md) | [`flowchart`](kinds/flowchart.md) |  |
 | [Gantt](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-gantt.md) | [`gantt`](kinds/gantt.md) |  |
@@ -66,10 +68,8 @@ These kinds cover part of the subject. They do not implement the full notation.
 
 ## Types without a dedicated layout
 
-- [Axonometric plan](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-axonometric-plan.md)
 - [DP integration](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-integration.md)
 - [DP security matrix](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-security-matrix.md)
-- [Exploded axonometric](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-exploded.md)
 - [Procedure chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-procedure-chart.md)
 - [Requirement traceability](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-requirement-traceability.md)
 - [SBGN](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sbgn.md)

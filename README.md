@@ -150,6 +150,8 @@ source of a page in a file of your own, ready to change.
 | [`loop`](docs/kinds/loop.md) | A repeating sequence that updates a shared record |
 | [`dependency`](docs/kinds/dependency.md) | Dependencies by depth with incoming counts and an optional cycle |
 | [`wardley`](docs/kinds/wardley.md) | Visibility and evolution of components in a value chain |
+| [`axonometric-plan`](docs/kinds/axonometric-plan.md) | A projected site plan with building heights and open spaces |
+| [`exploded`](docs/kinds/exploded.md) | Parts separated vertically in a dimetric projection |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

@@ -6,6 +6,7 @@
 
 mod architecture;
 mod aws;
+mod axonometric_plan;
 mod bar;
 pub mod boards;
 mod chart;
@@ -14,6 +15,7 @@ mod dependency;
 mod donut;
 mod entities;
 mod event_modeling;
+mod exploded;
 mod feedback_loop;
 mod fishbone;
 mod flowchart;
@@ -28,6 +30,7 @@ mod mindmap;
 mod nesting;
 pub mod packet;
 mod polar;
+mod projection;
 mod pyramid;
 pub mod quadrant;
 mod radar;
@@ -57,7 +60,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 38] = [
+pub static ALL: [&Kind; 40] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -96,6 +99,8 @@ pub static ALL: [&Kind; 38] = [
     &feedback_loop::KIND,
     &dependency::KIND,
     &wardley::KIND,
+    &axonometric_plan::KIND,
+    &exploded::KIND,
 ];
 
 /// Draws a whole diagram.

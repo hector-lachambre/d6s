@@ -213,6 +213,8 @@ const kindIcons = {
   'loop': 'M19 7a9 9 0 1 0 1 9m-1-14v5h-5M9 12h6m-3-3v6',
   'dependency': 'M4 4h6v4H4zM14 4h6v4h-6zM9 16h6v4H9zM7 8v4h10V8m-5 4v4',
   'wardley': 'M3 3v18h18M6 6l6 5 6-4m-6 4v6M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  'axonometric-plan': 'M2 14l10-5 10 5-10 5zM7 11V6l5-3 5 3v5M7 6l5 3 5-3m-5 3v5',
+  'exploded': 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

@@ -265,5 +265,19 @@ const examples = [
     "file": "rail-planning",
     "title": "Rail journey planning",
     "source": "wardley \"Rail journey planning\" [subtitle: \"From the passenger need to the underlying services\"]\n\ncomponent trip \"Plan a trip\" [stage: product]\ncomponent routes \"Route search\" [stage: custom, evolving]\ncomponent times \"Timetables\" [stage: product]\ncomponent access \"Accessibility\" [stage: genesis]\ncomponent booking \"Seat inventory\" [stage: custom]\ncomponent data \"Open data\" [stage: commodity]\ncomponent cloud \"Compute\" [stage: commodity]\n\ntrip -> routes, times\nroutes -> access, booking\ntimes -> data\nbooking, data -> cloud\n"
+  },
+  {
+    "kind": "axonometric-plan",
+    "label": "Axonometric plan",
+    "file": "library-campus",
+    "title": "Library campus",
+    "source": "axonometric-plan \"Library campus\" [subtitle: \"Buildings by block and number of floors\"]\n\nblock north {\n  building archives \"Archives\" [floors: 4]\n  building gallery \"Gallery\" [floors: 2]\n  building offices \"Offices\" [floors: 3]\n}\nblock central {\n  building lab \"Media lab\" [floors: 2]\n  square court \"Courtyard\"\n  building hall \"Library\" [floors: 4, highlight]\n}\nblock south {\n  building cafe \"Café\" [floors: 1]\n  building theatre \"Theatre\" [floors: 2]\n  square park \"Garden\"\n}\n"
+  },
+  {
+    "kind": "exploded",
+    "label": "Exploded view",
+    "file": "pocket-console",
+    "title": "Pocket console",
+    "source": "exploded \"Pocket console\" [subtitle: \"Enclosure and internal assemblies\"]\n\npart base \"Rear shell\" [width: 18, depth: 10, thickness: 2, surface: vent, description: \"Air intake and lower enclosure\"]\npart board \"Logic board\" [width: 16, depth: 8, thickness: 1, surface: chips, highlight, description: \"Processor, memory and connectors\"]\npart panel \"Display\" [width: 13, depth: 7, thickness: 1, surface: glass, description: \"LCD and backlight\"]\npart bezel \"Front panel\" [width: 18, depth: 10, thickness: 1, surface: controls, description: \"Screen window and buttons\"]\n"
   }
 ];

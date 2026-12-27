@@ -232,4 +232,16 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="wardley.md"><img src="../../examples/rail-planning.svg" alt="Rail journey planning"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="axonometric-plan.md"><code>axonometric-plan</code></a><br>
+      A projected site plan with building heights and open spaces<br><br>
+      <a href="axonometric-plan.md"><img src="../../examples/library-campus.svg" alt="Library campus"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="exploded.md"><code>exploded</code></a><br>
+      Parts separated vertically in a dimetric projection<br><br>
+      <a href="exploded.md"><img src="../../examples/pocket-console.svg" alt="Pocket console"></a>
+    </td>
+  </tr>
 </table>
