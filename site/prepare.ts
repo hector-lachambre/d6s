@@ -26,7 +26,8 @@ for (const file of readdirSync('../examples')) {
 for (const file of ['d6s.js', 'd6s_bg.wasm']) copy('compiler/' + file, '.generated/' + file);
 
 // Use the current compiler and the checked-in layout locks for every dark preview.
-const sources = new Set(examples.map(item => 'examples/' + item.file + '.d6s'));
+const gallery = examples.flatMap(item => [item, ...item.views]);
+const sources = new Set(gallery.map(item => 'examples/' + item.file + '.d6s'));
 for (const page of pages) {
   const { body = '' } = readPage(page);
   for (const [, file] of body.matchAll(/!\[.*?\]\([./]+examples\/([\w-]+)\.svg\)/g)) {

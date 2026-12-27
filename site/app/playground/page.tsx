@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { examples, readExample } from '../../src/catalog.ts';
+import { asset } from '../../src/paths';
 import Playground from './Playground';
 import './playground.css';
 
@@ -21,7 +22,9 @@ function samples() {
     const item = featured.find(example => example.file === file) || examples.find(example => example.kind === kind);
     if (!item) throw new Error('Unknown diagram type in ' + file);
     const lock = existsSync(path + '.lock') ? readFileSync(path + '.lock', 'utf8') : null;
-    return { file, source, kind, title, label: item.label, lock };
+    const svg = 'examples/dark/' + file + '.svg';
+    const preview = existsSync('public/' + svg) ? asset(svg) : undefined;
+    return { file, source, kind, title, label: item.label, lock, preview };
   });
 }
 

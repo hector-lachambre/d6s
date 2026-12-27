@@ -29,6 +29,7 @@ test('every diagram type and view has a searchable reference page', () => {
     assert.ok(doc.includes('/' + file + '.svg'), file);
     if (anchor) assert.ok(doc.includes('id="' + anchor + '"'), anchor);
     assert.ok(doc.includes('class="source"'), reference);
+    assert.ok(read('examples/dark/' + file + '.svg').length);
     for (const ext of ['.svg', '.d6s']) assert.ok(read('examples/' + file + ext).length);
   }
   assert.ok(read('docs/kinds/index.html').includes('/docs/kinds/pyramid/'));

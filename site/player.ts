@@ -140,7 +140,9 @@ export function mountPlayer(root: HTMLElement) {
   if (mode && [...order.options].some(option => option.value === mode)) order.value = mode;
   film.enter();
   const requested = film.openLayout(Number(params.get('layout')));
-  playback(requested === undefined && !motion.matches, requested ?? (motion.matches ? 1000 : 0));
+  // An incoming page transition should land on a stable, replayable diagram.
+  const autoplay = requested === undefined && !motion.matches && !document.activeViewTransition;
+  playback(autoplay, requested ?? (autoplay ? 0 : 1000));
 
   return () => {
     controller.abort();

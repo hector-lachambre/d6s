@@ -1,17 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { CodeXml, Maximize, Minimize, Minus, Moon, Plus, Scan, Sun } from 'lucide-react';
+import DiagramTransition from '../../components/DiagramTransition';
+import Contours from '../../components/Contours';
 import type { Drawing, ThemeChoice } from '../../worker/protocol';
 
 const fit = { zoom: 1, x: 0, y: 0 };
 
-function Canvas({ svg }: { svg: string }) {
+interface CanvasProps {
+  svg?: string;
+  preview?: string;
+  transition?: string;
+}
+
+function Canvas({ svg, preview, transition }: CanvasProps) {
   const [url, setUrl] = useState<string>();
   const [view, setView] = useState(fit);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const { zoom, x, y } = view;
+  const src = url ?? preview;
 
   useEffect(() => {
+    if (!svg) return;
     const next = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     setUrl(next);
     return () => URL.revokeObjectURL(next);
@@ -55,8 +65,10 @@ function Canvas({ svg }: { svg: string }) {
         }
       }}
       onLostPointerCapture={() => { drag.current = null; }}>
-      {url && <img alt="Compiled diagram" draggable={false} src={url}
-        style={{ transform: `translate(${x}px, ${y}px) scale(${zoom})` }} />}
+      {src && <DiagramTransition name={zoom === 1 ? transition : undefined}>
+        <img alt="Compiled diagram" draggable={false} src={src}
+          style={{ transform: `translate(${x}px, ${y}px) scale(${zoom})` }} />
+      </DiagramTransition>}
     </div>
     <div className="zoom-controls">
       <button title="Zoom out" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => scale(0.8)}><Minus /></button>
@@ -67,7 +79,7 @@ function Canvas({ svg }: { svg: string }) {
   </>;
 }
 
-interface PreviewProps {
+interface PreviewProps extends Omit<CanvasProps, 'svg'> {
   drawing?: Drawing;
   busy: boolean;
   error: boolean;
@@ -77,14 +89,16 @@ interface PreviewProps {
   setExpanded: (expanded: boolean) => void;
 }
 
-export default function Preview({ drawing, busy, error, theme, setTheme, expanded, setExpanded }: PreviewProps) {
+export default function Preview({ drawing, preview, transition, busy, error, theme, setTheme, expanded, setExpanded }: PreviewProps) {
   const svg = drawing?.svg;
+  // Until the first successful compilation, the original is also the last valid preview.
+  const hasPreview = Boolean(svg || preview);
   const toggle = expanded ? 'Exit full screen' : 'Full screen';
   return <section className="preview" aria-label="Preview" aria-busy={busy}>
     <div className="pane-bar">
       <h2>Preview</h2>
       <span className="compile-state" role="status" data-state={busy ? 'busy' : error ? 'error' : 'ready'}>
-        {busy ? 'Compiling' : error ? (svg ? 'Last valid preview' : 'Error') : 'Live'}
+        {busy ? 'Compiling' : error ? (hasPreview ? 'Last valid preview' : 'Error') : 'Live'}
       </span>
       <div className="theme-switch">
         <button title="Use theme from source" aria-label="Use theme from source" aria-pressed={theme === 'source'} onClick={() => setTheme('source')}><CodeXml /></button>
@@ -95,8 +109,11 @@ export default function Preview({ drawing, busy, error, theme, setTheme, expande
         {expanded ? <Minimize /> : <Maximize />}
       </button>
     </div>
-    <div className="drawing-area" data-theme={drawing?.theme ?? theme} style={{ backgroundColor: drawing?.canvas }}>
-      {svg ? <Canvas svg={svg} /> : <p>{busy ? 'Compiling diagram…' : 'Fix the error to see your diagram.'}</p>}
+    <div className="drawing-area" data-theme={drawing?.theme ?? (preview ? 'dark' : theme)} style={{ backgroundColor: drawing?.canvas }}>
+      <Contours />
+      {hasPreview
+        ? <Canvas svg={svg} preview={preview} transition={transition} />
+        : <p>{busy ? 'Compiling diagram…' : 'Fix the error to see your diagram.'}</p>}
     </div>
   </section>;
 }

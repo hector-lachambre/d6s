@@ -8,6 +8,7 @@ export interface Sample {
   title: string;
   label: string;
   lock: string | null;
+  preview?: string;
   local?: boolean;
   name?: string;
 }

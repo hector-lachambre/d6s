@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { asset } from '../../src/paths';
 import type { ThemeChoice } from '../../worker/protocol';
-import { type DocumentState, type Sample, fromLocation, importSample, openSample, readImports } from './documents';
+import { type Sample, fromLocation, importSample, openSample, readImports } from './documents';
 
 export function useDocuments(samples: Sample[]) {
-  const [active, setActive] = useState<DocumentState | null>(null);
-  const [files, setFiles] = useState<Sample[]>([]);
+  const params = useSearchParams();
+  const [files, setFiles] = useState(readImports);
+  const [active, setActive] = useState(() => {
+    // A client navigation renders the destination before updating the address bar.
+    const url = new URL(location.href);
+    if (url.pathname !== asset('playground/')) url.hash = '';
+    url.search = params.toString();
+    return fromLocation([...samples, ...files], url);
+  });
 
   useEffect(() => {
     const read = () => {
@@ -12,7 +21,6 @@ export function useDocuments(samples: Sample[]) {
       setFiles(local);
       setActive(fromLocation([...samples, ...local], new URL(location.href)));
     };
-    read();
     window.addEventListener('hashchange', read);
     window.addEventListener('popstate', read);
     return () => {
@@ -22,7 +30,7 @@ export function useDocuments(samples: Sample[]) {
   }, [samples]);
 
   function select(sample: Sample, theme: ThemeChoice) {
-    if (sample === active?.sample && !active.shared) return;
+    if (sample === active.sample && !active.shared) return;
     const url = new URL(location.href);
     url.searchParams.set('example', sample.file);
     url.hash = '';

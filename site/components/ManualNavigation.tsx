@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { asset, doc, repo } from '../src/paths.ts';
+import { Menu, X } from 'lucide-react';
+import Wordmark from './Wordmark';
+import { doc, repo } from '../src/paths.ts';
 import type { Sections } from '../src/docs';
 import Search from './Search';
 
@@ -47,17 +49,18 @@ export default function ManualNavigation({ sections, children }: { sections: Sec
   return <>
     <Link className="skip" href={doc(path) + '#content'}>Skip to content</Link>
     <header><div>
-      <button ref={menu} id="menu" aria-label="Navigation" aria-expanded={open} aria-controls="sections"
-        onClick={() => setOpen(!open)}>☰</button>
-      <Link href="/" aria-label="d6s home"><img src={asset('assets/brand/logo-dark.svg')} width="56" height="34" alt="d6s" /></Link>
-      <Link className="brand" href={doc()}>Documentation</Link>
+      <Wordmark />
+      <Link className="section-title" href={doc()}>Documentation</Link>
       <Search />
+      <button ref={menu} id="menu" aria-label="Navigation" aria-expanded={open} aria-controls="sections"
+        onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
       <Link className="home" href="/playground/" prefetch={false}>Playground</Link>
       <Link className="home" href="/#examples">Examples</Link>
       <a className="home" href={repo}>GitHub ↗</a>
     </div></header>
     <div className="layout">
       <nav ref={nav} id="sections" className={open ? 'open' : undefined} aria-label="Documentation">
+        <Link className="mobile-playground" href="/playground/" prefetch={false}>Playground</Link>
         {Object.entries(sections).map(([name, list]) => {
           const links = list.map(([key, label]) => <Link key={key} href={doc(key)} prefetch={false}
             aria-current={key === path ? 'page' : undefined} onClick={() => setOpen(false)}>{label}</Link>);

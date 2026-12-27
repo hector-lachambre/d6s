@@ -1,5 +1,5 @@
 .playground {
-  --bg: #091525;
+  --bg: var(--site-bg);
   --line: #233750;
   --panel: #0e1d31;
   --hover: #1b324e;
@@ -15,7 +15,6 @@
   font: 14px/1.5 Inter, sans-serif;
   color-scheme: dark;
 }
-.playground[aria-busy] { align-items: center; justify-content: center }
 .playground {
   *, *::before, *::after { box-sizing: border-box }
   header, nav, h2, .pane-bar, footer, .zoom-controls, .theme-switch, .search-bar, .compile-state {
@@ -25,12 +24,11 @@
   header {
     gap: 20px;
     flex: none;
-    height: 66px;
-    padding: 0 22px;
+    height: var(--header-height);
+    padding-inline: var(--nav-gutter);
     border-bottom: 1px solid var(--line);
   }
   h1, h2 { margin: 0; font-weight: 600 }
-  h1 { padding-left: 18px; border-left: 1px solid #354c67; font-size: 17px; letter-spacing: -.3px }
   nav { margin-left: auto; gap: 8px }
   button, a {
     padding: 0;
@@ -68,7 +66,7 @@
   }
   #export-menu {
     margin: 0;
-    inset: 56px 18px auto auto;
+    inset: calc(var(--header-height) - 10px) var(--nav-gutter) auto auto;
     padding: 6px;
     min-width: 174px;
   }
@@ -87,6 +85,7 @@
   .manual-copy { width: min(92vw, 420px); padding: 12px }
   .manual-copy textarea { display: block; width: 100%; height: 120px }
   main { display: flex; flex: 1; min-height: 0 }
+  .loading { align-items: center; justify-content: center; color: var(--muted) }
   section { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
   .editor-pane { width: var(--width) }
   .divider { width: 1px; cursor: col-resize; position: relative; background: var(--line); z-index: 3; touch-action: none }
@@ -146,13 +145,19 @@
     isolation: isolate;
     background: #101925 radial-gradient(#8ebfff1c .8px, transparent 1px) center / 20px 20px;
   }
+  .topography {
+    opacity: .34;
+    mask-image: radial-gradient(ellipse 50% 34% at 0 110%, black, transparent),
+      radial-gradient(ellipse 25% 44% at 109% 0, black, transparent);
+  }
+  .drawing-area[data-theme=light] .topography { opacity: .15 }
   .drawing-area[data-theme=light] { background: #fff radial-gradient(#36598622 .8px, transparent 1px) center / 20px 20px; color: #22354c }
   /* Blend the grid through the canvas without modifying the standalone SVG. */
-  .canvas { position: absolute; inset: 0; overflow: hidden; padding: 16px 8px 50px; user-select: none; mix-blend-mode: lighten }
+  .canvas { display: flex; align-items: center; position: absolute; inset: 0; overflow: hidden; padding: 16px 8px 50px; user-select: none; mix-blend-mode: lighten }
   .canvas[data-pan=true] { cursor: grab; touch-action: none }
   .canvas[data-pan=true]:active { cursor: grabbing }
   .drawing-area[data-theme=light] .canvas { mix-blend-mode: darken }
-  .canvas img { width: 100%; height: 100%; object-fit: contain; pointer-events: none }
+  .canvas img { width: 100%; max-height: 100%; object-fit: contain; pointer-events: none }
   .zoom-controls {
     position: absolute;
     bottom: 20px;
@@ -168,20 +173,19 @@
   .toast:not(:empty) { position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 12px 16px; width: max-content; max-width: 90vw; background: #204269; border: 1px solid #476991; color: white; border-radius: 8px; box-shadow: 0 6px 30px #0003 }
   &[data-expanded=true] :is(.editor-pane, .divider, header) { display: none }
   @media (max-width: 980px) {
-    header { gap: 14px; padding-inline: 14px }
+    header { gap: 14px }
     nav { gap: 2px }
     .pane-bar { padding-inline: 12px }
     .cm-scroller { font-size: 13px }
     .cm-lineNumbers .cm-gutterElement { line-height: 23px }
   }
   @media (max-width: 780px) {
-    header { height: 54px; gap: 10px }
-    header img { width: 50px; height: auto }
+    header { gap: 10px }
     header button, nav a { padding-inline: 9px }
-    nav span, h1 { display: none }
+    nav span { display: none }
+    h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
     .examples-button svg:first-child { display: none }
     .export-button { gap: 4px }
-    #export-menu { inset: 48px 8px auto auto }
     main { flex-direction: column-reverse }
     .editor-pane { width: 100%; height: 51%; border-top: 1px solid var(--line) }
     .divider { display: none }
@@ -196,7 +200,7 @@
     .cm-lineNumbers .cm-gutterElement { min-width: 32px; padding-right: 6px; line-height: 23px }
   }
   @media (max-width: 380px) {
-    header { gap: 6px; padding-inline: 8px }
+    header { gap: 6px }
     header button, nav a { padding-inline: 6px }
     .export-button svg:last-child { display: none }
     .preview .pane-bar { padding-inline: 8px }

@@ -8,10 +8,10 @@ const base = (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/';
 const root = resolve('out');
 const url = 'http://127.0.0.1' + base;
 
-async function openBrowser(t: TestContext) {
+async function openBrowser(t: TestContext, reducedMotion: 'reduce' | 'no-preference' = 'reduce') {
   const browser = await chromium.launch({ channel: 'chrome' });
   t.after(() => browser.close());
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const page = await browser.newPage({ reducedMotion });
   page.setDefaultTimeout(8000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -93,6 +93,10 @@ test('the exported App Router navigates without a server or a document reload', 
   await page.goForward();
   await page.waitForSelector('#demo #drawing');
   assert.equal(await frames.count(), 9);
+  const gallery = page.locator('#examples');
+  assert.equal(await gallery.locator('#example').getAttribute('src'), base + 'examples/dark/gitflow.svg');
+  await gallery.getByRole('button', { name: 'Light theme' }).click();
+  assert.equal(await gallery.locator('#export').getAttribute('href'), base + 'examples/gitflow.svg');
   await page.fill('#find-kind', 'classes');
   await page.press('#find-kind', 'Enter');
   await page.click('#raw');
@@ -109,6 +113,45 @@ test('the exported App Router navigates without a server or a document reload', 
   assert.deepEqual(errors, []);
 });
 
+test('a diagram moves into the editor before the compiler loads, without replacing drafts', async t => {
+  const { page, errors } = await openBrowser(t, 'no-preference');
+  const compiler = Promise.withResolvers<void>();
+  await page.route('**/compiler/d6s_bg.wasm', async route => {
+    await compiler.promise;
+    await route.fallback();
+  });
+  await page.goto(url);
+  await page.waitForSelector('#filmstrip button', { state: 'attached' });
+  await page.evaluate(() => {
+    document.addEventListener('animationstart', event => {
+      if (event.animationName === 'redraw') document.documentElement.dataset.transfer = event.pseudoElement;
+    });
+  });
+  await page.locator('.intro .primary').click();
+  await page.waitForSelector('html[data-transfer="::view-transition-new(film)"]');
+  const preview = page.locator('.canvas img');
+  await preview.waitFor();
+  assert.equal(await preview.getAttribute('src'), base + 'examples/dark/order-processing.svg');
+  assert.equal(await page.locator('.preview').getAttribute('aria-busy'), 'true');
+  await page.locator('.cm-content').focus();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('invalid');
+  compiler.resolve();
+  await page.locator('.diagnostics').waitFor();
+  assert.equal(await page.locator('.compile-state').textContent(), 'Last valid preview');
+  assert.equal(await preview.getAttribute('src'), base + 'examples/dark/order-processing.svg');
+
+  await page.locator('header nav a').click();
+  await page.waitForSelector('#content h1');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#menu').click();
+  await page.locator('#sections .mobile-playground').click();
+  await page.locator('.diagnostics').waitFor();
+  assert.equal(await page.locator('.cm-content').innerText(), 'invalid');
+  assert.equal(await preview.count(), 0);
+  assert.deepEqual(errors, []);
+});
+
 test('the exported playground edits, shares and downloads diagrams locally', async t => {
   const { page, errors } = await openBrowser(t);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -122,7 +165,7 @@ test('the exported playground edits, shares and downloads diagrams locally', asy
 
   await page.goto(url + 'docs/kinds/pyramid/');
   await page.locator('figure a[href*="example=registration-funnel"]').first().click();
-  await image.waitFor();
+  await page.locator('.canvas img[src^="blob:"]').waitFor();
   assert.ok(page.url().endsWith('/playground/?example=registration-funnel'));
   const src = await image.getAttribute('src');
   await replace('architecture "Test"\nservice api\napi -> missing');

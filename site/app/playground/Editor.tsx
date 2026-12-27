@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef } from 'react';
+import { useLayoutEffect, useImperativeHandle, useRef } from 'react';
 import type { Diagnostic, Position } from '../../worker/protocol';
 import type { Compiler } from './compiler';
 import type { CompletionContext } from '@codemirror/autocomplete';
@@ -101,7 +101,7 @@ export default function Editor({ ref, compiler, initial, onChange, onCursor }: E
     },
   }), []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!container.current) return;
     const editor = new EditorView({
       parent: container.current,

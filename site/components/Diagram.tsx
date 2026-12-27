@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useRef } from 'react';
+import DiagramTransition from './DiagramTransition';
 import { asset } from '../src/paths.ts';
 
 export default function Diagram({ file, alt }: { file: string; alt: string }) {
@@ -18,9 +19,11 @@ export default function Diagram({ file, alt }: { file: string; alt: string }) {
 
   return <>
     <figure className={light ? 'light' : undefined}>
-      <a className="drawing" href={src} onClick={expand} aria-label={'Expand diagram: ' + alt}>
-        <img src={src} alt={alt} />
-      </a>
+      <DiagramTransition name={'example-' + file}>
+        <a className="drawing" href={src} onClick={expand} aria-label={'Expand diagram: ' + alt}>
+          <img src={src} alt={alt} />
+        </a>
+      </DiagramTransition>
       <figcaption>
         <button type="button" className="theme" onClick={() => setLight(!light)}>{light ? 'Dark theme' : 'Light theme'}</button>
         <Link prefetch={false} href={'/playground/?example=' + file}>Edit</Link>

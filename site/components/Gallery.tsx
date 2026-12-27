@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { Moon, Sun } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import DiagramTransition from './DiagramTransition';
 import { asset, doc, repo } from '../src/paths.ts';
 import { kindIcons } from '../src/kind-icons';
 import Source from './Source';
@@ -19,11 +21,13 @@ function sizePreview(img: HTMLImageElement) {
 
 function Preview({ item, selector }: { item: Example; selector: React.ReactNode }) {
   const [raw, setRaw] = useState(false);
+  const [light, setLight] = useState(false);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const file = 'examples/' + item.file;
-  const svg = asset(file + '.svg');
+  const svg = asset('examples/' + (light ? '' : 'dark/') + item.file + '.svg');
+  const theme = light ? 'Dark theme' : 'Light theme';
   useLayoutEffect(() => {
     setZoom(null);
     if (image.current?.complete) sizePreview(image.current);
@@ -56,6 +60,9 @@ function Preview({ item, selector }: { item: Example; selector: React.ReactNode 
         <button aria-pressed={raw} id="raw" onClick={() => { setZoom(null); setRaw(true); }}>Source</button>
       </div>
       {selector}
+      {!raw && <button aria-label={theme} title={theme} onClick={() => setLight(!light)}>
+        {light ? <Moon /> : <Sun />}
+      </button>}
       {raw && <Copy text={item.source} target="example-code" label="Copy example source" />}
       <a id="export" href={raw ? asset(file + '.d6s') : svg} download aria-label={download} title={download}>
         <svg viewBox="0 0 24 24"><use href="#download" /></svg>
@@ -64,11 +71,13 @@ function Preview({ item, selector }: { item: Example; selector: React.ReactNode 
         <svg viewBox="0 0 24 24"><use href="#expand" /></svg>
       </a>
     </div>
-    <div className="viewport" ref={viewport} hidden={raw}>
-      <button id="zoom" aria-pressed={!!zoom} aria-label="Zoom diagram" onClick={toggle}>
-        <img ref={image} id="example" src={svg} alt={item.title + ' (' + item.label + ')'} loading="lazy"
-          onLoad={event => sizePreview(event.currentTarget)} />
-      </button>
+    <div className="viewport" ref={viewport} hidden={raw} data-theme={light ? 'light' : 'dark'}>
+      <DiagramTransition name={zoom || raw ? undefined : 'example-' + item.file}>
+        <button id="zoom" aria-pressed={!!zoom} aria-label="Zoom diagram" onClick={toggle}>
+          <img ref={image} id="example" src={svg} alt={item.title + ' (' + item.label + ')'} loading="lazy"
+            onLoad={event => sizePreview(event.currentTarget)} />
+        </button>
+      </DiagramTransition>
     </div>
     <pre key={file} hidden={!raw} tabIndex={0}><Source id="example-code" text={item.source} /></pre>
     <figcaption>

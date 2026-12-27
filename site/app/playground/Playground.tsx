@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BookOpen, Link2, X } from 'lucide-react';
-import { asset, doc } from '../../src/paths';
+import Wordmark from '../../components/Wordmark';
+import { doc } from '../../src/paths';
 import { createCompiler, maxLength, type Compiler } from './compiler';
 import SourcePane from './SourcePane';
 import Examples from './Examples';
@@ -41,6 +43,10 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
   const { sample, shared } = active;
   const [source, setSource] = useState(active.initial);
   const [theme, setTheme] = useState(active.theme);
+  const example = useSearchParams().get('example');
+  const preview = active.initial === sample.source && active.theme === 'dark' ? sample.preview : undefined;
+  const original = source === sample.source && theme === 'dark';
+  const transition = example ? 'example-' + sample.file : 'film';
   const filename = shared ? 'shared' : sample.name || sample.file;
   const [width, setWidth] = useState(42);
   const [expanded, setExpanded] = useState(false);
@@ -89,8 +95,8 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
 
   return <div className="playground" data-expanded={expanded}>
     <header>
-      <Link href="/" aria-label="d6s home"><img src={asset('assets/brand/logo-dark.svg')} width="58" height="34" alt="d6s" /></Link>
-      <h1>Playground</h1>
+      <Wordmark />
+      <h1 className="section-title">Playground</h1>
       <Examples samples={samples} current={sample} onSelect={item => select(item, theme)} />
       <nav aria-label="Playground">
         <Link href={doc()} aria-label="Docs" title="Documentation"><BookOpen /><span>Docs</span></Link>
@@ -104,7 +110,8 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
         onChange={change} open={open} notify={notify} copy={() => copy(source, 'Source copied')}
         error={!!error} messages={messages} retry={retry} />
       <Divider width={width} setWidth={setWidth} />
-      <Preview drawing={drawing} busy={busy} error={!!error} theme={theme} setTheme={setTheme} expanded={expanded} setExpanded={setExpanded} />
+      <Preview preview={preview} transition={original ? transition : undefined}
+        drawing={drawing} busy={busy} error={!!error} theme={theme} setTheme={setTheme} expanded={expanded} setExpanded={setExpanded} />
     </main>
     <div role="status" className="toast">{notice}</div>
     <dialog ref={fallback} className="manual-copy" aria-label="Copy to clipboard">
@@ -114,13 +121,25 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
   </div>;
 }
 
-export default function Playground({ samples }: { samples: Sample[] }) {
+function Documents({ samples }: { samples: Sample[] }) {
   const [compiler] = useState(createCompiler);
   useEffect(() => () => compiler.stop(), [compiler]);
 
   const { active, files, select, open } = useDocuments(samples);
-  if (!active) return <div className="playground" aria-busy="true">Loading playground…</div>;
   const key = active.shared ? 'shared:' + active.theme + ':' + active.initial : active.sample.file;
   return <Workspace key={key} active={active} compiler={compiler} samples={[...files, ...samples]}
     select={select} open={open} />;
+}
+
+// Only the browser has the URL fragment and session drafts. Hydrate the static
+// shell on a direct visit, but render the editor immediately on a client navigation.
+const subscribe = () => () => {};
+
+export default function Playground({ samples }: { samples: Sample[] }) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  if (ready) return <Documents samples={samples} />;
+  return <div className="playground">
+    <header><Wordmark /><h1 className="section-title">Playground</h1></header>
+    <main className="loading" aria-busy="true"><p role="status">Loading playground…</p></main>
+  </div>;
 }

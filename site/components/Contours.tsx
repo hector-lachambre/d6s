@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 function elevation(x: number, y: number) {
   const u = x + .036 * Math.sin(11 * y + 3 * x) + .018 * Math.sin(21 * x + 7 * y);
@@ -15,7 +15,8 @@ function elevation(x: number, y: number) {
 // twice, so even on a large display only two rows need to stay in memory.
 function drawContours(canvas: HTMLCanvasElement) {
   const { offsetWidth: width, offsetHeight: height } = canvas;
-  const scale = Math.min(devicePixelRatio, 2);
+  if (!width || !height) return;
+  const scale = Math.min(devicePixelRatio, 2, Math.sqrt(3200000 / (width * height)));
   canvas.width = width * scale;
   canvas.height = height * scale;
   const ctx = canvas.getContext('2d');
@@ -64,16 +65,22 @@ function contourLevels(width: number) {
   return Math.min(42, Math.max(1, Math.round(width / 36)));
 }
 
-export default function Contours() {
+export default function Contours({ interactive = false }: { interactive?: boolean }) {
   const terrain = useRef<HTMLCanvasElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
 
+  useLayoutEffect(() => {
+    const canvas = terrain.current!;
+    const observer = new ResizeObserver(() => drawContours(canvas));
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
+    if (!interactive) return;
     const canvas = terrain.current!;
     const overlay = surface.current!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const observer = new ResizeObserver(() => drawContours(canvas));
-    observer.observe(canvas);
     let disposed = false;
     let loading = false;
     let last: PointerEvent;
@@ -99,14 +106,13 @@ export default function Contours() {
     window.addEventListener('pointermove', start, { passive: true });
     return () => {
       disposed = true;
-      observer.disconnect();
       window.removeEventListener('pointermove', start);
       detach?.();
     };
-  }, []);
+  }, [interactive]);
 
-  return <>
-    <canvas className="contours" aria-hidden="true" ref={terrain} />
-    <canvas className="contours interactive" aria-hidden="true" ref={surface} />
-  </>;
+  return <div className="topography" aria-hidden="true">
+    <canvas className="contours" ref={terrain} />
+    {interactive && <canvas className="contours interactive" ref={surface} />}
+  </div>;
 }

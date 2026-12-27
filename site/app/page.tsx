@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { examples, exampleGroups } from '../src/catalog.ts';
 import { asset, siteUrl } from '../src/paths.ts';
 import Contours from '../components/Contours';
+import Wordmark from '../components/Wordmark';
 import Film from '../components/Film';
 import Gallery from '../components/Gallery';
 import Install from '../components/Install';
@@ -39,7 +40,7 @@ export default function Home() {
     </svg>
 
     <header className="wrap">
-      <Link href="/#top" aria-label="d6s home"><img src={asset('assets/brand/logo-dark.svg')} alt="d6s" width="69" height="40" /></Link>
+      <Wordmark home />
       <nav aria-label="Main">
         <Link href="/#examples">Examples</Link>
         <Link href="/docs/">Documentation</Link>
@@ -51,7 +52,7 @@ export default function Home() {
 
     <main id="main" tabIndex={-1}>
       <div className="hero">
-        <Contours />
+        <Contours interactive />
         <section className="intro" aria-labelledby="title">
           <h1 id="title">Diagrams as code</h1>
           <p>Describe your system in plain text. d6s places the nodes, routes the links and exports your diagram as SVG or PNG.</p>
