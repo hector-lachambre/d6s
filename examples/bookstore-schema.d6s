@@ -1,0 +1,28 @@
+db-schema "Bookstore schema" [subtitle: "Orders, line items and catalogue references"]
+
+table customer "shop.customer" {
+  column customer-id "id" [type: "uuid", key]
+  column email "email" [type: "text", unique]
+  column joined "created_at" [type: "timestamp"]
+}
+
+table orders "shop.orders" {
+  column order-id "id" [type: "uuid", key]
+  column buyer "customer_id" [type: "uuid", ref: customer-id]
+  column placed "placed_at" [type: "timestamp"]
+  index recent "recent_orders" [columns: buyer, placed]
+}
+
+table book "shop.book" {
+  column book-id "id" [type: "uuid", key]
+  column isbn "isbn" [type: "char(13)", unique]
+  column name "title" [type: "text"]
+  column edition "edition" [type: "integer", null]
+}
+
+table line "shop.order_line" {
+  column line-id "id" [type: "bigint", key]
+  column parent "order_id" [type: "uuid", ref: order-id, cascade]
+  column title "book_id" [type: "uuid", ref: book-id]
+  column amount "quantity" [type: "integer"]
+}

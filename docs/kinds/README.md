@@ -328,4 +328,16 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="org-chart.md"><img src="../../examples/festival-teams.svg" alt="Festival production"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="db-schema.md"><code>db-schema</code></a><br>
+      SQL tables, column constraints, indexes and column-level foreign keys<br><br>
+      <a href="db-schema.md"><img src="../../examples/bookstore-schema.svg" alt="Bookstore schema"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="schedule-network.md"><code>schedule-network</code></a><br>
+      Critical paths and total float from task durations and dependencies<br><br>
+      <a href="schedule-network.md"><img src="../../examples/exhibition-schedule.svg" alt="Exhibition opening"></a>
+    </td>
+  </tr>
 </table>

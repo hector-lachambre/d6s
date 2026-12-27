@@ -166,6 +166,8 @@ source of a page in a file of your own, ready to change.
 | [`data-flow`](docs/kinds/data-flow.md) | Data transformations by owner and stage, with named input and output formats |
 | [`nested`](docs/kinds/nested.md) | Containment boundaries from the broadest scope to the most specific |
 | [`org-chart`](docs/kinds/org-chart.md) | Reporting lines, responsibilities and contact routes |
+| [`db-schema`](docs/kinds/db-schema.md) | SQL tables, column constraints, indexes and column-level foreign keys |
+| [`schedule-network`](docs/kinds/schedule-network.md) | Critical paths and total float from task durations and dependencies |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

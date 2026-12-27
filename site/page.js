@@ -229,6 +229,8 @@ const kindIcons = {
   'data-flow': 'M3 5h18M3 12h18M3 19h18M7 3v18m6-18v18',
   'nested': 'M2 3h20v18H2zM5 7h14v11H5zm3 4h8v4H8z',
   'org-chart': 'M9 2h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 7v5m-6 4v-4h12v4',
+  'db-schema': 'M3 3h7v10H3zM3 7h7m4 4h7v10h-7zm0 4h7M10 10h2v8h2',
+  'schedule-network': 'M2 9h5v6H2zm8-6h5v6h-5zm0 12h5v6h-5zm8-6h4v6h-4zM7 12l3-6m-3 6 3 6m5 0 3-6m-3-6 3 6',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

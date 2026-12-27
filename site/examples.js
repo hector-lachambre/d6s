@@ -377,5 +377,19 @@ const examples = [
     "file": "festival-teams",
     "title": "Festival production",
     "source": "org-chart \"Festival production\" [subtitle: \"Responsibilities and contact routes\"]\n\nowner office \"Festival director\" [contact: \"#production\", description: \"Programme and budget\", highlight] {\n  owner artists \"Artists\" [contact: \"#artists\", description: \"Bookings and contracts\"] {\n    owner music \"Music lead\" [contact: \"#music\", description: \"Concerts\"]\n    owner theatre \"Theatre lead\" [contact: \"#theatre\", description: \"Performances\"]\n  }\n  owner venue \"Venue manager\" [contact: \"#venue\", description: \"Site operations\"] {\n    owner stage \"Stage manager\" [contact: \"#stage\", description: \"Stage changes\"]\n    owner sound \"Sound lead\" [contact: \"#audio\", description: \"Audio production\"]\n  }\n  owner public \"Audience team\" [contact: \"#audience\", description: \"Visitor services\"] {\n    owner tickets \"Box office\" [contact: \"#tickets\", description: \"Reservations\"]\n    owner access \"Access lead\" [description: \"Accessibility\", vacant]\n  }\n}\n"
+  },
+  {
+    "kind": "db-schema",
+    "label": "Database schema",
+    "file": "bookstore-schema",
+    "title": "Bookstore schema",
+    "source": "db-schema \"Bookstore schema\" [subtitle: \"Orders, line items and catalogue references\"]\n\ntable customer \"shop.customer\" {\n  column customer-id \"id\" [type: \"uuid\", key]\n  column email \"email\" [type: \"text\", unique]\n  column joined \"created_at\" [type: \"timestamp\"]\n}\n\ntable orders \"shop.orders\" {\n  column order-id \"id\" [type: \"uuid\", key]\n  column buyer \"customer_id\" [type: \"uuid\", ref: customer-id]\n  column placed \"placed_at\" [type: \"timestamp\"]\n  index recent \"recent_orders\" [columns: buyer, placed]\n}\n\ntable book \"shop.book\" {\n  column book-id \"id\" [type: \"uuid\", key]\n  column isbn \"isbn\" [type: \"char(13)\", unique]\n  column name \"title\" [type: \"text\"]\n  column edition \"edition\" [type: \"integer\", null]\n}\n\ntable line \"shop.order_line\" {\n  column line-id \"id\" [type: \"bigint\", key]\n  column parent \"order_id\" [type: \"uuid\", ref: order-id, cascade]\n  column title \"book_id\" [type: \"uuid\", ref: book-id]\n  column amount \"quantity\" [type: \"integer\"]\n}\n"
+  },
+  {
+    "kind": "schedule-network",
+    "label": "Schedule network",
+    "file": "exhibition-schedule",
+    "title": "Exhibition opening",
+    "source": "schedule-network \"Exhibition opening\" [subtitle: \"Finish-to-start dependencies in days\", unit: \"d\"]\n\ntask brief \"Brief\" [duration: 1]\ntask artwork \"Artwork\" [duration: 4]\ntask permits \"Permits\" [duration: 2]\ntask print \"Printing\" [duration: 1.5]\ntask delivery \"Delivery\" [duration: 2]\ntask install \"Installation\" [duration: 1]\ntask open \"Opening\" [duration: 0.5]\n\nbrief -> artwork, permits\nartwork -> print\npermits -> delivery\nprint, delivery -> install\ninstall -> open\n"
   }
 ];

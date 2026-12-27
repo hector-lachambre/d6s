@@ -14,6 +14,7 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Axonometric plan](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-axonometric-plan.md) | [`axonometric-plan`](kinds/axonometric-plan.md) | Regular plots with building heights and open squares. |
 | [Bar chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-bar.md) | [`bar`](kinds/bar.md) | Horizontal bars. |
 | [Data flow](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-data-flow.md) | [`data-flow`](kinds/data-flow.md) | Adjacent data transfers with type checking across a grid of roles and phases. |
+| [Database schema](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-db-schema.md) | [`db-schema`](kinds/db-schema.md) | Row-anchored foreign keys, delete cascades, primary keys and indexes. |
 | [Dependency graph](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dependency.md) | [`dependency`](kinds/dependency.md) | Dependency ranks, fan-in counts and one optional cycle. |
 | [Deployment](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-deployment.md) | [`deployment`](kinds/deployment.md) | Network boundaries and instance counts on the graph layout engine. |
 | [DP integration](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-integration.md) | [`dp-integration`](kinds/dp-integration.md) | Protocol-labelled inputs and outputs grouped by interface. |
@@ -46,6 +47,7 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Sankey](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sankey.md) | [`sankey`](kinds/sankey.md) |  |
 | [SBGN](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sbgn.md) | [`sbgn`](kinds/sbgn.md) | Single-compartment process description subset with typed arcs. |
 | [Scatter plot](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-scatter.md) | [`scatter`](kinds/scatter.md) | Two independent linear scales. |
+| [Schedule network](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-schedule-network.md) | [`schedule-network`](kinds/schedule-network.md) | Exact decimal forward and backward passes on connected task networks. |
 | [Sequence](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sequence.md) | [`sequence`](kinds/sequence.md) |  |
 | [Service blueprint](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-service-blueprint.md) | [`service-blueprint`](kinds/service-blueprint.md) | Stages, visible and internal actions, optional support. |
 | [State machine](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-state.md) | [`states`](kinds/states.md) |  |
@@ -61,12 +63,3 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Venn diagram](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-venn.md) | [`venn`](kinds/venn.md) | Two or three qualitative sets with named intersections. |
 | [Wardley map](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-wardley.md) | [`wardley`](kinds/wardley.md) | Four evolution bands with visibility inferred from dependency depth. |
 | [Waterfall](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-waterfall.md) | [`waterfall`](kinds/waterfall.md) | Exact gains, losses and non-negative running balances. |
-
-## Related layouts
-
-These kinds cover part of the subject. They do not implement the full notation.
-
-| Diagram Design reference | d6s kind | Notes |
-|---|---|---|
-| [Database schema](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-db-schema.md) | [`entities`](kinds/entities.md) | Fields and foreign keys, with relations between tables. |
-| [Schedule network](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-schedule-network.md) | [`gantt`](kinds/gantt.md) | Task dates and dependencies on a calendar. |

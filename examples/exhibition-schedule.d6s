@@ -1,0 +1,15 @@
+schedule-network "Exhibition opening" [subtitle: "Finish-to-start dependencies in days", unit: "d"]
+
+task brief "Brief" [duration: 1]
+task artwork "Artwork" [duration: 4]
+task permits "Permits" [duration: 2]
+task print "Printing" [duration: 1.5]
+task delivery "Delivery" [duration: 2]
+task install "Installation" [duration: 1]
+task open "Opening" [duration: 0.5]
+
+brief -> artwork, permits
+artwork -> print
+permits -> delivery
+print, delivery -> install
+install -> open

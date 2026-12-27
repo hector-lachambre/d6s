@@ -12,6 +12,7 @@ pub mod boards;
 mod chart;
 mod classes;
 mod data_flow;
+mod db_schema;
 mod dependency;
 mod deployment;
 mod donut;
@@ -51,6 +52,7 @@ mod sankey;
 mod sbgn;
 mod scale;
 mod scatter;
+mod schedule_network;
 mod sequence;
 pub mod series;
 mod service_blueprint;
@@ -74,7 +76,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 54] = [
+pub static ALL: [&Kind; 56] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -129,6 +131,8 @@ pub static ALL: [&Kind; 54] = [
     &data_flow::KIND,
     &nested::KIND,
     &org_chart::KIND,
+    &db_schema::KIND,
+    &schedule_network::KIND,
 ];
 
 /// Draws a whole diagram.
