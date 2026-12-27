@@ -36,8 +36,12 @@ jobs:
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
         continue-on-error: true
-      - run: node --test site/film.test.cjs
-      - run: node site/catalog.cjs --check
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --prefix site --ignore-scripts
+      - run: npm run build --prefix site
+      - run: npm test --prefix site
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
 

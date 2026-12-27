@@ -1,0 +1,13 @@
+{
+  "name": "d6s-site",
+  "private": true,
+  "scripts": {
+    "build": "node catalog.cjs --check && node build.mjs",
+    "test": "node --test *.test.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "marked": "18.4.4",
+    "three": "0.188.0"
+  }
+}

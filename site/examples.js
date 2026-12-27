@@ -171,7 +171,8 @@ const examples = [
         "file": "field-feedback",
         "title": "Field observations",
         "source": "loop \"Field observations\" [subtitle: \"Each survey updates the same record\"]\n\nhub record \"Field journal\"\nstation plan \"Plan a route\"\nstation observe \"Identify species\"\nstation collect \"Take notes\"\nstation review \"Review sightings\"\nstation compare \"Compare seasons\"\nstation revise \"Update the map\"\n",
-        "reference": "kinds/loop"
+        "reference": "kinds/loop",
+        "anchor": "shared-record"
       }
     ]
   },
@@ -502,10 +503,20 @@ const examples = [
     "group": "Charts",
     "kind": "pyramid",
     "label": "Pyramid and funnel",
-    "file": "registration-funnel",
-    "title": "Workshop registrations",
-    "source": "pyramid \"Workshop registrations\" [subtitle: \"Share of visitors who reached each stage\"]\n\nstage page \"Event page\" [value: 2400]\nstage form \"Registration form\" [value: 1740]\nstage submitted \"Submitted\" [value: 1260]\nstage confirmed \"Confirmed\" [value: 980]\nstage arrived \"Attended\" [value: 750, highlight]\n",
+    "file": "test-pyramid",
+    "title": "Software tests",
+    "source": "pyramid \"Software tests\"\n\nlevel system \"End-to-end tests\" [icon: browser]\nlevel integration \"Integration tests\" [icon: pipeline]\nlevel unit \"Unit tests\" [icon: code, highlight]\n",
     "reference": "kinds/pyramid",
-    "views": []
+    "views": [
+      {
+        "kind": "pyramid",
+        "label": "Funnel",
+        "file": "registration-funnel",
+        "title": "Workshop registrations",
+        "source": "pyramid \"Workshop registrations\" [subtitle: \"Share of visitors who reached each stage\"]\n\nstage page \"Event page\" [value: 2400]\nstage form \"Registration form\" [value: 1740]\nstage submitted \"Submitted\" [value: 1260]\nstage confirmed \"Confirmed\" [value: 980]\nstage arrived \"Attended\" [value: 750, highlight]\n",
+        "reference": "kinds/pyramid",
+        "anchor": "funnel"
+      }
+    ]
   }
 ];

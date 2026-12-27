@@ -7,7 +7,7 @@ computes the dates, the critical path and the slack.
 |---|---|---|
 | `gantt` | `task`, `milestone` | One row for each task, in the order of the source, on a scale proportional to its working days |
 
-![Schedule of a website redesign](../../examples/website-redesign.svg)
+![Schedule of an office move](../../examples/office-move.svg)
 
 ```
 gantt "Office move" [start: 2027-03-01, legend-highlight: "What the team waits for"]

@@ -91,7 +91,9 @@ nav a { padding-block: 10px }
     radial-gradient(ellipse 39% 42% at 18% 50%, transparent 32%, black);
   mask-composite: intersect;
 }
+.contours.interactive:not(.active), .contours:has(+ .interactive.active) { opacity: 0 }
 @media (prefers-reduced-motion: no-preference) {
+  .contours { transition: opacity .16s ease }
   html { scroll-behavior: smooth }
 }
 h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -.058em; max-width: 8ch }

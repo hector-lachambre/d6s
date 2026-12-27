@@ -1,3 +1,12 @@
+function elevation(x, y) {
+  const u = x + .036 * Math.sin(11 * y + 3 * x) + .018 * Math.sin(21 * x + 7 * y);
+  const v = y + .064 * Math.sin(10 * x + 2 * y) + .019 * Math.cos(24 * x - 9 * y);
+  const peak = (cx, cy, w, h) => Math.exp(-(((u - cx) / w) ** 2 + ((v - cy) / h) ** 2));
+  return peak(.065, 1.09, .43, .32) + .51 * peak(.34, .94, .22, .21)
+    + .87 * peak(1.05, .18, .24, .45) + .36 * peak(.8, 1, .52, .17)
+    + .31 * peak(-.04, -.12, .41, .32);
+}
+
 // Sample a height field in page coordinates. Each row of the mesh is used
 // twice, so even on a large display only two rows need to stay in memory.
 function drawContours(canvas) {
@@ -8,18 +17,9 @@ function drawContours(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
 
-  function elevation(x, y) {
-    const u = x + .036 * Math.sin(11 * y + 3 * x) + .018 * Math.sin(21 * x + 7 * y);
-    const v = y + .064 * Math.sin(10 * x + 2 * y) + .019 * Math.cos(24 * x - 9 * y);
-    const peak = (cx, cy, w, h) => Math.exp(-(((u - cx) / w) ** 2 + ((v - cy) / h) ** 2));
-    return peak(.065, 1.09, .43, .32) + .51 * peak(.34, .94, .22, .21)
-      + .87 * peak(1.05, .18, .24, .45) + .36 * peak(.8, 1, .52, .17)
-      + .31 * peak(-.04, -.12, .41, .32);
-  }
-
   const size = 5;
   const columns = Math.ceil(width / size);
-  const levels = Math.min(42, Math.round(width / 36));
+  const levels = contourLevels(width);
   const paths = Array.from({ length: 2 * levels }, () => new Path2D());
   let above = new Float32Array(columns + 1);
   let below = new Float32Array(columns + 1);
@@ -55,8 +55,37 @@ function drawContours(canvas) {
     ctx.stroke(path);
   });
 }
+function contourLevels(width) {
+  return Math.min(42, Math.max(1, Math.round(width / 36)));
+}
+
 const terrain = document.querySelector('.contours');
 new ResizeObserver(() => drawContours(terrain)).observe(terrain);
+
+// Only load Three.js for a pointer that can use it. Keep the static canvas
+// underneath so reduced motion and unavailable WebGL always have a drawing.
+function loadContours(event) {
+  if (event.pointerType === 'touch' || motion.matches || terrain.getBoundingClientRect().bottom < event.clientY) return;
+  window.removeEventListener('pointermove', loadContours);
+  const surface = terrain.cloneNode(false);
+  surface.classList.add('interactive');
+  const context = surface.getContext('webgl2', { alpha: true, premultipliedAlpha: false });
+  if (!context) return;
+  const script = document.createElement('script');
+  script.src = 'site/dist/contours.js';
+  let last = event;
+  const track = e => { last = e; };
+  window.addEventListener('pointermove', track);
+  script.onerror = () => window.removeEventListener('pointermove', track);
+  script.onload = () => {
+    window.removeEventListener('pointermove', track);
+    terrain.after(surface);
+    const move = D6sContours.attach(surface, context, elevation, contourLevels, motion);
+    move(last);
+  };
+  document.head.append(script);
+}
+window.addEventListener('pointermove', loadContours, { passive: true });
 
 const scoring = document.querySelector('.method');
 document.addEventListener('pointerdown', event => {
@@ -72,22 +101,6 @@ document.addEventListener('keydown', event => {
     scoring.querySelector('summary').focus();
   }
 });
-
-// Preserve whitespace and the exact source when copying from the highlighted view.
-function highlight(code, text) {
-  const tokens = /"[^"\n]*"|^\s*[a-z][\w-]*\b|[\w-]+(?=:)|[-.<=>]+>/gm;
-  const fragment = document.createDocumentFragment();
-  let end = 0;
-  for (const match of text.matchAll(tokens)) {
-    const token = document.createElement('span');
-    token.className = match[0].startsWith('"') ? 'literal' : 'keyword';
-    token.textContent = match[0];
-    fragment.append(text.slice(end, match.index), token);
-    end = match.index + match[0].length;
-  }
-  fragment.append(text.slice(end));
-  code.replaceChildren(fragment);
-}
 
 const featured = examples.find((example) => example.file === 'order-processing');
 highlight(document.querySelector('#source'), featured.source);
@@ -172,7 +185,8 @@ function selectExample(index) {
   view.replaceChildren(...options.map((entry, i) => new Option(entry.label, i)));
   view.hidden = !item.views.length;
   const query = searchKind.value.trim().toLowerCase();
-  view.selectedIndex = Math.max(0, options.findIndex(entry => matchesExample(entry, query)));
+  const exact = options.findIndex(entry => entry.label.toLowerCase() === query);
+  view.selectedIndex = exact >= 0 ? exact : Math.max(0, options.findIndex(entry => matchesExample(entry, query)));
   showExample(options[view.selectedIndex]);
 }
 
@@ -190,7 +204,7 @@ function showExample(item) {
   example.src = fullSize.href = 'examples/' + item.file + '.svg';
   example.alt = item.title + ' (' + item.label + ')';
   document.querySelector('#filename').textContent = item.file + '.d6s';
-  document.querySelector('#reference').href = (location.protocol === 'file:' ? '' : 'https://github.com/hector-lachambre/d6s/blob/main/') + 'docs/' + item.reference + '.md';
+  document.querySelector('#reference').href = 'docs/' + item.reference + '.html' + (item.anchor ? '#' + item.anchor : '');
   highlight(code, item.source);
   code.parentElement.scrollTo(0, 0);
   showSource(viewport.hidden);

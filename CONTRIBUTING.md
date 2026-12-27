@@ -32,3 +32,21 @@ the same mark drawn for 16 pixels, with a wider gap at the crossing.
 `social-preview.png` is uploaded by hand in the settings of the GitHub repository.
 
 The visual direction and its reference drawings are in [design/](design/tokens.md). Where they differ, the code is right.
+
+## Website
+
+Use Node.js 24 and the Rust toolchain from the repository root.
+
+```sh
+npm ci --prefix site --ignore-scripts
+npm run build --prefix site
+npm test --prefix site
+```
+
+Open [the homepage](index.html) locally. The build renders the Markdown guides and references
+as static HTML, compiles the dark examples with the local Rust sources and bundles Three.js.
+The result also works from a project subdirectory on GitHub Pages.
+
+Edit the Markdown pages in [docs](docs) and the example list in [the catalogue](site/catalog.cjs).
+Run `node site/catalog.cjs` after changing an example source. Commit the updated gallery data
+with the example. The generated HTML and browser bundles stay out of version control.
