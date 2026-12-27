@@ -107,7 +107,9 @@ impl Builder {
         }
         let (title, _) = header.expect_text("the title of the diagram")?;
         header.end()?;
-        let (grammar, options) = (&kind.grammar, &header.options);
+        let options = &header.options;
+        let kind = options.text("view").and_then(|view| kind.view(&view)).unwrap_or(kind);
+        let grammar = &kind.grammar;
         options.check(&format!("`{word}`"), grammar.options)?;
         let mut legends = Vec::new();
         let mut legend = |choice: Choice<'static>| {

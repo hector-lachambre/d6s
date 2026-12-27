@@ -111,6 +111,10 @@ The first word of a source is the kind of its diagram. Each page has a drawing a
 [one page](docs/kinds/README.md) shows a drawing of every kind. `d6s new gantt plan.d6s` writes the
 source of a page in a file of your own, ready to change.
 
+For a specialised layout, choose a [view](docs/views/README.md) on the first line.
+For example, `tree "Team" [view: org-chart]` describes reporting lines.
+Run `d6s new tree team.d6s --view org-chart` for a complete example.
+
 | Kind | Shows |
 |---|---|
 | [`architecture`](docs/kinds/architecture.md) | Services, stores and queues, what they send to each other, the groups they belong to |
@@ -133,12 +137,10 @@ source of a page in a file of your own, ready to change.
 | [`treemap`](docs/kinds/treemap.md) | Parts of a total as rectangles with proportional areas |
 | [`radar`](docs/kinds/radar.md) | Profiles compared on a common scale across several axes |
 | [`packet`](docs/kinds/packet.md) | Fields of a binary header at their bit offsets |
-| [`unit-grid`](docs/kinds/unit-grid.md) | A count out of 100 shown as equal cells |
 | [`heatmap`](docs/kinds/heatmap.md) | Values at the intersection of rows and columns |
 | [`line`](docs/kinds/line.md) | Trends over evenly spaced periods |
 | [`scatter`](docs/kinds/scatter.md) | Pairs of measurements on two numeric axes |
 | [`waterfall`](docs/kinds/waterfall.md) | Running totals and the changes between them |
-| [`polar`](docs/kinds/polar.md) | A repeating cycle with a spoke for each observation |
 | [`pyramid`](docs/kinds/pyramid.md) | Ranked levels or a narrowing sequence of counts |
 | [`journey`](docs/kinds/journey.md) | Actions, touchpoints and sentiment over time |
 | [`service-blueprint`](docs/kinds/service-blueprint.md) | Customer actions and the work above and below the line of visibility |
@@ -147,25 +149,13 @@ source of a page in a file of your own, ready to change.
 | [`story-map`](docs/kinds/story-map.md) | User activities in order, sliced by release |
 | [`fishbone`](docs/kinds/fishbone.md) | Possible causes of an observed effect, grouped by category |
 | [`venn`](docs/kinds/venn.md) | Intersections between two or three sets |
-| [`loop`](docs/kinds/loop.md) | A repeating sequence that updates a shared record |
+| [`matrix`](docs/kinds/matrix.md) | Relationships between rows and columns, including responsibilities and compatibility |
+| [`traceability`](docs/kinds/traceability.md) | Linked records across stages, with missing links shown explicitly |
+| [`loop`](docs/kinds/loop.md) | A repeating sequence with an optional shared record |
 | [`dependency`](docs/kinds/dependency.md) | Dependencies by depth with incoming counts and an optional cycle |
 | [`wardley`](docs/kinds/wardley.md) | Visibility and evolution of components in a value chain |
-| [`axonometric-plan`](docs/kinds/axonometric-plan.md) | A projected site plan with building heights and open spaces |
-| [`exploded`](docs/kinds/exploded.md) | Parts separated vertically in a dimetric projection |
-| [`dp-security-matrix`](docs/kinds/dp-security-matrix.md) | Access levels by role and platform component |
-| [`dp-integration`](docs/kinds/dp-integration.md) | Sources and consumers connected to platform interfaces by protocol |
-| [`requirement-traceability`](docs/kinds/requirement-traceability.md) | Requirements, their sources, design elements and verification evidence |
-| [`steps`](docs/kinds/steps.md) | A numbered sequence of steps with optional icons and descriptions |
-| [`process`](docs/kinds/process.md) | Ordered handoffs between teams with tools and outputs |
-| [`procedure-chart`](docs/kinds/procedure-chart.md) | Document handling, inspections, delays and transfers between offices |
-| [`sbgn`](docs/kinds/sbgn.md) | Species and process glyphs with typed arcs in one compartment |
 | [`deployment`](docs/kinds/deployment.md) | Runtime instances, network boundaries and replica counts |
-| [`it-state`](docs/kinds/it-state.md) | Current systems by department and the exchanges between them |
-| [`high-level`](docs/kinds/high-level.md) | Platform stages and shared capabilities across the stack |
-| [`medallion`](docs/kinds/medallion.md) | Data quality tiers with storage, format, ownership and example records |
 | [`data-flow`](docs/kinds/data-flow.md) | Data transformations by owner and stage, with named input and output formats |
-| [`nested`](docs/kinds/nested.md) | Containment boundaries from the broadest scope to the most specific |
-| [`org-chart`](docs/kinds/org-chart.md) | Reporting lines, responsibilities and contact routes |
 | [`db-schema`](docs/kinds/db-schema.md) | SQL tables, column constraints, indexes and column-level foreign keys |
 | [`schedule-network`](docs/kinds/schedule-network.md) | Critical paths and total float from task durations and dependencies |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |

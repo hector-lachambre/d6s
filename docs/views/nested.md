@@ -1,9 +1,11 @@
 # Nested scopes
 
+A view of [tree](../kinds/tree.md). Create a source with `d6s new tree example.d6s --view nested`.
+
 ![Publishing permissions](../../examples/project-scopes.svg)
 
 ```
-nested "Publishing permissions" [subtitle: "Scope of the release key"]
+tree "Publishing permissions" [view: nested, subtitle: "Scope of the release key"]
 
 scope organisation "Organisation" [icon: people, description: "Open Atlas Foundation"] {
   scope project "Project" [icon: folder, description: "Atlas viewer"] {

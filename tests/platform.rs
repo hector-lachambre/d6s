@@ -10,7 +10,7 @@ fn invalid(s: &str, part: &str) {
 
 #[test]
 fn no_grant_defaults_to_none() {
-    let base = "dp-security-matrix \"T\"\nrole viewer\ncomponent catalog";
+    let base = "matrix \"T\" [view: access]\nrole viewer\ncomponent catalog";
     let svg = drawn(base).unwrap();
     assert!(svg.contains(">None<"));
     for label in ["full", "none", "read", "write"] {
@@ -23,7 +23,7 @@ fn no_grant_defaults_to_none() {
 
 #[test]
 fn integration_keeps_each_protocol_on_its_interface() {
-    let base = "dp-integration \"T\"\nsource db\ninterface index\ninterface warehouse";
+    let base = "architecture \"T\" [view: integration]\nsource db\ninterface index\ninterface warehouse";
     let source = format!("{base}\ndb -> index, warehouse \"JDBC\"");
     assert_eq!(drawn(&source).unwrap().matches(">JDBC<").count(), 2);
     invalid(&source.replace("JDBC", ""), "label");
@@ -33,7 +33,7 @@ fn integration_keeps_each_protocol_on_its_interface() {
 
 #[test]
 fn missing_links_are_never_inferred() {
-    let base = "requirement-traceability \"T\"\nrequirement first [source: policy]\nsource policy";
+    let base = "traceability \"T\" [view: requirements]\nrequirement first [source: policy]\nsource policy";
     let svg = drawn(base).unwrap();
     assert!(svg.contains(">No verification<"));
     assert!(svg.contains(">No linked element<"));
@@ -42,8 +42,11 @@ fn missing_links_are_never_inferred() {
 }
 #[test]
 fn examples_support_both_languages() {
-    for kind in ["requirement-traceability", "dp-security-matrix", "dp-integration"] {
-        let source = d6s::starter(kind).unwrap();
+    for source in [
+        d6s::starter_view("traceability", "requirements").unwrap(),
+        d6s::starter_view("matrix", "access").unwrap(),
+        d6s::starter_view("architecture", "integration").unwrap(),
+    ] {
         for options in ["language: fr, theme: dark", "language: en, theme: light"] {
             drawn(&source.replacen('[', &format!("[{options}, "), 1)).unwrap();
         }
@@ -54,20 +57,20 @@ fn examples_support_both_languages() {
 fn unused_evidence_and_bad_assignments_are_reported_at_their_source() {
     for word in ["test", "source", "design"] {
         invalid(
-            &format!("requirement-traceability \"T\"\nsource p\nrequirement a [source: p]\n{word} unused"),
+            &format!("traceability \"T\" [view: requirements]\nsource p\nrequirement a [source: p]\n{word} unused"),
             "unreferenced",
         );
     }
-    let input = "dp-security-matrix \"T\"\nrole admin\ncomponent db\nadmin -> db \"invalid\"";
+    let input = "matrix \"T\" [view: access]\nrole admin\ncomponent db\nadmin -> db \"invalid\"";
     let errors = d6s::check(input, Path::new("."));
     assert_eq!(errors[0].span.unwrap().line, 4);
 }
 
 #[test]
 fn one_sided_integrations_omit_the_unused_column() {
-    let input = "dp-integration \"T\"\nsource db\ninterface index\ndb -> index \"JDBC\"";
+    let input = "architecture \"T\" [view: integration]\nsource db\ninterface index\ndb -> index \"JDBC\"";
     assert!(!drawn(input).unwrap().contains(">Consumers<"));
-    let input = "dp-integration \"T\"\nconsumer ui\ninterface index\nindex -> ui \"REST\"";
+    let input = "architecture \"T\" [view: integration]\nconsumer ui\ninterface index\nindex -> ui \"REST\"";
     assert!(!drawn(input).unwrap().contains(">Sources<"));
 }
 
@@ -82,18 +85,21 @@ fn deployments_require_boundaries_and_replica_counts_are_positive() {
 
 #[test]
 fn inventory_requires_zones_and_names_the_exchange() {
-    invalid("it-state \"T\"\nsystem db", "zones");
-    invalid("it-state \"T\"\nzone a {\nsystem db\nsystem web\n}\ndb -> web", "exchange");
-    let svg = drawn("it-state \"T\"\nzone a {\nsystem db [issue: \"Aging server\"]\n}").unwrap();
+    invalid("architecture \"T\" [view: it-state]\nsystem db", "zones");
+    invalid("architecture \"T\" [view: it-state]\nzone a {\nsystem db\nsystem web\n}\ndb -> web", "exchange");
+    let svg = drawn("architecture \"T\" [view: it-state]\nzone a {\nsystem db [issue: \"Aging server\"]\n}").unwrap();
     assert!(svg.contains("Issue"));
 }
 
 #[test]
 fn empty_groups_and_invalid_annotations_are_rejected() {
     invalid("deployment \"T\"\nenvironment production {\n}", "no element");
-    invalid("it-state \"T\"\nzone a {\nsystem db [issue: \" \"]\n}", "blank");
-    invalid("it-state \"T\"\nzone a {\nsystem db\n}\ndb -> db \"CSV\"", "itself");
-    let svg = drawn("it-state \"T\"\nzone a {\nsystem db [description: \"Server.\", issue: \"Storage\"]\n}").unwrap();
+    invalid("architecture \"T\" [view: it-state]\nzone a {\nsystem db [issue: \" \"]\n}", "blank");
+    invalid("architecture \"T\" [view: it-state]\nzone a {\nsystem db\n}\ndb -> db \"CSV\"", "itself");
+    let svg = drawn(
+        "architecture \"T\" [view: it-state]\nzone a {\nsystem db [description: \"Server.\", issue: \"Storage\"]\n}",
+    )
+    .unwrap();
     assert!(!svg.contains("Server.."));
 }
 
@@ -109,8 +115,11 @@ fn transformations_match_formats_and_locations() {
 
 #[test]
 fn platform_starters_are_legible() {
-    for kind in ["high-level", "medallion", "data-flow"] {
-        let source = d6s::starter(kind).unwrap();
+    for source in [
+        d6s::starter_view("layers", "high-level").unwrap(),
+        d6s::starter_view("layers", "medallion").unwrap(),
+        d6s::starter("data-flow").unwrap(),
+    ] {
         for options in ["language: fr, theme: dark", "language: en, theme: light"] {
             drawn(&source.replacen('[', &format!("[{options}, "), 1)).unwrap();
         }
@@ -119,10 +128,10 @@ fn platform_starters_are_legible() {
 
 #[test]
 fn stage_contents_and_tier_formats_are_required() {
-    invalid("high-level \"T\"\nstage a {\n}", "component");
-    invalid("high-level \"T\"\ncomponent c", "belongs");
-    invalid("medallion \"T\"\ntier bronze [storage: \"Docs\", tool: \"Import\"]", "format");
-    let source = d6s::starter("medallion").unwrap();
+    invalid("layers \"T\" [view: high-level]\nstage a {\n}", "component");
+    invalid("layers \"T\" [view: high-level]\ncomponent c", "belongs");
+    invalid("layers \"T\" [view: medallion]\ntier bronze [storage: \"Docs\", tool: \"Import\"]", "format");
+    let source = d6s::starter_view("layers", "medallion").unwrap();
     drawn(&source.replace("Original response", &"A narrow line of text ".repeat(5))).unwrap();
 }
 
@@ -132,5 +141,5 @@ fn one_sided_formats_show_their_direction() {
     let svg = drawn(source).unwrap();
     assert!(svg.contains(">CSV →<") && svg.contains(">→ CSV<"));
     invalid(&format!("{source}\ny -> x"), "transfer");
-    invalid(&d6s::starter("medallion").unwrap().replace("Collector", " "), "tool");
+    invalid(&d6s::starter_view("layers", "medallion").unwrap().replace("Collector", " "), "tool");
 }

@@ -3,6 +3,8 @@
 One drawing for each kind. Its page has the source, the options and the limits.
 See also the [Diagram Design type index](../diagram-types.md).
 
+Browse the [specialised views](../views/README.md) for additional layouts.
+
 <table>
   <tr>
     <td width="50%" valign="top">
@@ -131,40 +133,28 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="packet.md"><img src="../../examples/frame-header.svg" alt="Telemetry frame header"></a>
     </td>
     <td width="50%" valign="top">
-      <a href="unit-grid.md"><code>unit-grid</code></a><br>
-      A count out of 100 shown as equal cells<br><br>
-      <a href="unit-grid.md"><img src="../../examples/release-checks.svg" alt="Release checks"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
       <a href="heatmap.md"><code>heatmap</code></a><br>
       Values at the intersection of rows and columns<br><br>
       <a href="heatmap.md"><img src="../../examples/museum-attendance.svg" alt="Museum attendance"></a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="line.md"><code>line</code></a><br>
       Trends over evenly spaced periods<br><br>
       <a href="line.md"><img src="../../examples/train-ridership.svg" alt="Regional train ridership"></a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="scatter.md"><code>scatter</code></a><br>
       Pairs of measurements on two numeric axes<br><br>
       <a href="scatter.md"><img src="../../examples/bicycle-range.svg" alt="Electric bicycle range"></a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="waterfall.md"><code>waterfall</code></a><br>
       Running totals and the changes between them<br><br>
       <a href="waterfall.md"><img src="../../examples/library-collection.svg" alt="Library collection"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="polar.md"><code>polar</code></a><br>
-      A repeating cycle with a spoke for each observation<br><br>
-      <a href="polar.md"><img src="../../examples/station-traffic.svg" alt="Station arrivals"></a>
     </td>
     <td width="50%" valign="top">
       <a href="pyramid.md"><code>pyramid</code></a><br>
@@ -215,76 +205,16 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="venn.md"><img src="../../examples/shared-workshop.svg" alt="Community workshop"></a>
     </td>
     <td width="50%" valign="top">
-      <a href="loop.md"><code>loop</code></a><br>
-      A repeating sequence that updates a shared record<br><br>
-      <a href="loop.md"><img src="../../examples/field-feedback.svg" alt="Field observations"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
       <a href="dependency.md"><code>dependency</code></a><br>
       Dependencies by depth with incoming counts and an optional cycle<br><br>
       <a href="dependency.md"><img src="../../examples/editor-packages.svg" alt="Editor packages"></a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="wardley.md"><code>wardley</code></a><br>
       Visibility and evolution of components in a value chain<br><br>
       <a href="wardley.md"><img src="../../examples/rail-planning.svg" alt="Rail journey planning"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="axonometric-plan.md"><code>axonometric-plan</code></a><br>
-      A projected site plan with building heights and open spaces<br><br>
-      <a href="axonometric-plan.md"><img src="../../examples/library-campus.svg" alt="Library campus"></a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="exploded.md"><code>exploded</code></a><br>
-      Parts separated vertically in a dimetric projection<br><br>
-      <a href="exploded.md"><img src="../../examples/pocket-console.svg" alt="Pocket console"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="dp-security-matrix.md"><code>dp-security-matrix</code></a><br>
-      Access levels by role and platform component<br><br>
-      <a href="dp-security-matrix.md"><img src="../../examples/research-access.svg" alt="Research data access"></a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="dp-integration.md"><code>dp-integration</code></a><br>
-      Sources and consumers connected to platform interfaces by protocol<br><br>
-      <a href="dp-integration.md"><img src="../../examples/archive-platform.svg" alt="Digital archive"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="requirement-traceability.md"><code>requirement-traceability</code></a><br>
-      Requirements, their sources, design elements and verification evidence<br><br>
-      <a href="requirement-traceability.md"><img src="../../examples/ticket-requirements.svg" alt="Ticket reservations"></a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="steps.md"><code>steps</code></a><br>
-      A numbered sequence of steps with optional icons and descriptions<br><br>
-      <a href="steps.md"><img src="../../examples/photo-essay.svg" alt="Preparing a photo essay"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="process.md"><code>process</code></a><br>
-      Ordered handoffs between teams with tools and outputs<br><br>
-      <a href="process.md"><img src="../../examples/journal-publication.svg" alt="Journal publication"></a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="procedure-chart.md"><code>procedure-chart</code></a><br>
-      Document handling, inspections, delays and transfers between offices<br><br>
-      <a href="procedure-chart.md"><img src="../../examples/travel-claim.svg" alt="Travel claim"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="sbgn.md"><code>sbgn</code></a><br>
-      Species and process glyphs with typed arcs in one compartment<br><br>
-      <a href="sbgn.md"><img src="../../examples/abstract-reactions.svg" alt="Process notation"></a>
     </td>
     <td width="50%" valign="top">
       <a href="deployment.md"><code>deployment</code></a><br>
@@ -294,50 +224,38 @@ See also the [Diagram Design type index](../diagram-types.md).
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="it-state.md"><code>it-state</code></a><br>
-      Current systems by department and the exchanges between them<br><br>
-      <a href="it-state.md"><img src="../../examples/collections-inventory.svg" alt="Museum collections"></a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="high-level.md"><code>high-level</code></a><br>
-      Platform stages and shared capabilities across the stack<br><br>
-      <a href="high-level.md"><img src="../../examples/station-data-stack.svg" alt="Station operations"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="medallion.md"><code>medallion</code></a><br>
-      Data quality tiers with storage, format, ownership and example records<br><br>
-      <a href="medallion.md"><img src="../../examples/survey-quality.svg" alt="Station usage surveys"></a>
-    </td>
-    <td width="50%" valign="top">
       <a href="data-flow.md"><code>data-flow</code></a><br>
       Data transformations by owner and stage, with named input and output formats<br><br>
       <a href="data-flow.md"><img src="../../examples/sensor-data-flow.svg" alt="Station occupancy"></a>
     </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="nested.md"><code>nested</code></a><br>
-      Containment boundaries from the broadest scope to the most specific<br><br>
-      <a href="nested.md"><img src="../../examples/project-scopes.svg" alt="Publishing permissions"></a>
-    </td>
-    <td width="50%" valign="top">
-      <a href="org-chart.md"><code>org-chart</code></a><br>
-      Reporting lines, responsibilities and contact routes<br><br>
-      <a href="org-chart.md"><img src="../../examples/festival-teams.svg" alt="Festival production"></a>
-    </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="db-schema.md"><code>db-schema</code></a><br>
       SQL tables, column constraints, indexes and column-level foreign keys<br><br>
       <a href="db-schema.md"><img src="../../examples/bookstore-schema.svg" alt="Bookstore schema"></a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="schedule-network.md"><code>schedule-network</code></a><br>
       Critical paths and total float from task durations and dependencies<br><br>
       <a href="schedule-network.md"><img src="../../examples/exhibition-schedule.svg" alt="Exhibition opening"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="matrix.md"><code>matrix</code></a><br>
+      Relationships between rows and columns, including responsibilities and compatibility<br><br>
+      <a href="matrix.md"><img src="../../examples/release-ownership.svg" alt="Release responsibilities"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="traceability.md"><code>traceability</code></a><br>
+      Linked records across stages, with missing links shown explicitly<br><br>
+      <a href="traceability.md"><img src="../../examples/data-lineage.svg" alt="Retail data lineage"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="loop.md"><code>loop</code></a><br>
+      A repeating sequence with an optional shared record<br><br>
+      <a href="loop.md"><img src="../../examples/delivery-cycle.svg" alt="Release cycle"></a>
     </td>
   </tr>
 </table>

@@ -150,13 +150,16 @@ zoom.onclick = (event) => {
   viewport.scrollTop = y + (viewport.scrollHeight - viewport.clientHeight) / 2;
 };
 
+const view = document.querySelector('#variant');
+let currentExample;
+
 function showSource(show) {
   raw.setAttribute('aria-pressed', show);
   rendered.setAttribute('aria-pressed', !show);
   zoom.setAttribute('aria-pressed', false);
   viewport.hidden = fullSize.hidden = show;
   code.parentElement.hidden = document.querySelector('[data-copy="example-code"]').hidden = !show;
-  download.href = 'examples/' + examples[kind.selectedIndex].file + (show ? '.d6s' : '.svg');
+  download.href = 'examples/' + currentExample.file + (show ? '.d6s' : '.svg');
   download.title = show ? 'Download source' : 'Download SVG';
   download.setAttribute('aria-label', download.title);
 }
@@ -165,10 +168,29 @@ function selectExample(index) {
   const item = examples[index];
   kind.selectedIndex = index;
   kindButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  const options = [item, ...item.views];
+  view.replaceChildren(...options.map((entry, i) => new Option(entry.label, i)));
+  view.hidden = !item.views.length;
+  const query = searchKind.value.trim().toLowerCase();
+  view.selectedIndex = Math.max(0, options.findIndex(entry => matchesExample(entry, query)));
+  showExample(options[view.selectedIndex]);
+}
+
+function matchesExample(item, query) {
+  return [item.group, item.label, item.kind, item.title, item.reference].join(' ').toLowerCase().includes(query);
+}
+
+view.onchange = () => {
+  const item = examples[kind.selectedIndex];
+  showExample([item, ...item.views][view.selectedIndex]);
+};
+
+function showExample(item) {
+  currentExample = item;
   example.src = fullSize.href = 'examples/' + item.file + '.svg';
   example.alt = item.title + ' (' + item.label + ')';
   document.querySelector('#filename').textContent = item.file + '.d6s';
-  document.querySelector('#reference').href = 'https://github.com/hector-lachambre/d6s/blob/main/docs/kinds/' + item.kind + '.md';
+  document.querySelector('#reference').href = (location.protocol === 'file:' ? '' : 'https://github.com/hector-lachambre/d6s/blob/main/') + 'docs/' + item.reference + '.md';
   highlight(code, item.source);
   code.parentElement.scrollTo(0, 0);
   showSource(viewport.hidden);
@@ -196,12 +218,10 @@ const kindIcons = {
   treemap: 'M2 4h20v16H2zM11 4v16m0-7h11m-5 0v7',
   radar: 'M12 2l10 7-4 12H6L2 9zM12 6l6 5-2 7-8-3-3-5zM12 2v4m10 3-4 2M6 21l2-6',
   packet: 'M2 7h20v14H2zM2 14h20M6 7v7m6-7v7m4 0v7M2 3v1m5-1v1m5-1v1m5-1v1m5-1v1',
-  'unit-grid': 'M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z',
   'heatmap': 'M2 3h20v18H2zM2 9h20M2 15h20M9 3v18m6-18v18M10 10l4 4m-4 0 4-4',
   'line': 'M3 3v18h18M4 16l5-8 5 4 7-9M4 19l7-5 5 3 5-6',
   'scatter': 'M3 3v18h18M6 17h1m1-5h1m2 3h1m0-7h1m2 3h1m1-6h1m0 4h1',
   'waterfall': 'M3 21V9h3v12zM6 9h3V4h3v5zm6-5h3v8h-3zM18 12h3v9h-3z',
-  'polar': 'M12 2a10 10 0 1 1-.01 0M12 12V5m0 7 6-3m-6 3 3 6m-3-6-4 4m4-4L6 8',
   'pyramid': 'M12 2l10 19H2zM8 10h8M5 16h14',
   'journey': 'M2 5h20M2 19h20M3 11l6 4 5-7 7 3',
   'service-blueprint': 'M2 4h20v16H2zM2 12h20M9 4v16m6-16v16',
@@ -213,22 +233,10 @@ const kindIcons = {
   'loop': 'M19 7a9 9 0 1 0 1 9m-1-14v5h-5M9 12h6m-3-3v6',
   'dependency': 'M4 4h6v4H4zM14 4h6v4h-6zM9 16h6v4H9zM7 8v4h10V8m-5 4v4',
   'wardley': 'M3 3v18h18M6 6l6 5 6-4m-6 4v6M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
-  'axonometric-plan': 'M2 14l10-5 10 5-10 5zM7 11V6l5-3 5 3v5M7 6l5 3 5-3m-5 3v5',
-  'exploded': 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
-  'dp-security-matrix': 'M3 4h18v16H3zM3 9h18M9 4v16m6-11v11M3 15h18',
-  'dp-integration': 'M2 5h4v5H2zm16 9h4v5h-4zM9 3h6v18H9zM6 8h3m6 8h3',
-  'requirement-traceability': 'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M2 12h20',
-  'steps': 'M3 5h4v4H3zm7 5h4v4h-4zm7 5h4v4h-4z',
-  'process': 'M2 4h20v16H2zM2 12h20M6 4v16M9 8h5v8h5',
-  'procedure-chart': 'M3 3h18v18H3zM10 3v18m5-15v12m-3-3 3 3 3-3',
-  'sbgn': 'M2 9h6v6H2zM10 10h4v4h-4zM16 9h6v6h-6zM8 12h2m4 0h2',
+  matrix: 'M3 4h18v16H3zM3 9h18M9 4v16m6-11v11M3 15h18',
+  traceability: 'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M2 12h20',
   'deployment': 'M2 4h20v16H2zM5 8h5v8H5zm9 0h5v8h-5z',
-  'it-state': 'M3 3h7v7H3zm11 11h7v7h-7zM3 14h7v7H3zm11-11h7v7h-7z',
-  'high-level': 'M2 5h8l3 3-3 3H2l3-3zM13 5h6l3 3-3 3h-6M3 15h18v4H3z',
-  'medallion': 'M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4',
   'data-flow': 'M3 5h18M3 12h18M3 19h18M7 3v18m6-18v18',
-  'nested': 'M2 3h20v18H2zM5 7h14v11H5zm3 4h8v4H8z',
-  'org-chart': 'M9 2h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 7v5m-6 4v-4h12v4',
   'db-schema': 'M3 3h7v10H3zM3 7h7m4 4h7v10h-7zm0 4h7M10 10h2v8h2',
   'schedule-network': 'M2 9h5v6H2zm8-6h5v6h-5zm0 12h5v6h-5zm8-6h4v6h-4zM7 12l3-6m-3 6 3 6m5 0 3-6m-3-6 3 6',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
@@ -269,8 +277,8 @@ const kindButtons = examples.map(({ group, label, kind: type }, index) => {
 const searchKind = document.querySelector('#find-kind');
 searchKind.oninput = () => {
   const query = searchKind.value.trim().toLowerCase();
-  examples.forEach(({ group, label, kind, title }, index) => {
-    kindButtons[index].hidden = ![group, label, kind, title].join(' ').toLowerCase().includes(query);
+  examples.forEach((item, index) => {
+    kindButtons[index].hidden = ![item, ...item.views].some(entry => matchesExample(entry, query));
   });
   for (const { list } of kindGroups.values()) list.hidden = !list.querySelector('button:not([hidden])');
   document.querySelector('#no-results').hidden = kindButtons.some(button => !button.hidden);

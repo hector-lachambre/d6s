@@ -10,11 +10,11 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 const FIELDS: [&str; 4] = ["tool", "format", "writer", "example"];
 pub static KIND: Kind = Kind {
-    name: "medallion",
+    name: "layers",
     help: "Data quality tiers with storage, format, ownership and example records",
-    page: include_str!("../../docs/kinds/medallion.md"),
+    page: include_str!("../../docs/views/medallion.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::layers::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[own(
             "tier",
             "tier raw [storage: \"Raw\", tool: \"Import\", format: \"CSV\", writer: \"Ops\", example: \"Logs\"]",

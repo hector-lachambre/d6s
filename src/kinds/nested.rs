@@ -12,11 +12,11 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
-    name: "nested",
+    name: "tree",
     help: "Containment boundaries from the broadest scope to the most specific",
-    page: include_str!("../../docs/kinds/nested.md"),
+    page: include_str!("../../docs/views/nested.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::tree::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[Keyword {
             options: &[ICON, DESCRIPTION, HIGHLIGHT],
             ..element("scope", Role::Item, Icon::None, "One boundary around the next scope")

@@ -37,3 +37,7 @@ or in line with the main path. The answer of a decision is written where its bra
 
 Each corner of a decision has a single line. A step that leads back to it takes a free corner, or joins the link that already
 comes in: only links with a text of their own, or more than three answers, can make two lines share a side.
+
+## Views
+
+- [`view: steps`](../views/steps.md) for numbered steps.

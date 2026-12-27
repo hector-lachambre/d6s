@@ -1,0 +1,8 @@
+loop "Release cycle" [subtitle: "From planning to production feedback"]
+
+station plan "Plan"
+station build "Build"
+station test "Test"
+station deploy "Deploy" [highlight]
+station observe "Observe"
+station review "Review"

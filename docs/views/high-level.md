@@ -1,9 +1,11 @@
 # High-level architecture
 
+A view of [layers](../kinds/layers.md). Create a source with `d6s new layers example.d6s --view high-level`.
+
 ![Station operations](../../examples/station-data-stack.svg)
 
 ```
-high-level "Station operations" [subtitle: "Passenger information platform"]
+layers "Station operations" [view: high-level, subtitle: "Passenger information platform"]
 
 stage sources "Sources" {
   component gates "Ticket gates" [icon: gateway]

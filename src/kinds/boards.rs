@@ -117,7 +117,10 @@ pub fn assignments(d: &Diagram) -> Result<Vec<Assignment<'_>>> {
         let (Endpoint::Node(a), Endpoint::Node(b)) = (edge.from, edge.to) else {
             unreachable!("record assignments do not use groups")
         };
-        if edge.dashed || edge.both_ways || edge.label.as_ref().is_none_or(|s| s.trim().is_empty()) {
+        if edge.dashed {
+            return Err(Diagnostic::at(edge.span, "assignments require a solid arrow").help("replace `..>` with `->`"));
+        }
+        if edge.both_ways || edge.label.as_ref().is_none_or(|s| s.trim().is_empty()) {
             return Err(
                 Diagnostic::at(edge.span, "this link needs a direction and a label").help("write `a -> b \"label\"`")
             );

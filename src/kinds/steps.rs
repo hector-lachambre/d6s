@@ -9,11 +9,11 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
-    name: "steps",
+    name: "flowchart",
     help: "A numbered sequence of steps with optional icons and descriptions",
-    page: include_str!("../../docs/kinds/steps.md"),
+    page: include_str!("../../docs/views/steps.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::flowchart::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[own(
             "step",
             "step edit [icon: file]",

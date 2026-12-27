@@ -4,7 +4,11 @@ use super::Kind;
 use crate::grammar::*;
 use crate::graph::{Numbered, Profile, Traits};
 
+pub(super) const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["steps"], "Select a specialised view of this diagram");
+
 pub static KIND: Kind = Kind {
+    views: &[("steps", &super::steps::KIND)],
     name: "flowchart",
     help: "Steps and decisions, from one event to another",
     page: include_str!("../../docs/kinds/flowchart.md"),
@@ -33,7 +37,7 @@ pub static KIND: Kind = Kind {
 
 const GRAMMAR: Grammar = Grammar {
     aliases: &["flow", "graph", "activity"],
-    options: &[DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LINKS, LEGEND_DASHED, LEGEND_HIGHLIGHT],
+    options: &[VIEW, DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LINKS, LEGEND_DASHED, LEGEND_HIGHLIGHT],
     keywords: &[&[STEP, DECISION, EVENT, STORE, PERSON, EXTERNAL, GROUP, GRID]],
     ..Grammar::GRAPH
 };

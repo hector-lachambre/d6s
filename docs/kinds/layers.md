@@ -48,3 +48,8 @@ With `numbered`, each layer gets its number, from the lowest one:
 
 The order of the source decides where everything goes: a stack has no links, no groups and no `grid`.
 Another example has wrapped rows and two `across`: [meter-firmware](../../examples/meter-firmware.svg).
+
+## Views
+
+- [`view: high-level`](../views/high-level.md) for high-level architecture.
+- [`view: medallion`](../views/medallion.md) for medallion architecture.

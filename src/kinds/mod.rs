@@ -6,7 +6,6 @@
 
 mod architecture;
 mod aws;
-mod axonometric_plan;
 mod bar;
 pub mod boards;
 mod chart;
@@ -20,7 +19,6 @@ mod dp_integration;
 mod dp_security_matrix;
 mod entities;
 mod event_modeling;
-mod exploded;
 mod feedback_loop;
 mod fishbone;
 mod flowchart;
@@ -33,23 +31,20 @@ mod journey;
 mod kanban;
 mod layers;
 mod line;
+mod matrix;
 mod medallion;
 mod mindmap;
 mod nested;
 mod nesting;
 mod org_chart;
 pub mod packet;
-mod polar;
-mod procedure_chart;
 mod process;
-mod projection;
 mod pyramid;
 pub mod quadrant;
 mod radar;
 mod ranks;
 mod requirement_traceability;
 mod sankey;
-mod sbgn;
 mod scale;
 mod scatter;
 mod schedule_network;
@@ -62,9 +57,9 @@ mod steps;
 mod story_map;
 mod swimlane;
 mod timeline;
+mod traceability;
 mod tree;
 mod treemap;
-mod unit_grid;
 mod venn;
 mod wardley;
 pub mod waterfall;
@@ -76,7 +71,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 56] = [
+pub static ALL: [&Kind; 42] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -98,12 +93,10 @@ pub static ALL: [&Kind; 56] = [
     &treemap::KIND,
     &radar::KIND,
     &packet::KIND,
-    &unit_grid::KIND,
     &heatmap::KIND,
     &line::KIND,
     &scatter::KIND,
     &waterfall::KIND,
-    &polar::KIND,
     &pyramid::KIND,
     &journey::KIND,
     &service_blueprint::KIND,
@@ -115,22 +108,10 @@ pub static ALL: [&Kind; 56] = [
     &feedback_loop::KIND,
     &dependency::KIND,
     &wardley::KIND,
-    &axonometric_plan::KIND,
-    &exploded::KIND,
-    &dp_security_matrix::KIND,
-    &dp_integration::KIND,
-    &requirement_traceability::KIND,
-    &steps::KIND,
-    &process::KIND,
-    &procedure_chart::KIND,
-    &sbgn::KIND,
     &deployment::KIND,
-    &it_state::KIND,
-    &high_level::KIND,
-    &medallion::KIND,
     &data_flow::KIND,
-    &nested::KIND,
-    &org_chart::KIND,
+    &matrix::KIND,
+    &traceability::KIND,
     &db_schema::KIND,
     &schedule_network::KIND,
 ];
@@ -146,6 +127,8 @@ pub struct Kind {
     pub help: &'static str,
     /// Its documentation, with a source to copy.
     pub page: &'static str,
+    /// Optional views belong to the same family but have their own vocabulary and renderer.
+    pub views: &'static [(&'static str, &'static Kind)],
     pub grammar: Grammar,
     pub traits: Traits,
     /// For a kind that leaves nothing to compose.
@@ -160,6 +143,7 @@ impl Kind {
         name: "",
         help: "",
         page: "",
+        views: &[],
         grammar: Grammar::GRAPH,
         traits: Traits::STANDARD,
         render: None,
@@ -170,9 +154,29 @@ impl Kind {
         ALL.into_iter().find(|kind| kind.name == name)
     }
 
+    pub fn view(&self, name: &str) -> Option<&'static Kind> {
+        self.views.iter().find(|(key, _)| *key == name).map(|(_, view)| *view)
+    }
+
     /// The kind that the author asks for, or what to write instead.
     pub fn find(word: &str) -> Result<&'static Kind> {
         Kind::named(word).ok_or_else(|| {
+            let view = match word {
+                "dp-security-matrix" => "access",
+                "dp-integration" => "integration",
+                "requirement-traceability" => "requirements",
+                other => other,
+            };
+            if let Some(parent) = ALL.into_iter().find(|k| k.view(view).is_some()) {
+                return Diagnostic::new(format!("`{word}` is a view of `{}`", parent.name)).help(format!(
+                    "write `{} \"Title\" [view: {view}]` or run `d6s new {} example.d6s --view {view}`",
+                    parent.name, parent.name
+                ));
+            }
+            if word == "unit-grid" {
+                return Diagnostic::new("the unit grid is no longer supported")
+                    .help("use a bar with the percentage or a donut with the count and its complement");
+            }
             Diagnostic::new(format!("`{word}` is not a kind of diagram")).help(match Kind::close_to(word) {
                 Some(kind) => format!("did you mean `{}`?", kind.name),
                 None => format!("the first word of a source is its kind. The kinds are {}", Kind::names()),
@@ -224,6 +228,28 @@ mod tests {
                 sources(&path, found);
             } else {
                 found.push((path.display().to_string(), std::fs::read_to_string(&path).unwrap()));
+            }
+        }
+    }
+
+    #[test]
+    fn the_view_selectors_match_the_registry() {
+        use crate::source::Value;
+        for family in ALL {
+            let option = family.grammar.options.iter().find(|o| o.name == "view");
+            if family.views.is_empty() {
+                assert!(option.is_none());
+                continue;
+            }
+            let option = option.unwrap();
+            let Value::OneOf(names) = option.value else { panic!("expected a view selector") };
+            assert_eq!(names, family.views.iter().map(|(name, _)| *name).collect::<Vec<_>>());
+            for &(name, view) in family.views {
+                assert_eq!(view.name, family.name);
+                assert!(view.grammar.options.contains(option));
+                let source = view.starter();
+                let parsed = crate::parser::parse(source).unwrap();
+                assert!(std::ptr::eq(parsed.kind, view), "{name}");
             }
         }
     }

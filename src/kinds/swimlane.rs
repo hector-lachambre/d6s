@@ -6,7 +6,11 @@ use crate::grammar::*;
 use crate::graph::{Flow, Frames, Numbered, Profile, Traits, lane_flow, phases_are_mixed};
 use crate::model::{Diagram, Edge, Endpoint, Group, NodeId};
 
+pub(super) const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["process"], "Select a specialised view of this diagram");
+
 pub static KIND: Kind = Kind {
+    views: &[("process", &super::process::KIND)],
     name: "swimlane",
     help: "A process, with one lane for each participant",
     page: include_str!("../../docs/kinds/swimlane.md"),
@@ -28,7 +32,7 @@ pub static KIND: Kind = Kind {
 const GRAMMAR: Grammar = Grammar {
     aliases: &["bpmn", "swimlanes"],
     // Its links always have right angles.
-    options: &[DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
+    options: &[VIEW, DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
     keywords: &[&[STEP, DECISION, EVENT, STORE, LANE, PHASE, GRID]],
     hints: &[("group", "a swimlane has none: a `lane` gathers the steps of one person, team or system")],
     check_place,

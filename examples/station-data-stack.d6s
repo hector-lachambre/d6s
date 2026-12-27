@@ -1,4 +1,4 @@
-high-level "Station operations" [subtitle: "Passenger information platform"]
+layers "Station operations" [view: high-level, subtitle: "Passenger information platform"]
 
 stage sources "Sources" {
   component gates "Ticket gates" [icon: gateway]

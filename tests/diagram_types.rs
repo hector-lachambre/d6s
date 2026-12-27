@@ -29,7 +29,7 @@ fn rectangles(svg: &str) -> Vec<[f64; 4]> {
 
 #[test]
 fn the_starters_are_deterministic_in_both_themes() {
-    for kind in ["treemap", "packet", "radar", "unit-grid"] {
+    for kind in ["treemap", "packet", "radar"] {
         let source = d6s::starter(kind).unwrap();
         for theme in ["light", "dark"] {
             let draw = || compile(source, Path::new("."), &Options { theme: Some(theme.into()), lock: None }).unwrap();
@@ -121,26 +121,6 @@ fn long_profile_names_and_coincident_points_remain_readable() {
 }
 
 #[test]
-fn one_hundred_equal_cells_in_reading_order() {
-    for n in [0, 1, 5, 73, 100] {
-        let svg = drawn(&format!("unit-grid \"T\"\nitem passed [value: {n}]")).unwrap();
-        let cells = rectangles(&svg);
-        assert_eq!(cells.len(), 100);
-        for (i, c) in cells.iter().enumerate() {
-            assert_eq!(c[2..], cells[0][2..]);
-            assert_eq!(c[0], cells[i % 10][0]);
-            assert_eq!(c[1], cells[i / 10 * 10][1]);
-        }
-        assert_eq!(svg.lines().filter(|line| line.starts_with("<rect x=") && line.contains("#15253B")).count(), n);
-        assert!(svg.contains(&format!(">{n}%<")));
-    }
-    rejects("unit-grid \"T\"\nitem a [value: 101]", "whole number");
-    rejects("unit-grid \"T\"\nitem a [value: 0.5]", "whole number");
-    rejects("unit-grid \"T\"\nitem a [value: 0, highlight]", "no filled cell");
-    rejects("unit-grid \"T\"\nitem a [value: 1]\nitem b [value: 99]", "exactly one");
-}
-
-#[test]
 fn an_axis_name_cannot_change_a_series_style() {
     drawn("radar \"T\"\naxis icon \"I\"\naxis changed \"J\"\naxis added \"K\"\nseries first \"Measurement\" [icon: 0, changed: 20, added: 100, highlight]").unwrap();
     rejects("radar \"T\"\naxis highlight", "series option");
@@ -149,7 +129,6 @@ fn an_axis_name_cannot_change_a_series_style() {
 #[test]
 fn the_suggested_values_fit_the_current_diagram() {
     let help = |source: &str| check(source, Path::new("."))[0].help.clone().unwrap();
-    assert!(help("unit-grid \"T\"\nitem a").contains("value: 73"));
     assert!(help("packet \"T\" [row: 8]").contains("bits: 8"));
     assert!(!help("packet \"T\" [row: 64]\nfield a [bits: 8]\nfield b [bits: 64]").contains("wider"));
 }
@@ -157,7 +136,7 @@ fn the_suggested_values_fit_the_current_diagram() {
 #[test]
 fn an_empty_treemap_is_rejected_and_highlights_have_their_legends() {
     rejects("treemap \"T\"", "no items");
-    for kind in ["treemap", "packet", "unit-grid"] {
+    for kind in ["treemap", "packet"] {
         let source = d6s::starter(kind).unwrap().replacen(" [", " [legend-highlight: \"Selected\", ", 1);
         assert!(drawn(&source).unwrap().contains(">Selected<"));
     }
@@ -185,8 +164,6 @@ field data [bits: 28]"#;
 fn dense_labels_and_large_numbers_fit_in_both_themes() {
     for theme in ["light", "dark"] {
         for source in [
-            r#"unit-grid "Summary" [language: fr]
-item all "Transactions verified and ready for settlement" [value: 100, highlight]"#,
             r#"treemap "Storage" [unit: "GiB"]
 item data "PostgreSQL database backups" [value: 520]
 item logs "Application logs" [value: 132, highlight]

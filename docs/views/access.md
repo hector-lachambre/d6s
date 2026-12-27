@@ -1,9 +1,11 @@
 # Access matrix
 
+A view of [matrix](../kinds/matrix.md). Create a source with `d6s new matrix example.d6s --view access`.
+
 ![Research data access](../../examples/research-access.svg)
 
 ```
-dp-security-matrix "Research data access" [subtitle: "Effective permissions by team"]
+matrix "Research data access" [view: access, subtitle: "Effective permissions by team"]
 
 role admin "Administrators"
 role curator "Curators"

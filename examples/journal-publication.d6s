@@ -1,4 +1,4 @@
-process "Journal publication" [subtitle: "Editorial handoffs from submission to release"]
+swimlane "Journal publication" [view: process, subtitle: "Editorial handoffs from submission to release"]
 
 lane author "Author"
 lane editor "Editor"

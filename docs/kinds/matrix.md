@@ -1,0 +1,41 @@
+# Matrix
+
+![Release responsibilities](../../examples/release-ownership.svg)
+
+```
+matrix "Release responsibilities" [subtitle: "Who prepares, reviews and approves each change"]
+
+column product "Product"
+column engineering "Engineering"
+column qa "Quality"
+column ops "Operations" [highlight]
+
+row scope "Define scope"
+row build "Build package"
+row verify "Acceptance tests"
+row deploy "Deploy release"
+row monitor "Monitor rollout"
+
+scope -> product "Approves"
+scope -> engineering, qa "Reviews"
+build -> engineering "Prepares"
+build -> ops "Reviews"
+verify -> engineering "Reviews"
+verify -> qa "Prepares"
+verify -> product "Approves"
+deploy -> engineering "Approves"
+deploy -> ops "Prepares"
+monitor -> engineering, qa "Reviews"
+monitor -> ops "Prepares"
+```
+
+Declare rows and columns in reading order. An arrow from a row to a column supplies
+the cell label. Use a list of columns to repeat the same text. Each pair accepts one label.
+An empty cell has a short line. Highlight one column to follow it across rows.
+
+For a compatibility matrix, use formats as rows, clients as columns and labels such as
+`"Native"`, `"Adapter"` and `"Unsupported"`. Empty cells mean unspecified.
+
+## Views
+
+- [`view: access`](../views/access.md) for access matrix.

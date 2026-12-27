@@ -56,3 +56,7 @@ phase "For each station" { power solar install register open }
 It holds the names of its elements, separated by spaces, on one line or on several, and is written outside of the lanes. The phases follow each
 other in the order of the source and never share a step of the process, in a `grid` neither. An element can belong to no phase:
 it then stands outside of them all.
+
+## Views
+
+- [`view: process`](../views/process.md) for business process.

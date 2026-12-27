@@ -7,11 +7,11 @@ use crate::model::{Endpoint, Role};
 use crate::source::Choice;
 
 pub static KIND: Kind = Kind {
-    name: "it-state",
+    name: "architecture",
     help: "Current systems by department and the exchanges between them",
-    page: include_str!("../../docs/kinds/it-state.md"),
+    page: include_str!("../../docs/views/it-state.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
+        options: &[super::architecture::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
         keywords: &[&[
             Keyword { word: "zone", help: "A department or phase of work", options: &[ICON], ..GROUP },
             own(

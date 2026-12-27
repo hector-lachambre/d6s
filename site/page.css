@@ -356,6 +356,18 @@ figure {
 }
 .toolbar, figcaption { gap: 8px; padding: 10px 20px; color: var(--secondary) }
 .toolbar { border-bottom: 1px solid var(--border) }
+#variant {
+  background: var(--panel);
+  border: 1px solid #486785;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 14px;
+  max-width: 46%;
+}
+@media (max-width: 620px) {
+  .toolbar { flex-wrap: wrap }
+  #variant { order: -1; flex-basis: 100%; max-width: 100%; margin-bottom: 6px }
+}
 .switch { display: flex; margin-right: auto; gap: 4px }
 .switch button { width: auto; padding-inline: 14px; height: 34px; font-size: 14px; font-weight: 600; border-radius: 7px }
 .switch [aria-pressed=true] { color: var(--ink); background: #244364 }

@@ -1,4 +1,4 @@
-dp-security-matrix "Research data access" [subtitle: "Effective permissions by team"]
+matrix "Research data access" [view: access, subtitle: "Effective permissions by team"]
 
 role admin "Administrators"
 role curator "Curators"

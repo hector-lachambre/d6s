@@ -1,4 +1,4 @@
-it-state "Museum collections" [subtitle: "Current systems and manual exchanges"]
+architecture "Museum collections" [view: it-state, subtitle: "Current systems and manual exchanges"]
 
 zone registration "Registration" {
   system records "Accession register" [icon: file, description: "Local workbook"]

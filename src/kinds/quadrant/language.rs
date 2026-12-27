@@ -15,7 +15,7 @@ const AT: Choice =
 const HIGHEST: f64 = 100.0;
 
 pub const GRAMMAR: Grammar = Grammar {
-    aliases: &["quadrantchart", "matrix"],
+    aliases: &["quadrantchart"],
     options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
     keywords: &[&[
         own(

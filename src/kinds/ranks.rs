@@ -13,15 +13,6 @@ pub struct Ranks {
 
 impl Ranks {
     pub fn new(d: &Diagram, allow_return: bool) -> Result<Self> {
-        Self::build(d, allow_return, false)
-    }
-
-    /// The caller checks the arc semantics. All arcs contribute to layout depth.
-    pub fn typed(d: &Diagram) -> Result<Self> {
-        Self::build(d, false, true)
-    }
-
-    fn build(d: &Diagram, allow_return: bool, typed: bool) -> Result<Self> {
         let n = d.nodes.len();
         if n == 0 {
             return Err(Diagnostic::new("there are no components").help("declare the components before linking them"));
@@ -34,7 +25,7 @@ impl Ranks {
             let (Endpoint::Node(a), Endpoint::Node(b)) = (edge.from, edge.to) else {
                 unreachable!("no groups in this grammar")
             };
-            if !typed && (edge.both_ways || edge.label.is_some() || (edge.dashed && !allow_return)) {
+            if edge.both_ways || edge.label.is_some() || (edge.dashed && !allow_return) {
                 return Err(
                     Diagnostic::at(edge.span, "expected a directed dependency without a label").help("write `a -> b`")
                 );
@@ -43,7 +34,7 @@ impl Ranks {
                 return Err(Diagnostic::at(edge.span, "a dependency must be unique and join distinct nodes")
                     .help("remove this link"));
             }
-            if !typed && edge.dashed {
+            if edge.dashed {
                 if back.replace((a, b)).is_some() {
                     return Err(
                         Diagnostic::at(edge.span, "only one return link is allowed").help("keep one dashed arrow")

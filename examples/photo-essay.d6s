@@ -1,4 +1,4 @@
-steps "Preparing a photo essay" [subtitle: "From the first brief to publication"]
+flowchart "Preparing a photo essay" [view: steps, subtitle: "From the first brief to publication"]
 
 step brief "Brief" [icon: file, description: "Define the story and its audience"]
 step scout "Scout" [icon: location, description: "Choose locations and lighting"]

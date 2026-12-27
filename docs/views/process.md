@@ -1,9 +1,11 @@
 # Business process
 
+A view of [swimlane](../kinds/swimlane.md). Create a source with `d6s new swimlane example.d6s --view process`.
+
 ![Journal publication](../../examples/journal-publication.svg)
 
 ```
-process "Journal publication" [subtitle: "Editorial handoffs from submission to release"]
+swimlane "Journal publication" [view: process, subtitle: "Editorial handoffs from submission to release"]
 
 lane author "Author"
 lane editor "Editor"

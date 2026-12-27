@@ -25,7 +25,11 @@ use crate::theme::Theme;
 use content::Content;
 use fork::Piece;
 
+pub(super) const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["nested", "org-chart"], "Select a specialised view of this diagram");
+
 pub static KIND: Kind = Kind {
+    views: &[("nested", &super::nested::KIND), ("org-chart", &super::org_chart::KIND)],
     name: "tree",
     help: "A hierarchy where each element has one parent",
     page: include_str!("../../../docs/kinds/tree.md"),
@@ -36,7 +40,7 @@ pub static KIND: Kind = Kind {
 
 const GRAMMAR: Grammar = Grammar {
     aliases: &["hierarchy"],
-    options: &[DELTA, DIRECTION, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+    options: &[VIEW, DELTA, DIRECTION, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
     keywords: &[&[element("node", Role::Step, Icon::None, "An element. Those under it stand between its braces")]],
     link: None,
     is_nested: true,

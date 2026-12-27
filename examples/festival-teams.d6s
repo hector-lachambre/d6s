@@ -1,4 +1,4 @@
-org-chart "Festival production" [subtitle: "Responsibilities and contact routes"]
+tree "Festival production" [view: org-chart, subtitle: "Responsibilities and contact routes"]
 
 owner office "Festival director" [contact: "#production", description: "Programme and budget", highlight] {
   owner artists "Artists" [contact: "#artists", description: "Bookings and contracts"] {

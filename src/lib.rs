@@ -99,6 +99,19 @@ pub fn starter(kind: &str) -> Result<&'static str> {
     Kind::find(kind).map(Kind::starter)
 }
 
+/// A starter for a named view, using the same view registry as the parser.
+pub fn starter_view(kind: &str, view: &str) -> Result<&'static str> {
+    let family = Kind::find(kind)?;
+    family.view(view).map(Kind::starter).ok_or_else(|| {
+        let options: Vec<_> = family.views.iter().map(|(name, _)| format!("`{name}`")).collect();
+        Diagnostic::new(format!("`{kind}` has no view named `{view}`")).help(if options.is_empty() {
+            "omit --view".to_owned()
+        } else {
+            format!("choose from {}", options.join(", "))
+        })
+    })
+}
+
 /// Icon names: the built-in ones, or those of the AWS set that hold `search`.
 pub fn icon_names(aws: bool, search: &str) -> Vec<String> {
     if aws {

@@ -20,7 +20,13 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Write a first source to change, for one kind of diagram: `d6s new gantt plan.d6s`.
-    New { kind: String, source: PathBuf },
+    New {
+        kind: String,
+        source: PathBuf,
+        /// Choose a specialised view, for example `--view org-chart` for a tree.
+        #[arg(long)]
+        view: Option<String>,
+    },
     /// Compile sources to SVG, next to each source.
     Build(Build),
     /// Compile again each time a source changes.
@@ -86,7 +92,7 @@ struct Output {
 
 fn main() -> ExitCode {
     let succeeded = match Cli::parse().command {
-        Command::New { kind, source } => handle(&source, "", |_| start(&kind, &source)),
+        Command::New { kind, source, view } => handle(&source, "", |_| start(&kind, &source, view.as_deref())),
         Command::Build(build) => build.run(),
         Command::Watch(build) => watch(&build),
         Command::Diff(diff) => diff.run(),
@@ -113,8 +119,11 @@ fn main() -> ExitCode {
 }
 
 /// Writes a first source, and never over another one.
-fn start(kind: &str, path: &Path) -> d6s::Result<()> {
-    let source = d6s::starter(kind)?;
+fn start(kind: &str, path: &Path, view: Option<&str>) -> d6s::Result<()> {
+    let source = match view {
+        Some(view) => d6s::starter_view(kind, view)?,
+        None => d6s::starter(kind)?,
+    };
     if path.exists() {
         return Err(Diagnostic::new(format!("{} exists already", path.display())).help("choose another name"));
     }

@@ -1,9 +1,11 @@
 # Numbered steps
 
+A view of [flowchart](../kinds/flowchart.md). Create a source with `d6s new flowchart example.d6s --view steps`.
+
 ![Preparing a photo essay](../../examples/photo-essay.svg)
 
 ```
-steps "Preparing a photo essay" [subtitle: "From the first brief to publication"]
+flowchart "Preparing a photo essay" [view: steps, subtitle: "From the first brief to publication"]
 
 step brief "Brief" [icon: file, description: "Define the story and its audience"]
 step scout "Scout" [icon: location, description: "Choose locations and lighting"]

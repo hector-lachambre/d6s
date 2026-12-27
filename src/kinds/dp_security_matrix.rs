@@ -10,12 +10,12 @@ use crate::theme::Theme;
 use std::collections::BTreeMap;
 
 pub static KIND: Kind = Kind {
-    name: "dp-security-matrix",
+    name: "matrix",
     help: "Access levels by role and platform component",
-    page: include_str!("../../docs/kinds/dp-security-matrix.md"),
+    page: include_str!("../../docs/views/access.md"),
     grammar: Grammar {
         aliases: &["accessmatrix"],
-        options: &[SUBTITLE, LANGUAGE, THEME],
+        options: &[super::matrix::VIEW, SUBTITLE, LANGUAGE, THEME],
         keywords: &[&[
             own("role", "role analysts", "One role per column", &[], |b, s| boards::record(b, s, "role", &[])),
             own("component", "component catalogue", "A protected component", &[], |b, s| {

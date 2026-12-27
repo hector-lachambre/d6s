@@ -10,12 +10,12 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
-    name: "org-chart",
+    name: "tree",
     help: "Reporting lines, responsibilities and contact routes",
-    page: include_str!("../../docs/kinds/org-chart.md"),
+    page: include_str!("../../docs/views/org-chart.md"),
     grammar: Grammar {
         aliases: &["organisation", "organization"],
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::tree::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[own(
             "owner",
             "owner director [contact: \"Office\"]",

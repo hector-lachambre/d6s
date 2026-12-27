@@ -13,11 +13,11 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
-    name: "requirement-traceability",
+    name: "traceability",
     help: "Requirements, their sources, design elements and verification evidence",
-    page: include_str!("../../docs/kinds/requirement-traceability.md"),
+    page: include_str!("../../docs/views/requirements.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME],
+        options: &[super::traceability::VIEW, SUBTITLE, LANGUAGE, THEME],
         keywords: &[&[
             own("source", "source policy", "A cited document or stakeholder", &[], |b, s| {
                 boards::record(b, s, "source", &[])

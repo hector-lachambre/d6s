@@ -19,7 +19,11 @@ use crate::theme::Theme;
 use language::GRAMMAR;
 use rows::{COMPONENT, Look, Row, Text, Widths};
 
+pub(super) const VIEW: crate::source::Choice<'static> =
+    crate::source::Choice::one_of("view", &["high-level", "medallion"], "Select a specialised view of this diagram");
+
 pub static KIND: Kind = Kind {
+    views: &[("high-level", &super::high_level::KIND), ("medallion", &super::medallion::KIND)],
     name: "layers",
     help: "What a system stands on, one layer above the other",
     page: include_str!("../../docs/kinds/layers.md"),

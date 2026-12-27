@@ -1,9 +1,11 @@
 # Requirement traceability
 
+A view of [traceability](../kinds/traceability.md). Create a source with `d6s new traceability example.d6s --view requirements`.
+
 ![Ticket reservations](../../examples/ticket-requirements.svg)
 
 ```
-requirement-traceability "Ticket reservations" [subtitle: "Coverage of the booking rules"]
+traceability "Ticket reservations" [view: requirements, subtitle: "Coverage of the booking rules"]
 
 source policy "Booking policy, section 4"
 source audit "Audit checklist, item 7"

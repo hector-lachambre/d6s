@@ -1,9 +1,11 @@
 # Platform integration
 
+A view of [architecture](../kinds/architecture.md). Create a source with `d6s new architecture example.d6s --view integration`.
+
 ![Digital archive](../../examples/archive-platform.svg)
 
 ```
-dp-integration "Digital archive" [subtitle: "Source systems, platform interfaces and applications"]
+architecture "Digital archive" [view: integration, subtitle: "Source systems, platform interfaces and applications"]
 
 source scanner "Scan stations"
 source library "Library system"

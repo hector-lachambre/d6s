@@ -1,4 +1,4 @@
-nested "Publishing permissions" [subtitle: "Scope of the release key"]
+tree "Publishing permissions" [view: nested, subtitle: "Scope of the release key"]
 
 scope organisation "Organisation" [icon: people, description: "Open Atlas Foundation"] {
   scope project "Project" [icon: folder, description: "Atlas viewer"] {

@@ -247,7 +247,7 @@ fn every_prefix_of_every_example_has_an_answer() {
 
 #[test]
 fn charts_and_packets_expose_their_own_options() {
-    assert_proposes("|", &["treemap", "packet", "radar", "unit-grid"], &[]);
+    assert_proposes("|", &["treemap", "packet", "radar"], &["unit-grid"]);
     assert_proposes(
         "radar \"T\"\naxis speed\naxis power\naxis range\nseries bike [|",
         &["speed", "power", "range", "highlight"],
@@ -255,5 +255,24 @@ fn charts_and_packets_expose_their_own_options() {
     );
     assert_proposes("packet \"T\" [row: |", &["8", "16", "32", "64"], &["24"]);
     assert_describes("packet \"T\"\nfield length [|bits: 8]", "bits: 8", "width");
-    assert_describes("unit-grid \"T\"\nitem a [|value: 4]", "value: 73", "whole number");
+}
+
+#[test]
+fn specialised_views_have_contextual_completions() {
+    assert_proposes(
+        "|",
+        &["tree", "traceability", "matrix"],
+        &["steps", "it-state", "org-chart", "dp-security-matrix"],
+    );
+    assert_proposes("tree \"T\" [view: |", &["org-chart", "nested"], &["steps"]);
+    assert_proposes(
+        "architecture \"T\" [view: integration]\n|",
+        &["source", "interface", "consumer"],
+        &["service", "zone"],
+    );
+    assert_proposes("tree \"T\" [\nsubtitle: \"People\"\nview: org-chart\n]\n|", &["owner"], &["scope"]);
+    assert_proposes("matrix \"T\" [view: access]\n|", &["role", "component"], &["column"]);
+    assert_proposes("matrix \"T\"\n|", &["row", "column"], &["role"]);
+    assert_proposes("traceability \"T\" [view: requirements]\n|", &["requirement", "test"], &["trace"]);
+    assert_describes("flowchart \"T\" [view: steps]\n|step edit", "step edit [icon: file]", "sequence");
 }

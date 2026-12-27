@@ -12,11 +12,11 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
-    name: "dp-integration",
+    name: "architecture",
     help: "Sources and consumers connected to platform interfaces by protocol",
-    page: include_str!("../../docs/kinds/dp-integration.md"),
+    page: include_str!("../../docs/views/integration.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::architecture::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[
             own("source", "source scanner", "An input system", &[], |b, s| boards::record(b, s, "source", &[])),
             own("interface", "interface storage", "A platform interface", &[DESCRIPTION, HIGHLIGHT], |b, s| {

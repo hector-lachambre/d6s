@@ -1,9 +1,11 @@
 # Current IT landscape
 
+A view of [architecture](../kinds/architecture.md). Create a source with `d6s new architecture example.d6s --view it-state`.
+
 ![Museum collections](../../examples/collections-inventory.svg)
 
 ```
-it-state "Museum collections" [subtitle: "Current systems and manual exchanges"]
+architecture "Museum collections" [view: it-state, subtitle: "Current systems and manual exchanges"]
 
 zone registration "Registration" {
   system records "Accession register" [icon: file, description: "Local workbook"]

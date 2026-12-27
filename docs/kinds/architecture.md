@@ -33,3 +33,8 @@ events   ..> billing, shipping
 billing  ->  stripe            "charge"
 shipping ->  carrier           "book pickup"
 ```
+
+## Views
+
+- [`view: it-state`](../views/it-state.md) for current it landscape.
+- [`view: integration`](../views/integration.md) for platform integration.

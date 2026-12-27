@@ -106,19 +106,6 @@ fn ranks_and_quantitative_stages_are_distinct() {
 }
 
 #[test]
-fn polar_labels_clear_even_the_longest_spokes() {
-    let mut source = String::from("polar \"T\" [unit: \"trains per hour\"]\n");
-    for i in 0..8 {
-        writeln!(source, "item time{i} \"Station number {i} before the morning rush\" [value: 100]").unwrap();
-        if i >= 3 {
-            drawn(&source).unwrap();
-        }
-    }
-    rejects(&source.replace("100", "0"), "zero length");
-    rejects(&source.replace("number 1", "number 0"), "same title");
-}
-
-#[test]
 fn chains_of_nearby_observations_share_one_tooltip() {
     let svg=drawn("scatter \"T\"\naxis x\naxis y\npoint a [x: 50, y: 50, highlight]\npoint b [x: 52, y: 50]\npoint c [x: 53.1, y: 50]\npoint d [x: 100, y: 100]").unwrap();
     let tooltip = svg.split("<g><title>").nth(1).unwrap().split("</title>").next().unwrap();

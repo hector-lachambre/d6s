@@ -9,11 +9,11 @@ use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 pub static KIND: Kind = Kind {
-    name: "process",
+    name: "swimlane",
     help: "Ordered handoffs between teams with tools and outputs",
-    page: include_str!("../../docs/kinds/process.md"),
+    page: include_str!("../../docs/views/process.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::swimlane::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[
             own("lane", "lane editor", "One team or role", &[], |b, s| boards::record(b, s, "lane", &[])),
             own(

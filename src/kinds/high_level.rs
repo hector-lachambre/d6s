@@ -9,11 +9,11 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
-    name: "high-level",
+    name: "layers",
     help: "Platform stages and shared capabilities across the stack",
-    page: include_str!("../../docs/kinds/high-level.md"),
+    page: include_str!("../../docs/views/high-level.md"),
     grammar: Grammar {
-        options: &[SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
+        options: &[super::layers::VIEW, SUBTITLE, LANGUAGE, THEME, LEGEND_HIGHLIGHT],
         keywords: &[&[
             own("stage", "stage source { ... }", "One stage in the platform", &[], |b, s| {
                 boards::column(b, s, "stage", &["component"], &[])

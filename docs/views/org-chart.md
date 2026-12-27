@@ -1,9 +1,11 @@
 # Organisation chart
 
+A view of [tree](../kinds/tree.md). Create a source with `d6s new tree example.d6s --view org-chart`.
+
 ![Festival production](../../examples/festival-teams.svg)
 
 ```
-org-chart "Festival production" [subtitle: "Responsibilities and contact routes"]
+tree "Festival production" [view: org-chart, subtitle: "Responsibilities and contact routes"]
 
 owner office "Festival director" [contact: "#production", description: "Programme and budget", highlight] {
   owner artists "Artists" [contact: "#artists", description: "Bookings and contracts"] {
