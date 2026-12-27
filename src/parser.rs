@@ -54,6 +54,7 @@ enum Place {
 pub struct Builder {
     /// The kind of the diagram, on its first line.
     pub header: Span,
+    pub header_options: Options,
     pub diagram: Diagram,
     pub grammar: &'static Grammar,
     names: HashMap<String, Endpoint>,
@@ -140,12 +141,15 @@ impl Builder {
             grid: None,
             history: Default::default(),
             quadrant: Default::default(),
+            packet: Default::default(),
+            radar: Default::default(),
             values: Vec::new(),
             plan: Default::default(),
         };
         let numbered = options.span(grammar::NUMBERED.name);
         Ok(Self {
             header: span,
+            header_options: header.options,
             diagram,
             grammar,
             names: HashMap::new(),

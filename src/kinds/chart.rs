@@ -19,7 +19,7 @@ pub const GRAMMAR: Grammar = Grammar {
         "item storage \"Storage\" [value: 12.5]",
         "A named quantity, in the order it appears on the chart",
         &[VALUE, HIGHLIGHT],
-        item,
+        |builder, statement| item(builder, statement, VALUE),
     )]],
     link: None,
     hints: &[
@@ -37,14 +37,13 @@ pub const GRAMMAR: Grammar = Grammar {
     ..Grammar::GRAPH
 };
 
-fn item(builder: &mut Builder, mut statement: Statement) -> Result<()> {
+pub(super) fn item(builder: &mut Builder, mut statement: Statement, value: Choice) -> Result<()> {
     let id = builder.element("item", Role::Item, Icon::None, &mut statement)?;
     statement.end()?;
     let node = &builder.diagram.nodes[id];
-    let Some((number, span)) = statement.options.value(VALUE.name) else {
-        return Err(
-            Diagnostic::at(node.span, format!("`{}` has no value", node.name)).help("add `value: 12.5` to its options")
-        );
+    let Some((number, span)) = statement.options.value(value.name) else {
+        return Err(Diagnostic::at(node.span, format!("`{}` has no value", node.name))
+            .help(format!("add `{}` to its options", value.example())));
     };
     builder.diagram.values.push(Quantity::parse(&number, span)?);
     Ok(())

@@ -193,6 +193,10 @@ const kindIcons = {
   mindmap: 'M9 9h6v6H9zM9 11C5 11 8 5 2 5m7 8c-4 0-1 6-7 6m13-8c4 0 1-6 7-6m-7 8c4 0 1 6 7 6',
   bar: 'M3 3v18M3 4h13v3H3m0 4h18v3H3m0 4h9v3H3',
   donut: 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20v5a5 5 0 1 0 0 10 5 5 0 1 0 0-10m5 5h5',
+  treemap: 'M2 4h20v16H2zM11 4v16m0-7h11m-5 0v7',
+  radar: 'M12 2l10 7-4 12H6L2 9zM12 6l6 5-2 7-8-3-3-5zM12 2v4m10 3-4 2M6 21l2-6',
+  packet: 'M2 7h20v14H2zM2 14h20M6 7v7m6-7v7m4 0v7M2 3v1m5-1v1m5-1v1m5-1v1m5-1v1',
+  'unit-grid': 'M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

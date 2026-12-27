@@ -428,6 +428,8 @@ pub struct Diagram {
     pub history: History,
     /// The axes, the quarters and the items of a quadrant.
     pub quadrant: Quadrant,
+    pub packet: crate::kinds::packet::Packet,
+    pub radar: crate::kinds::radar::Radar,
     /// A chart has one value per node, in source order.
     pub values: Vec<Quantity>,
     /// The tasks and the milestones of a schedule.

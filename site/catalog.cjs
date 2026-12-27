@@ -21,7 +21,11 @@ const examples = [
   ['Mind map', 'product-launch'],
   ['Quadrant', 'migration-risks'],
   ['Bar chart', 'api-response-times'],
-  ['Donut chart', 'media-storage']
+  ['Donut chart', 'media-storage'],
+  ['Treemap', 'bundle-size'],
+  ['Radar', 'camera-profiles'],
+  ['Packet', 'frame-header'],
+  ['Unit grid', 'release-checks']
 ].map(([label, file]) => {
   const base = join(__dirname, '../examples', file);
   const source = readFileSync(base + '.d6s', 'utf8').replaceAll('\r\n', '\n');
