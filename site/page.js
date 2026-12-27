@@ -164,7 +164,7 @@ function showSource(show) {
 function selectExample(index) {
   const item = examples[index];
   kind.selectedIndex = index;
-  Array.from(kinds.children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  kindButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
   example.src = fullSize.href = 'examples/' + item.file + '.svg';
   example.alt = item.title + ' (' + item.label + ')';
   document.querySelector('#filename').textContent = item.file + '.d6s';
@@ -244,13 +244,41 @@ function kindIcon(kind) {
   return svg;
 }
 
-examples.forEach(({ label, kind: type }, index) => {
-  kind.add(new Option(label, type));
+const kindGroups = new Map();
+const kindButtons = examples.map(({ group, label, kind: type }, index) => {
+  if (!kindGroups.has(group)) {
+    const options = document.createElement('optgroup');
+    options.label = group;
+    kind.append(options);
+    const list = document.createElement('div');
+    const heading = document.createElement('h3');
+    heading.textContent = group;
+    list.append(heading);
+    kinds.append(list);
+    kindGroups.set(group, { list, options });
+  }
+  const { list, options } = kindGroups.get(group);
+  options.append(new Option(label, type));
   const button = document.createElement('button');
   button.append(kindIcon(type), label);
   button.onclick = () => selectExample(index);
-  kinds.append(button);
+  list.append(button);
+  return button;
 });
+
+const searchKind = document.querySelector('#find-kind');
+searchKind.oninput = () => {
+  const query = searchKind.value.trim().toLowerCase();
+  examples.forEach(({ group, label, kind, title }, index) => {
+    kindButtons[index].hidden = ![group, label, kind, title].join(' ').toLowerCase().includes(query);
+  });
+  for (const { list } of kindGroups.values()) list.hidden = !list.querySelector('button:not([hidden])');
+  document.querySelector('#no-results').hidden = kindButtons.some(button => !button.hidden);
+  kinds.scrollTop = 0;
+};
+searchKind.onkeydown = event => {
+  if (event.key === 'Enter') kindButtons.find(button => !button.hidden)?.click();
+};
 kind.onchange = () => selectExample(kind.selectedIndex);
 rendered.onclick = () => showSource(false);
 raw.onclick = () => showSource(true);

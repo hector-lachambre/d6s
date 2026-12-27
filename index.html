@@ -240,7 +240,11 @@
           <a href="https://github.com/hector-lachambre/d6s/tree/main/examples">All examples on GitHub<svg viewBox="0 0 24 24"><use href="#external"/></svg></a>
         </div>
         <div class="gallery">
-          <div class="kinds" role="group" aria-label="Diagram type"></div>
+          <div class="browser">
+            <input id="find-kind" type="search" placeholder="Find a diagram" aria-label="Search diagram types" aria-controls="kind-list">
+            <div class="kinds" id="kind-list" role="group" aria-label="Diagram type"></div>
+            <p id="no-results" role="status" hidden>No matching diagrams.</p>
+          </div>
           <select id="kind" aria-label="Diagram type"></select>
           <figure>
             <div class="toolbar">

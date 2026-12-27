@@ -312,17 +312,35 @@ pre { padding: 26px; overflow: auto; tab-size: 2 }
 h2 { font-size: clamp(34px, 3.8vw, 54px); line-height: 1.1; letter-spacing: -.05em }
 h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.04em; margin-bottom: 24px }
 .section-head a, figcaption a { font-size: 15px; color: var(--blue); font-weight: 600 }
-.gallery { display: grid; grid-template-columns: minmax(185px, 18%) minmax(0, 1fr); gap: 4% }
-.kinds { display: grid; gap: 2px; max-height: clamp(460px, 72svh, 720px); overflow-y: auto; scrollbar-color: #486785 transparent; scrollbar-width: thin }
-.kinds button {
+.gallery { display: grid; grid-template-columns: minmax(218px, 21%) minmax(0, 1fr); gap: 3% }
+.browser { display: flex; flex-direction: column; height: clamp(460px, 72svh, 720px); gap: 12px }
+#find-kind {
+  font: inherit;
   font-size: 15px;
-  height: 39px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #486785;
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+}
+#find-kind::placeholder, #no-results { color: var(--secondary) }
+.kinds { overflow-y: auto; scrollbar-color: #486785 transparent; scrollbar-width: thin }
+.kinds h3 { margin: 20px 10px 6px; font-size: 13px; font-weight: 400; color: #9ab2cf; letter-spacing: 0 }
+.kinds > :first-child h3 { margin-top: 6px }
+.kinds button {
+  width: 100%;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.35;
+  min-height: 39px;
   border-radius: 7px;
   color: var(--secondary);
   justify-content: flex-start;
-  gap: 15px;
-  padding: 0 14px;
+  gap: 11px;
+  padding: 8px 10px;
 }
+.kinds button:focus-visible { outline-offset: -2px }
 .kinds svg { width: 20px; height: 20px; stroke-width: 1.6; color: #8caace }
 .kinds button[aria-pressed=true] { background: #173966; color: var(--ink); font-weight: 600 }
 .kinds button[aria-pressed=true] svg { color: var(--blue) }
@@ -377,7 +395,7 @@ footer a:first-child { margin-right: auto }
 @media (min-width: 841px) and (max-height: 860px) {
   #examples { padding-block: 48px }
   .section-head { margin-bottom: 28px }
-  .kinds button { height: clamp(29px, 4vh, 36px); font-size: 14px }
+  .kinds button { min-height: 34px; padding-block: 6px; font-size: 14px }
   .hero { padding-block: 24px 66px }
   .demo .diagram-viewport #drawing { max-height: max(278px, 100svh - 330px) }
 }
@@ -393,7 +411,7 @@ footer a:first-child { margin-right: auto }
   .actions { justify-content: center }
   .section-head { margin-bottom: 28px }
   .gallery, .steps { grid-template-columns: minmax(0, 1fr); gap: 16px }
-  .kinds { display: none }
+  .browser { display: none }
   #kind { display: block; border-radius: 9px; border: 1px solid #486785 }
   figure { height: clamp(440px, 72vw, 615px) }
   figure:has(.viewport:not([hidden])) {
@@ -448,7 +466,7 @@ footer a:first-child { margin-right: auto }
   footer a:first-child { display: none }
 }
 @media (scripting: none) {
-  .output .stage .controls, .stage .film-info, .bar, #kind, .switch, .kinds, #platform, [data-copy] { display: none !important }
+  .output .stage .controls, .stage .film-info, .bar, #kind, .switch, .browser, #platform, [data-copy] { display: none !important }
   .gallery { display: block }
   figure { height: 550px }
   #zoom { cursor: auto }

@@ -1,73 +1,102 @@
 // Run node site/catalog.cjs after changing an example. Embedding the sources
 // keeps the gallery usable over file://, where fetch is blocked.
-const { readFileSync, writeFileSync, accessSync } = require('node:fs');
+const { readdirSync, readFileSync, writeFileSync, accessSync } = require('node:fs');
 const { join } = require('node:path');
 
-const examples = [
-  ['Architecture', 'order-processing'],
-  ['Flowchart', 'ticket'],
-  ['Sequence', 'password-reset'],
-  ['AWS', 'three-tier-web-application'],
-  ['Entities', 'online-store'],
-  ['Classes', 'geometric-shapes'],
-  ['Timeline', 'checkout-incident'],
-  ['Gantt', 'office-move'],
-  ['Git graph', 'gitflow'],
-  ['States', 'order-lifecycle'],
-  ['Swimlane', 'recruitment'],
-  ['Layers', 'application-platform'],
-  ['Sankey', 'cloud-costs'],
-  ['Tree', 'engineering-organisation'],
-  ['Mind map', 'product-launch'],
-  ['Quadrant', 'migration-risks'],
-  ['Bar chart', 'api-response-times'],
-  ['Donut chart', 'media-storage'],
-  ['Treemap', 'bundle-size'],
-  ['Radar', 'camera-profiles'],
-  ['Packet', 'frame-header'],
-  ['Unit grid', 'release-checks'],
-  ['Heatmap', 'museum-attendance'],
-  ['Line chart', 'train-ridership'],
-  ['Scatter plot', 'bicycle-range'],
-  ['Waterfall chart', 'library-collection'],
-  ['Polar chart', 'station-traffic'],
-  ['Pyramid and funnel', 'registration-funnel'],
-  ['User journey', 'rail-journey'],
-  ['Service blueprint', 'click-and-collect'],
-  ['Event modeling', 'conference-booking'],
-  ['Kanban board', 'publication-board'],
-  ['User story map', 'library-releases'],
-  ['Fishbone diagram', 'dispatch-delays'],
-  ['Venn diagram', 'shared-workshop'],
-  ['Feedback loop', 'field-feedback'],
-  ['Dependency graph', 'editor-packages'],
-  ['Wardley map', 'rail-planning'],
-  ['Axonometric plan', 'library-campus'],
-  ['Exploded view', 'pocket-console'],
-  ['Access matrix', 'research-access'],
-  ['Platform integration', 'archive-platform'],
-  ['Requirement traceability', 'ticket-requirements'],
-  ['Numbered steps', 'photo-essay'],
-  ['Business process', 'journal-publication'],
-  ['Procedure chart', 'travel-claim'],
-  ['SBGN process description', 'abstract-reactions'],
-  ['Deployment diagram', 'forecast-infrastructure'],
-  ['Current IT landscape', 'collections-inventory'],
-  ['High-level architecture', 'station-data-stack'],
-  ['Medallion architecture', 'survey-quality'],
-  ['Data flow', 'sensor-data-flow'],
-  ['Nested scopes', 'project-scopes'],
-  ['Organisation chart', 'festival-teams'],
-  ['Database schema', 'bookstore-schema'],
-  ['Schedule network', 'exhibition-schedule']
-].map(([label, file]) => {
+const groups = {
+  'Software design': [
+    ['Architecture', 'order-processing'],
+    ['Sequence', 'password-reset'],
+    ['Classes', 'geometric-shapes'],
+    ['Entities', 'online-store'],
+    ['Git graph', 'gitflow'],
+    ['States', 'order-lifecycle'],
+    ['Dependency graph', 'editor-packages'],
+    ['Packet', 'frame-header'],
+  ],
+  'Systems and data': [
+    ['AWS', 'three-tier-web-application'],
+    ['Deployment diagram', 'forecast-infrastructure'],
+    ['Current IT landscape', 'collections-inventory'],
+    ['High-level architecture', 'station-data-stack'],
+    ['Layers', 'application-platform'],
+    ['Medallion architecture', 'survey-quality'],
+    ['Data flow', 'sensor-data-flow'],
+    ['Database schema', 'bookstore-schema'],
+    ['Platform integration', 'archive-platform'],
+    ['Access matrix', 'research-access'],
+  ],
+  'Processes': [
+    ['Flowchart', 'ticket'],
+    ['Swimlane', 'recruitment'],
+    ['Business process', 'journal-publication'],
+    ['Procedure chart', 'travel-claim'],
+    ['Numbered steps', 'photo-essay'],
+    ['Feedback loop', 'field-feedback'],
+    ['SBGN process description', 'abstract-reactions'],
+  ],
+  'Planning and teams': [
+    ['Timeline', 'checkout-incident'],
+    ['Gantt', 'office-move'],
+    ['Schedule network', 'exhibition-schedule'],
+    ['Kanban board', 'publication-board'],
+    ['User story map', 'library-releases'],
+    ['Organisation chart', 'festival-teams'],
+    ['Requirement traceability', 'ticket-requirements'],
+  ],
+  'Service design': [
+    ['User journey', 'rail-journey'],
+    ['Service blueprint', 'click-and-collect'],
+    ['Event modeling', 'conference-booking'],
+    ['Wardley map', 'rail-planning'],
+  ],
+  'Relationships': [
+    ['Tree', 'engineering-organisation'],
+    ['Mind map', 'product-launch'],
+    ['Nested scopes', 'project-scopes'],
+    ['Fishbone diagram', 'dispatch-delays'],
+    ['Venn diagram', 'shared-workshop'],
+    ['Quadrant', 'migration-risks'],
+  ],
+  'Charts': [
+    ['Bar chart', 'api-response-times'],
+    ['Line chart', 'train-ridership'],
+    ['Scatter plot', 'bicycle-range'],
+    ['Heatmap', 'museum-attendance'],
+    ['Donut chart', 'media-storage'],
+    ['Polar chart', 'station-traffic'],
+    ['Radar', 'camera-profiles'],
+    ['Waterfall chart', 'library-collection'],
+    ['Sankey', 'cloud-costs'],
+    ['Treemap', 'bundle-size'],
+    ['Unit grid', 'release-checks'],
+    ['Pyramid and funnel', 'registration-funnel'],
+  ],
+  'Plans and assemblies': [
+    ['Axonometric plan', 'library-campus'],
+    ['Exploded view', 'pocket-console'],
+  ],
+};
+
+function example(group, label, file) {
   const base = join(__dirname, '../examples', file);
   const source = readFileSync(base + '.d6s', 'utf8').replaceAll('\r\n', '\n');
   const [, kind, title] = source.match(/^([\w-]+) "([^"]+)"/);
   accessSync(base + '.svg');
   accessSync(join(__dirname, '../docs/kinds', kind + '.md'));
-  return { kind, label, file, title, source };
-});
+  return { group, kind, label, file, title, source };
+}
+
+const examples = Object.entries(groups).flatMap(([group, entries]) =>
+  entries.map(([label, file]) => example(group, label, file))
+);
+const missing = new Set(readdirSync(join(__dirname, '../docs/kinds'))
+  .filter(name => name.endsWith('.md') && name !== 'README.md')
+  .map(name => name.slice(0, -3)));
+for (const { kind } of examples) {
+  if (!missing.delete(kind)) throw new Error('Duplicate diagram type in catalogue: ' + kind);
+}
+if (missing.size) throw new Error('Missing examples for: ' + [...missing].join(', '));
 
 const path = join(__dirname, 'examples.js');
 const content = '// Generated by node site/catalog.cjs\nconst examples = ' + JSON.stringify(examples, null, 2) + ';\n';
