@@ -13,10 +13,12 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Architecture](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-architecture.md) | [`architecture`](kinds/architecture.md) |  |
 | [Bar chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-bar.md) | [`bar`](kinds/bar.md) | Horizontal bars. |
 | [Entity relationship model](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-er.md) | [`entities`](kinds/entities.md) |  |
+| [Event modeling](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-event-modeling.md) | [`event-modeling`](kinds/event-modeling.md) | A command, an event and a read model per stage. |
 | [Flowchart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-flowchart.md) | [`flowchart`](kinds/flowchart.md) |  |
 | [Gantt](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-gantt.md) | [`gantt`](kinds/gantt.md) |  |
 | [Git graph](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-git-graph.md) | [`git-graph`](kinds/git-graph.md) |  |
 | [Heatmap](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-heatmap.md) | [`heatmap`](kinds/heatmap.md) | One scale across all cells. |
+| [Kanban](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-kanban.md) | [`kanban`](kinds/kanban.md) | Column limits and individual card states. |
 | [Layers](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-layers.md) | [`layers`](kinds/layers.md) |  |
 | [Line chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-line.md) | [`line`](kinds/line.md) | Equally spaced categories and a shared vertical scale. |
 | [Packet structure](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-packet-structure.md) | [`packet`](kinds/packet.md) | Rows of 8, 16, 32 or 64 bits. |
@@ -27,13 +29,16 @@ For the full set of d6s kinds, including AWS diagrams, mind maps and donut chart
 | [Sankey](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sankey.md) | [`sankey`](kinds/sankey.md) |  |
 | [Scatter plot](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-scatter.md) | [`scatter`](kinds/scatter.md) | Two independent linear scales. |
 | [Sequence](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sequence.md) | [`sequence`](kinds/sequence.md) |  |
+| [Service blueprint](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-service-blueprint.md) | [`service-blueprint`](kinds/service-blueprint.md) | Stages, visible and internal actions, optional support. |
 | [State machine](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-state.md) | [`states`](kinds/states.md) |  |
+| [Story map](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-story-map.md) | [`story-map`](kinds/story-map.md) | Activity backbone and named release slices. |
 | [Swimlane](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-swimlane.md) | [`swimlane`](kinds/swimlane.md) |  |
 | [Timeline](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-timeline.md) | [`timeline`](kinds/timeline.md) |  |
 | [Tree](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-tree.md) | [`tree`](kinds/tree.md) |  |
 | [Treemap](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-treemap.md) | [`treemap`](kinds/treemap.md) | One level of positive quantities. |
 | [UML class diagram](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-uml-class.md) | [`classes`](kinds/classes.md) |  |
 | [Unit grid](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-unit-grid.md) | [`unit-grid`](kinds/unit-grid.md) | One hundred equal cells. |
+| [User journey map](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-journey.md) | [`journey`](kinds/journey.md) | One journey with a five-point sentiment scale. |
 | [Waterfall](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-waterfall.md) | [`waterfall`](kinds/waterfall.md) | Exact gains, losses and non-negative running balances. |
 
 ## Related layouts
@@ -60,16 +65,11 @@ These kinds cover part of the subject. They do not implement the full notation.
 - [Dependency graph](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dependency.md)
 - [DP integration](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-integration.md)
 - [DP security matrix](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-dp-security-matrix.md)
-- [Event modeling](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-event-modeling.md)
 - [Exploded axonometric](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-exploded.md)
 - [Fishbone](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-fishbone.md)
-- [User journey map](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-journey.md)
-- [Kanban](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-kanban.md)
 - [Loop](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-loop.md)
 - [Procedure chart](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-procedure-chart.md)
 - [Requirement traceability](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-requirement-traceability.md)
 - [SBGN](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-sbgn.md)
-- [Service blueprint](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-service-blueprint.md)
-- [Story map](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-story-map.md)
 - [Venn diagram](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-venn.md)
 - [Wardley map](https://github.com/cathrynlavery/diagram-design/blob/987b52658a9dd4f1677a9fdd44c26c41d259bda4/skills/diagram-design/references/type-wardley.md)

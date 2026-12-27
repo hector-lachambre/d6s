@@ -31,7 +31,12 @@ const examples = [
   ['Scatter plot', 'bicycle-range'],
   ['Waterfall chart', 'library-collection'],
   ['Polar chart', 'station-traffic'],
-  ['Pyramid and funnel', 'registration-funnel']
+  ['Pyramid and funnel', 'registration-funnel'],
+  ['User journey', 'rail-journey'],
+  ['Service blueprint', 'click-and-collect'],
+  ['Event modeling', 'conference-booking'],
+  ['Kanban board', 'publication-board'],
+  ['User story map', 'library-releases']
 ].map(([label, file]) => {
   const base = join(__dirname, '../examples', file);
   const source = readFileSync(base + '.d6s', 'utf8').replaceAll('\r\n', '\n');

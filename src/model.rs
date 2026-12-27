@@ -429,6 +429,7 @@ pub struct Diagram {
     /// The axes, the quarters and the items of a quadrant.
     pub quadrant: Quadrant,
     pub packet: crate::kinds::packet::Packet,
+    pub records: Vec<crate::kinds::boards::Record>,
     pub balances: Vec<crate::kinds::waterfall::Balance>,
     pub table: crate::kinds::series::Table,
     /// A chart has one value per node, in source order.

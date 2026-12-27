@@ -130,7 +130,8 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
                 for y in row - 1..=row + 1 {
                     if let Some(bucket) = cells.get_mut(&(x, y)) {
                         bucket.retain(|&j| {
-                            if !visited[j] && marks[j].0.distance(*p) < CLEARANCE {
+                            let distance = if *selected || marks[j].1 { CLEARANCE } else { 18.0 };
+                            if !visited[j] && marks[j].0.distance(*p) < distance {
                                 visited[j] = true;
                                 pending.push(j);
                             }

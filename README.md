@@ -140,6 +140,11 @@ source of a page in a file of your own, ready to change.
 | [`waterfall`](docs/kinds/waterfall.md) | Running totals and the changes between them |
 | [`polar`](docs/kinds/polar.md) | A repeating cycle with a spoke for each observation |
 | [`pyramid`](docs/kinds/pyramid.md) | Ranked levels or a narrowing sequence of counts |
+| [`journey`](docs/kinds/journey.md) | Actions, touchpoints and sentiment over time |
+| [`service-blueprint`](docs/kinds/service-blueprint.md) | Customer actions and the work above and below the line of visibility |
+| [`event-modeling`](docs/kinds/event-modeling.md) | Commands, domain events and the read models they update |
+| [`kanban`](docs/kinds/kanban.md) | Work items by state with optional work in progress limits |
+| [`story-map`](docs/kinds/story-map.md) | User activities in order, sliced by release |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>

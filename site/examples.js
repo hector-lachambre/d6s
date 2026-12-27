@@ -195,5 +195,40 @@ const examples = [
     "file": "registration-funnel",
     "title": "Workshop registrations",
     "source": "pyramid \"Workshop registrations\" [subtitle: \"Share of visitors who reached each stage\"]\n\nstage page \"Event page\" [value: 2400]\nstage form \"Registration form\" [value: 1740]\nstage submitted \"Submitted\" [value: 1260]\nstage confirmed \"Confirmed\" [value: 980]\nstage arrived \"Attended\" [value: 750, highlight]\n"
+  },
+  {
+    "kind": "journey",
+    "label": "User journey",
+    "file": "rail-journey",
+    "title": "Taking the night train",
+    "source": "journey \"Taking the night train\" [subtitle: \"A first-time passenger travelling with a bicycle\"]\n\nstage plan \"Plan\" [feeling: 4, action: \"Compare departures\", touchpoint: \"Journey planner\"]\nstage book \"Book\" [feeling: 2, action: \"Find a bicycle space\", touchpoint: \"Booking form\", highlight]\nstage station \"Arrive\" [feeling: 3, action: \"Locate the platform\", touchpoint: \"Departure board\"]\nstage board \"Board\" [feeling: 4, action: \"Stow the bicycle\", touchpoint: \"Train crew\"]\nstage travel \"Travel\" [feeling: 5, action: \"Settle into the cabin\", touchpoint: \"Sleeper cabin\"]\n"
+  },
+  {
+    "kind": "service-blueprint",
+    "label": "Service blueprint",
+    "file": "click-and-collect",
+    "title": "Click and collect",
+    "source": "service-blueprint \"Click and collect\" [subtitle: \"From product selection to collection at the counter\"]\n\nstage select \"Select\" [customer: \"Choose an item\", frontstage: \"Show availability\", backstage: \"Look up stock\", support: \"Inventory index\"]\nstage pay \"Pay\" [customer: \"Confirm the order\", frontstage: \"Send a receipt\", backstage: \"Reserve the item\", support: \"Payment provider\"]\nstage prepare \"Prepare\" [customer: \"Check progress\", frontstage: \"Show order status\", backstage: \"Pack the item\", support: \"Picking queue\", highlight]\nstage collect \"Collect\" [customer: \"Show the code\", frontstage: \"Hand over the order\", backstage: \"Close the order\", support: \"Order register\"]\n"
+  },
+  {
+    "kind": "event-modeling",
+    "label": "Event modeling",
+    "file": "conference-booking",
+    "title": "Conference booking",
+    "source": "event-modeling \"Conference booking\" [subtitle: \"How a reservation becomes an admission record\"]\n\nstage reserve \"Reservation\" [command: \"Reserve a seat\", event: \"Seat reserved\", view: \"Available seats\"]\nstage pay \"Payment\" [command: \"Record payment\", event: \"Payment received\", view: \"Paid bookings\"]\nstage issue \"Ticketing\" [command: \"Issue a ticket\", event: \"Ticket issued\", view: \"Ticket wallet\", highlight]\nstage scan \"Admission\" [command: \"Scan the ticket\", event: \"Ticket scanned\", view: \"Attendee list\"]\n"
+  },
+  {
+    "kind": "kanban",
+    "label": "Kanban board",
+    "file": "publication-board",
+    "title": "Field guide publication",
+    "source": "kanban \"Field guide publication\" [subtitle: \"Editorial work for the autumn edition\"]\n\ncolumn queue \"Backlog\" {\n  card cover \"Sketch the cover\" [description: \"Illustration\"]\n  card index \"Build the index\" [description: \"Editing\"]\n  card photos \"Choose field photos\" [description: \"Photography\"]\n}\ncolumn editing \"Editing\" [limit: 2] {\n  card text \"Check species names\" [highlight, description: \"Botany\"]\n  card captions \"Review captions\" [description: \"Photography\"]\n}\ncolumn review \"Review\" [limit: 2] {\n  card rights \"Clear image rights\" [state: blocked, description: \"Missing licence\"]\n  card maps \"Confirm trail maps\" [state: waiting, description: \"Park office\"]\n}\ncolumn finished \"Published\" {\n  card intro \"Introduction\" [state: done]\n  card glossary \"Glossary\" [state: done]\n}\n"
+  },
+  {
+    "kind": "story-map",
+    "label": "User story map",
+    "file": "library-releases",
+    "title": "Library self-service",
+    "source": "story-map \"Library self-service\" [subtitle: \"From finding a title to managing a loan\"]\n\nrelease first \"Pilot\"\nrelease next \"Public launch\"\nrelease later \"Follow-up\"\n\nactivity find \"Discover\" [step: \"Find a title\"] {\n  story search \"Search by title\" [release: first]\n  story author \"Filter by author\" [release: next]\n  story save \"Save a search\" [release: later]\n}\nactivity reserve \"Reserve\" [step: \"Choose a copy\"] {\n  story branch \"Check availability\" [release: first]\n  story hold \"Place a hold\" [release: next, highlight]\n  story transfer \"Request a transfer\" [release: later]\n}\nactivity borrow \"Borrow\" [step: \"Collect the book\"] {\n  story code \"Scan a card\" [release: first]\n  story slip \"Email the receipt\" [release: next]\n}\nactivity renew \"Manage\" [step: \"Review loans\"] {\n  story due \"View due dates\" [release: first]\n  story extend \"Renew a loan\" [release: next]\n  story alert \"Set a reminder\" [release: later]\n}\n"
   }
 ];

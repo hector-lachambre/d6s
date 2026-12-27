@@ -172,4 +172,35 @@ See also the [Diagram Design type index](../diagram-types.md).
       <a href="pyramid.md"><img src="../../examples/registration-funnel.svg" alt="Workshop registrations"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="journey.md"><code>journey</code></a><br>
+      Actions, touchpoints and sentiment over time<br><br>
+      <a href="journey.md"><img src="../../examples/rail-journey.svg" alt="Taking the night train"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="service-blueprint.md"><code>service-blueprint</code></a><br>
+      Customer actions and the work above and below the line of visibility<br><br>
+      <a href="service-blueprint.md"><img src="../../examples/click-and-collect.svg" alt="Click and collect"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="event-modeling.md"><code>event-modeling</code></a><br>
+      Commands, domain events and the read models they update<br><br>
+      <a href="event-modeling.md"><img src="../../examples/conference-booking.svg" alt="Conference booking"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="kanban.md"><code>kanban</code></a><br>
+      Work items by state with optional work in progress limits<br><br>
+      <a href="kanban.md"><img src="../../examples/publication-board.svg" alt="Field guide publication"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="story-map.md"><code>story-map</code></a><br>
+      User activities in order, sliced by release<br><br>
+      <a href="story-map.md"><img src="../../examples/library-releases.svg" alt="Library self-service"></a>
+    </td>
+  </tr>
 </table>

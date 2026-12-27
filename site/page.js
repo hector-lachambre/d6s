@@ -203,6 +203,11 @@ const kindIcons = {
   'waterfall': 'M3 21V9h3v12zM6 9h3V4h3v5zm6-5h3v8h-3zM18 12h3v9h-3z',
   'polar': 'M12 2a10 10 0 1 1-.01 0M12 12V5m0 7 6-3m-6 3 3 6m-3-6-4 4m4-4L6 8',
   'pyramid': 'M12 2l10 19H2zM8 10h8M5 16h14',
+  'journey': 'M2 5h20M2 19h20M3 11l6 4 5-7 7 3',
+  'service-blueprint': 'M2 4h20v16H2zM2 12h20M9 4v16m6-16v16',
+  'event-modeling': 'M5 2h14v4H5zm0 8h14v4H5zm0 8h14v4H5zM12 6v4m0 4v4',
+  'kanban': 'M2 3h20v18H2zM9 3v18m6-18v18M5 7h1m6 0h0m6 0h1M5 11h1',
+  'story-map': 'M2 4h20v5H2zm0 9h20M3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

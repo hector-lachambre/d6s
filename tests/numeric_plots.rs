@@ -138,3 +138,12 @@ fn an_accent_ring_keeps_nearby_points_accessible() {
     let svg=drawn("scatter \"T\"\naxis x\naxis y\npoint a [x: 0, y: 50, highlight]\npoint b [x: 2.3, y: 50]\npoint c [x: 100, y: 100]").unwrap();
     assert!(svg.contains("A (0, 50) · B (2.3, 50)"));
 }
+
+#[test]
+fn separate_unaccented_markers_keep_independent_tooltips() {
+    let svg = drawn(
+        "scatter \"T\"\naxis x\naxis y\npoint a [x: 50, y: 50]\npoint b [x: 52.3, y: 50]\npoint d [x: 100, y: 100]",
+    )
+    .unwrap();
+    assert_eq!(svg.matches("<g><title>").count(), 3);
+}

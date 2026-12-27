@@ -1,0 +1,6 @@
+service-blueprint "Click and collect" [subtitle: "From product selection to collection at the counter"]
+
+stage select "Select" [customer: "Choose an item", frontstage: "Show availability", backstage: "Look up stock", support: "Inventory index"]
+stage pay "Pay" [customer: "Confirm the order", frontstage: "Send a receipt", backstage: "Reserve the item", support: "Payment provider"]
+stage prepare "Prepare" [customer: "Check progress", frontstage: "Show order status", backstage: "Pack the item", support: "Picking queue", highlight]
+stage collect "Collect" [customer: "Show the code", frontstage: "Hand over the order", backstage: "Close the order", support: "Order register"]

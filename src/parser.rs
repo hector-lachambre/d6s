@@ -142,6 +142,7 @@ impl Builder {
             history: Default::default(),
             quadrant: Default::default(),
             packet: Default::default(),
+            records: Vec::new(),
             balances: Vec::new(),
             table: Default::default(),
             values: Vec::new(),

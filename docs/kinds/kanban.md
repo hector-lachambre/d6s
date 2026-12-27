@@ -1,0 +1,29 @@
+# Kanban board
+
+![Field guide publication](../../examples/publication-board.svg)
+
+```
+kanban "Field guide publication" [subtitle: "Editorial work for the autumn edition"]
+
+column queue "Backlog" {
+  card cover "Sketch the cover" [description: "Illustration"]
+  card index "Build the index" [description: "Editing"]
+  card photos "Choose field photos" [description: "Photography"]
+}
+column editing "Editing" [limit: 2] {
+  card text "Check species names" [highlight, description: "Botany"]
+  card captions "Review captions" [description: "Photography"]
+}
+column review "Review" [limit: 2] {
+  card rights "Clear image rights" [state: blocked, description: "Missing licence"]
+  card maps "Confirm trail maps" [state: waiting, description: "Park office"]
+}
+column finished "Published" {
+  card intro "Introduction" [state: done]
+  card glossary "Glossary" [state: done]
+}
+```
+
+Write a column for each state and put the cards inside braces. A column can be empty.
+Its header shows the count and optional work in progress limit. Exceeding the limit is visible on the board.
+A card can be marked `blocked`, `waiting` or `done`. Use a description for its owner or the reason for a delay.

@@ -7,14 +7,18 @@
 mod architecture;
 mod aws;
 mod bar;
+pub mod boards;
 mod chart;
 mod classes;
 mod donut;
 mod entities;
+mod event_modeling;
 mod flowchart;
 pub mod gantt;
 pub mod git_graph;
 mod heatmap;
+mod journey;
+mod kanban;
 mod layers;
 mod line;
 mod mindmap;
@@ -29,7 +33,10 @@ mod scale;
 mod scatter;
 mod sequence;
 pub mod series;
+mod service_blueprint;
+mod stages;
 mod states;
+mod story_map;
 mod swimlane;
 mod timeline;
 mod tree;
@@ -44,7 +51,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 28] = [
+pub static ALL: [&Kind; 33] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -73,6 +80,11 @@ pub static ALL: [&Kind; 28] = [
     &waterfall::KIND,
     &polar::KIND,
     &pyramid::KIND,
+    &journey::KIND,
+    &service_blueprint::KIND,
+    &event_modeling::KIND,
+    &kanban::KIND,
+    &story_map::KIND,
 ];
 
 /// Draws a whole diagram.
