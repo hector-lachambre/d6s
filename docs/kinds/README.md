@@ -262,5 +262,22 @@ See also the [Diagram Design type index](../diagram-types.md).
       Requirements, their sources, design elements and verification evidence<br><br>
       <a href="requirement-traceability.md"><img src="../../examples/ticket-requirements.svg" alt="Ticket reservations"></a>
     </td>
+    <td width="50%" valign="top">
+      <a href="steps.md"><code>steps</code></a><br>
+      A numbered sequence of steps with optional icons and descriptions<br><br>
+      <a href="steps.md"><img src="../../examples/photo-essay.svg" alt="Preparing a photo essay"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="process.md"><code>process</code></a><br>
+      Ordered handoffs between teams with tools and outputs<br><br>
+      <a href="process.md"><img src="../../examples/journal-publication.svg" alt="Journal publication"></a>
+    </td>
+    <td width="50%" valign="top">
+      <a href="procedure-chart.md"><code>procedure-chart</code></a><br>
+      Document handling, inspections, delays and transfers between offices<br><br>
+      <a href="procedure-chart.md"><img src="../../examples/travel-claim.svg" alt="Travel claim"></a>
+    </td>
   </tr>
 </table>

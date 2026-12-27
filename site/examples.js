@@ -300,5 +300,26 @@ const examples = [
     "file": "ticket-requirements",
     "title": "Ticket reservations",
     "source": "requirement-traceability \"Ticket reservations\" [subtitle: \"Coverage of the booking rules\"]\n\nsource policy \"Booking policy, section 4\"\nsource audit \"Audit checklist, item 7\"\ndesign seat \"Seat allocation\"\ndesign ledger \"Payment journal\"\ntest parallel \"Concurrent requests\"\ntest retry \"Duplicate callback\"\n\nrequirement r01 \"Reserve a seat only once\" [source: policy, design: seat, test: parallel]\nrequirement r02 \"Record each payment once\" [source: audit, design: ledger, test: retry]\nrequirement r03 \"Release a seat after ten minutes\" [source: policy, design: seat]\nrequirement r04 \"Keep a cancellation receipt\" [source: audit]\n"
+  },
+  {
+    "kind": "steps",
+    "label": "Numbered steps",
+    "file": "photo-essay",
+    "title": "Preparing a photo essay",
+    "source": "steps \"Preparing a photo essay\" [subtitle: \"From the first brief to publication\"]\n\nstep brief \"Brief\" [icon: file, description: \"Define the story and its audience\"]\nstep scout \"Scout\" [icon: location, description: \"Choose locations and lighting\"]\nstep shoot \"Shoot\" [icon: image, description: \"Capture portraits and context\", highlight]\nstep edit \"Edit\" [icon: check, description: \"Select a sequence of images\"]\nstep publish \"Publish\" [icon: globe, description: \"Add captions and credits\"]\n"
+  },
+  {
+    "kind": "process",
+    "label": "Business process",
+    "file": "journal-publication",
+    "title": "Journal publication",
+    "source": "process \"Journal publication\" [subtitle: \"Editorial handoffs from submission to release\"]\n\nlane author \"Author\"\nlane editor \"Editor\"\nlane production \"Production\"\n\nstep submit \"Submit\" [lane: author, tool: \"Portal\", output: \"Manuscript\"]\nstep review \"Review\" [lane: editor, tool: \"Review form\", output: \"Decision\"]\nstep amend \"Revise\" [lane: author, tool: \"Text editor\", output: \"Final copy\"]\nstep compose \"Typeset\" [lane: production, tool: \"Layout editor\", output: \"Page proofs\", highlight]\nstep approve \"Approve\" [lane: editor, tool: \"Proof viewer\", output: \"Signed proof\"]\nstep release \"Publish\" [lane: production, tool: \"Repository\", output: \"Article\"]\n"
+  },
+  {
+    "kind": "procedure-chart",
+    "label": "Procedure chart",
+    "file": "travel-claim",
+    "title": "Travel claim",
+    "source": "procedure-chart \"Travel claim\" [subtitle: \"Receipt and approval of an expense form\"]\n\ndocument claim \"Expense form\"\noffice staff \"Employee\"\noffice manager \"Manager\"\noffice pay \"Accounts\"\n\naction create \"Completes form\" [office: staff, kind: origin, state: \"Form created\"]\naction send \"Submits claim\" [office: staff, kind: move, state: \"Sent for review\"]\naction check \"Checks receipts\" [office: manager, kind: inspection, state: \"Receipts verified\"]\naction sign \"Signs claim\" [office: manager, kind: operation, state: \"Approved\"]\naction pass \"Forwards form\" [office: manager, kind: move, state: \"Sent for payment\"]\naction wait \"Waits for payment run\" [office: pay, kind: delay, state: \"Pending\", highlight]\naction file \"Archives form\" [office: pay, kind: file, state: \"Filed\"]\n"
   }
 ];

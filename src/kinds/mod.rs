@@ -32,6 +32,8 @@ mod mindmap;
 mod nesting;
 pub mod packet;
 mod polar;
+mod procedure_chart;
+mod process;
 mod projection;
 mod pyramid;
 pub mod quadrant;
@@ -46,6 +48,7 @@ pub mod series;
 mod service_blueprint;
 mod stages;
 mod states;
+mod steps;
 mod story_map;
 mod swimlane;
 mod timeline;
@@ -63,7 +66,7 @@ use crate::model::Diagram;
 use crate::text::Fonts;
 use crate::theme::Theme;
 
-pub static ALL: [&Kind; 43] = [
+pub static ALL: [&Kind; 46] = [
     &architecture::KIND,
     &flowchart::KIND,
     &aws::KIND,
@@ -107,6 +110,9 @@ pub static ALL: [&Kind; 43] = [
     &dp_security_matrix::KIND,
     &dp_integration::KIND,
     &requirement_traceability::KIND,
+    &steps::KIND,
+    &process::KIND,
+    &procedure_chart::KIND,
 ];
 
 /// Draws a whole diagram.

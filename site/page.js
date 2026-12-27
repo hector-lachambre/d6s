@@ -218,6 +218,9 @@ const kindIcons = {
   'dp-security-matrix': 'M3 4h18v16H3zM3 9h18M9 4v16m6-11v11M3 15h18',
   'dp-integration': 'M2 5h4v5H2zm16 9h4v5h-4zM9 3h6v18H9zM6 8h3m6 8h3',
   'requirement-traceability': 'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M2 12h20',
+  'steps': 'M3 5h4v4H3zm7 5h4v4h-4zm7 5h4v4h-4z',
+  'process': 'M2 4h20v16H2zM2 12h20M6 4v16M9 8h5v8h5',
+  'procedure-chart': 'M3 3h18v18H3zM10 3v18m5-15v12m-3-3 3 3 3-3',
   quadrant: 'M3 3h18v18H3zM12 3v18m-9-9h18M7.5 6v2m9 8v2'
 };
 

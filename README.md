@@ -155,6 +155,9 @@ source of a page in a file of your own, ready to change.
 | [`dp-security-matrix`](docs/kinds/dp-security-matrix.md) | Access levels by role and platform component |
 | [`dp-integration`](docs/kinds/dp-integration.md) | Sources and consumers connected to platform interfaces by protocol |
 | [`requirement-traceability`](docs/kinds/requirement-traceability.md) | Requirements, their sources, design elements and verification evidence |
+| [`steps`](docs/kinds/steps.md) | A numbered sequence of steps with optional icons and descriptions |
+| [`process`](docs/kinds/process.md) | Ordered handoffs between teams with tools and outputs |
+| [`procedure-chart`](docs/kinds/procedure-chart.md) | Document handling, inspections, delays and transfers between offices |
 | [`classes`](docs/kinds/classes.md) | The classes of a program, their members, inheritance and relations |
 
 <table>
