@@ -36,7 +36,7 @@ pub fn render(d: &Diagram, t: &Theme, f: &Fonts, layout: Layout) -> Result<Strin
     let mut col = labels.iter().map(|l| f.widest(l, NAME)).fold(172.0, f64::max);
     let mut rows = Vec::new();
     for (&key, &title) in keys.iter().zip(heads) {
-        if stages.iter().all(|r| !r.options.has(key)) {
+        if stages.iter().all(|r| r.text(key).trim().is_empty()) {
             continue;
         }
         let cells: Vec<_> = stages.iter().map(|r| f.wrap(&r.text(key), LABEL, 188.0)).collect();
@@ -63,7 +63,7 @@ pub fn render(d: &Diagram, t: &Theme, f: &Fonts, layout: Layout) -> Result<Strin
         c.rect(Rect::new(x(i) - pitch / 2.0 + 6.0, top, pitch - 12.0, height), 9.0, bg, None);
         c.lines(
             label,
-            Point::new(x(i), top + height / 2.0 + 8.0 - (label.len() - 1) as f64 * 14.0),
+            Point::new(x(i), top + height / 2.0 + 8.0 - (label.len() - 1) as f64 * NAME.line_height / 2.0),
             NAME,
             fg,
             Anchor::Middle,
@@ -131,7 +131,7 @@ pub fn render(d: &Diagram, t: &Theme, f: &Fonts, layout: Layout) -> Result<Strin
             }
             c.lines(
                 lines,
-                Point::new(x(i), middle + 6.0 - (lines.len() - 1) as f64 * 12.0),
+                Point::new(x(i), middle + 6.0 - (lines.len() - 1) as f64 * LABEL.line_height / 2.0),
                 LABEL,
                 &t.ink,
                 Anchor::Middle,

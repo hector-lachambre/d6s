@@ -49,22 +49,23 @@ fn stories_must_belong_to_an_activity_and_a_release() {
 
 #[test]
 fn long_titles_and_multiline_stages_stay_clear() {
-    let title = "W".repeat(75);
-    for kind in ["journey", "service-blueprint", "event-modeling", "story-map", "kanban"] {
-        let input = d6s::starter(kind).unwrap();
-        let body = input
-            .lines()
-            .skip(1)
-            .map(|s| {
-                s.split('"')
-                    .enumerate()
-                    .map(|(i, part)| if i % 2 == 1 { title.as_str() } else { part })
-                    .collect::<Vec<_>>()
-                    .join("\"")
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        drawn(&format!("{kind} \"T\"\n{body}")).unwrap();
+    for title in ["W".repeat(75), "Long event description ".repeat(9)] {
+        for kind in ["journey", "service-blueprint", "event-modeling", "story-map", "kanban"] {
+            let input = d6s::starter(kind).unwrap();
+            let body = input
+                .lines()
+                .skip(1)
+                .map(|s| {
+                    s.split('"')
+                        .enumerate()
+                        .map(|(i, part)| if i % 2 == 1 { title.as_str() } else { part })
+                        .collect::<Vec<_>>()
+                        .join("\"")
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            drawn(&format!("{kind} \"T\"\n{body}")).unwrap();
+        }
     }
 }
 
@@ -75,6 +76,8 @@ fn empty_content_is_explicit() {
     let stages = "service-blueprint \"T\"\nstage a [customer: \"C\", frontstage: \"F\", backstage: \"B\"]\nstage b [customer: \"C\", frontstage: \"F\", backstage: \"B\"]";
     let none = drawn(stages).unwrap();
     let one = drawn(&stages.replacen("backstage:", "support: \"Desk\", backstage:", 1)).unwrap();
+    let empty = drawn(&stages.replacen("backstage:", "support: \"  \", backstage:", 1)).unwrap();
+    assert_eq!(empty, none);
     assert!(!none.contains(">Support<"));
     assert!(one.contains(">Support<"));
     assert_eq!(one.matches("<rect ").count(), none.matches("<rect ").count() + 1);
