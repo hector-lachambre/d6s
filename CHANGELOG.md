@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.19.0](https://github.com/hector-lachambre/d6s/compare/v0.18.1...v0.19.0) (2026-12-28)
+
+### Features
+
+* **site:** add a WebAssembly playground and refine homepage contours and page transitions ([#47](https://github.com/hector-lachambre/d6s/issues/47)) ([c93e10e](https://github.com/hector-lachambre/d6s/commit/c93e10e451667dec8872c3fe4c71c48cd77b5d8e))
+
 ## [0.18.1](https://github.com/hector-lachambre/d6s/compare/v0.18.0...v0.18.1) (2026-12-27)
 
 ### Bug Fixes
