@@ -35,6 +35,11 @@ impl Diagnostic {
         Self { span: Some(span), ..Self::new(message) }
     }
 
+    /// The place of an error about the whole diagram, when it has none of its own.
+    pub fn or_at(self, span: Span) -> Self {
+        Self { span: self.span.or(Some(span)), ..self }
+    }
+
     pub fn warning(self) -> Self {
         Self { severity: Severity::Warning, ..self }
     }

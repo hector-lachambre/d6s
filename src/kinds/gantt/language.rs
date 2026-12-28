@@ -84,7 +84,7 @@ pub struct Task {
 
 fn section(builder: &mut Builder, statement: Statement) -> Result<()> {
     builder.section(statement, |builder, title| {
-        let plan = &mut builder.diagram.plan;
+        let plan = builder.diagram.content.get_mut::<Plan>();
         plan.sections.push((title, plan.tasks.len()));
     })
 }
@@ -120,7 +120,7 @@ fn entry(
     let known = &builder.diagram.nodes[node];
     let (duration, date) = read(&known.name, known.span)?;
     let date = date.map(|(word, span)| Ok((working_day(&word, span)?, span))).transpose()?;
-    builder.diagram.plan.tasks.push(Task { node, duration, date });
+    builder.diagram.content.get_mut::<Plan>().tasks.push(Task { node, duration, date });
     Ok(())
 }
 
@@ -202,8 +202,8 @@ fn own_dependency(diagram: &Diagram, edge: &Edge) -> Diagnostic {
 }
 
 fn finish(builder: &mut Builder) -> Result<()> {
-    let start = builder.diagram.start.take();
-    let plan = &mut builder.diagram.plan;
+    let start = builder.header_options.value(START.name);
+    let plan = builder.diagram.content.get_mut::<Plan>();
     if plan.tasks.is_empty() {
         return Err(
             Diagnostic::new("the schedule has no task").help("add one: `task design \"Design\" [duration: 2w]`")

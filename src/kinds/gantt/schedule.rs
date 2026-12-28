@@ -49,7 +49,7 @@ pub struct Schedule {
 
 impl Schedule {
     pub fn new(diagram: &Diagram) -> Result<Self> {
-        let plan = &diagram.plan;
+        let plan: &Plan = diagram.content.get();
         let links = links(diagram);
         let order = order(diagram, &links)?;
         let calendar = Calendar::new(plan.start);
@@ -77,7 +77,8 @@ impl Schedule {
 
 /// The dependencies between ranks, without those written twice.
 fn links(diagram: &Diagram) -> Vec<(usize, usize)> {
-    let rank = |end: Endpoint| diagram.plan.tasks.iter().position(|task| Endpoint::Node(task.node) == end);
+    let rank =
+        |end: Endpoint| diagram.content.get::<Plan>().tasks.iter().position(|task| Endpoint::Node(task.node) == end);
     let mut links = Vec::new();
     for link in diagram.edges().filter_map(|edge| Some((rank(edge.from)?, rank(edge.to)?))) {
         if !links.contains(&link) {
@@ -89,7 +90,7 @@ fn links(diagram: &Diagram) -> Vec<(usize, usize)> {
 
 /// The tasks, each one after those it depends on.
 fn order(diagram: &Diagram, links: &[(usize, usize)]) -> Result<Vec<usize>> {
-    let count = diagram.plan.tasks.len();
+    let count = diagram.content.get::<Plan>().tasks.len();
     let mut order: Vec<usize> = Vec::with_capacity(count);
     // How many tasks each one still waits for. Nothing once it has its place.
     let mut waits = vec![Some(0); count];
@@ -125,10 +126,10 @@ fn cycle(diagram: &Diagram, links: &[(usize, usize)], is_placed: &[bool]) -> Dia
     let first = circle.iter().enumerate().min_by_key(|(_, task)| **task).map_or(0, |(at, _)| at);
     circle.rotate_left(first);
     circle.push(circle[0]);
-    let node = |task: usize| &diagram.nodes[diagram.plan.tasks[task].node];
+    let node = |task: usize| &diagram.nodes[diagram.content.get::<Plan>().tasks[task].node];
     let names: Vec<&str> = circle.iter().map(|&task| node(task).name.as_str()).collect();
     let is_last = |from: Endpoint, to: Endpoint| {
-        let end = |task: usize| Endpoint::Node(diagram.plan.tasks[task].node);
+        let end = |task: usize| Endpoint::Node(diagram.content.get::<Plan>().tasks[task].node);
         from == end(circle[circle.len() - 2]) && to == end(circle[0])
     };
     let link = diagram.edges().find(|edge| is_last(edge.from, edge.to)).map_or(node(circle[0]).span, |edge| edge.span);
@@ -161,10 +162,10 @@ fn latest_start(plan: &Plan, slots: &[Slot], task: usize) -> i64 {
 
 /// The date of a task comes before the end of what it depends on: names the last one to finish.
 fn late(diagram: &Diagram, links: &[(usize, usize)], slots: &[Slot], task: usize, calendar: Calendar) -> Diagnostic {
-    let node = |task: usize| &diagram.nodes[diagram.plan.tasks[task].node];
+    let node = |task: usize| &diagram.nodes[diagram.content.get::<Plan>().tasks[task].node];
     let before = links.iter().filter(|link| link.1 == task).map(|link| link.0);
     let last = before.max_by_key(|&before| (slots[before].finish, before)).expect("it waits for another one");
-    let Task { duration, date, .. } = &diagram.plan.tasks[task];
+    let Task { duration, date, .. } = &diagram.content.get::<Plan>().tasks[task];
     let finish = calendar.morning(slots[last].days().1);
     let possible = calendar.morning(slots[last].finish - i64::from(*duration == 0 && slots[last].is_evening));
     let span = date.map_or(node(task).span, |(_, span)| span);

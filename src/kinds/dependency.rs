@@ -1,9 +1,11 @@
 //! Packages are ranked by their dependencies. Route long edges outside intermediate rows.
-use super::{Kind, boards, ranks::Ranks};
+use super::Kind;
+use super::boards::{self, Records};
+use super::ranks::Ranks;
 use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -20,7 +22,7 @@ pub static KIND: Kind = Kind {
                 boards::record(b, s, "external", &[])
             }),
         ]],
-        check: |d| Ranks::new(d, true).map(|_| ()),
+        check: |d| boards::resolve(d, Dependencies::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
@@ -28,150 +30,188 @@ pub static KIND: Kind = Kind {
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let mut g = Ranks::new(d, true)?;
-    let words = d.language.words();
-    let mut c = Canvas::new(t, f);
-    let counts: Vec<_> = g
-        .incoming
-        .iter()
-        .enumerate()
-        .map(|(i, edges)| edges.len() + usize::from(g.back.is_some_and(|(_, to)| to == i)))
-        .collect();
-    let most = *counts.iter().max().unwrap();
-    let badges: Vec<_> = counts.iter().map(|n| format!("{} {}", n, words.incoming)).collect();
-    let chip = f.widest(&badges, LABEL) + 22.0;
-    let degree = g.incoming.iter().chain(&g.outgoing).map(Vec::len).max().unwrap();
-    let w = d.nodes.iter().map(|n| f.width(&n.title, NAME)).fold(106.0, f64::max) + chip + 64.0;
-    let w = w.max(degree as f64 * 28.0 + 88.0);
-    let h = 86.0;
-    let columns = g.rows.iter().map(Vec::len).max().unwrap();
-    let core = columns as f64 * (w + 38.0) - 38.0;
-    let long = g
-        .outgoing
-        .iter()
-        .enumerate()
-        .map(|(i, edges)| edges.iter().filter(|&&j| g.depth[j] > g.depth[i] + 1).count())
-        .sum::<usize>();
-    let left = if long == 0 { 0.0 } else { 34.0 + 22.0 * long as f64 };
-    let side = if g.back.is_some() { f.width(words.cycle, LABEL) + 84.0 } else { 0.0 };
-    let (width, top) = c.header(d, left + core + side);
-    let x0 = (width - left - core - side) / 2.0 + left;
-    let mut boxes = vec![Rect::new(0.0, 0.0, w, h); d.nodes.len()];
-    // Horizontal tracks in each gap are disjoint, including both ends of a skip link.
-    let mut y = top + if g.back.is_some_and(|(_, to)| g.depth[to] == 0) { 40.0 } else { 0.0 };
-    for (level, row) in g.rows.iter().enumerate() {
-        let start = x0 + (columns - row.len()) as f64 * (w + 38.0) / 2.0;
-        for (col, &i) in row.iter().enumerate() {
-            boxes[i] = Rect::new(start + col as f64 * (w + 38.0), y, w, h);
-        }
-        let exits: usize = row.iter().map(|&i| g.outgoing[i].len()).sum();
-        let arrivals = g
-            .rows
-            .get(level + 1)
-            .into_iter()
-            .flatten()
-            .flat_map(|&j| &g.incoming[j])
-            .filter(|&&i| g.depth[i] < level)
-            .count();
-        let cycle = g.back.map_or(0, |(a, b)| usize::from(g.depth[a] == level) + usize::from(g.depth[b] == level + 1));
-        y += h + 68.0 + 16.0 * (exits + arrivals + cycle).max(1) as f64;
+struct Dependencies {
+    ranks: Ranks,
+    /// Whether each element comes from someone else.
+    is_external: Vec<bool>,
+}
+
+impl Dependencies {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        let ranks = Ranks::new(diagram, true)?;
+        let is_external = (0..diagram.nodes.len()).map(|node| records.get(node).word == "external").collect();
+        Ok(Self { ranks, is_external })
     }
-    for edges in g.incoming.iter_mut().chain(&mut g.outgoing) {
-        edges.sort_by(|&a, &b| boxes[a].x.total_cmp(&boxes[b].x));
+}
+
+const BOX_HEIGHT: f64 = 86.0;
+const BOX_GAP: f64 = 38.0;
+const NARROWEST_NAME: f64 = 106.0;
+/// Between two parallel links: across a gap between ranks, and beside the ranks.
+const TRACK: f64 = 16.0;
+const LANE: f64 = 22.0;
+/// Straight run of a link at both of its ends.
+const RUN: f64 = 34.0;
+/// Two links closer than this at the end of one and the start of the other would look like a single one.
+const CLOSEST_PORTS: f64 = 9.0;
+
+/// The boxes on the page, and the links as they reach them.
+struct Map {
+    ranks: Ranks,
+    boxes: Vec<Rect>,
+    /// The left side of the widest rank, and its width.
+    left: f64,
+    core: f64,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let Dependencies { ranks, is_external } = diagram.content.get();
+    let words = diagram.language.words();
+    let counts: Vec<_> = (0..diagram.nodes.len()).map(|node| dependents(ranks, node)).collect();
+    let badges: Vec<_> = counts.iter().map(|count| format!("{count} {}", words.incoming)).collect();
+    let badge = fonts.widest(&badges, LABEL) + 22.0;
+    let names = diagram.nodes.iter().map(|node| fonts.width(&node.title, NAME));
+    let width = (names.fold(NARROWEST_NAME, f64::max) + badge + 64.0).max(ranks.ports() + 88.0);
+    let columns = ranks.rows.iter().map(Vec::len).max().unwrap_or(1) as f64;
+    let core = columns * (width + BOX_GAP) - BOX_GAP;
+    let long = ranks.links().filter(|&link| ranks.is_long(link)).count();
+    let outside = if long == 0 { 0.0 } else { RUN + LANE * long as f64 };
+    let side = if ranks.back.is_some() { fonts.width(words.cycle, LABEL) + 84.0 } else { 0.0 };
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let (page, top) = canvas.header(diagram, outside + core + side);
+    let left = (page - outside - core - side) / 2.0 + outside;
+    let map = Map::new(ranks.clone(), Rect::new(left, top, core, 0.0), width);
+    for points in map.routes() {
+        canvas.link(&Link::angular(&points, 12.0, false, false));
     }
-    let port = |i: usize, edges: &[usize], other: usize| {
-        let slot = edges.iter().position(|&j| j == other).unwrap();
-        boxes[i].center().x + (slot as f64 - (edges.len() - 1) as f64 / 2.0) * 28.0
-    };
-    // A turn whose arrival is directly under a different departure would
-    // share a vertical segment, turning a crossing into a false junction.
-    let mut departures = vec![Vec::new(); g.rows.len()];
-    for (i, edges) in g.outgoing.iter().enumerate() {
-        for &j in edges {
-            departures[g.depth[i]].push((port(i, edges, j), i, j));
-        }
+    if let Some(cycle) = map.ranks.back {
+        map.draw_cycle(&mut canvas, cycle, words.cycle);
     }
-    let arrival = |i: usize, j: usize| {
-        let x = port(j, &g.incoming[j], i);
-        if let Some(&(other, _, _)) =
-            departures[g.depth[j] - 1].iter().find(|&&(other, a, b)| (a, b) != (i, j) && (x - other).abs() < 9.0)
-        {
-            x + if x >= other { 9.0 } else { -9.0 }
+    let most = counts.iter().max().copied().unwrap_or(0);
+    for (node, area) in map.boxes.iter().enumerate() {
+        let fill = if is_external[node] {
+            theme.group(0)
+        } else if ranks.outgoing[node].is_empty() && ranks.back.is_none_or(|(from, _)| from != node) {
+            &theme.shape
         } else {
-            x
+            &theme.surface
+        };
+        let outline = if is_external[node] { &theme.outline } else { &theme.link };
+        canvas.rect(*area, 10.0, fill, Some((outline, 1.8)));
+        let at = Point::new(area.x + 22.0, area.center().y + NAME.drop());
+        canvas.text(&diagram.nodes[node].title, at, NAME, &theme.ink, Anchor::Start);
+        let is_busiest = most >= 2 && counts[node] == most;
+        let middle = Point::new(area.right() - badge / 2.0 - 16.0, area.center().y);
+        draw_badge(&mut canvas, &badges[node], middle, badge, is_busiest);
+    }
+    Ok(canvas.finish(diagram, Size { width: page, height: map.bottom() + MARGIN }))
+}
+
+/// How many elements depend on this one, the one that closes a cycle included.
+fn dependents(ranks: &Ranks, node: NodeId) -> usize {
+    ranks.incoming[node].len() + usize::from(ranks.back.is_some_and(|(_, to)| to == node))
+}
+
+fn draw_badge(canvas: &mut Canvas, text: &str, middle: Point, width: f64, highlighted: bool) {
+    let theme = canvas.theme;
+    let (fill, ink) = if highlighted { (&theme.accent, &theme.on_accent) } else { (&theme.canvas, &theme.secondary) };
+    canvas.rect(Rect::centered(middle, width, 36.0), 7.0, fill, None);
+    canvas.text(text, Point::new(middle.x, middle.y + LABEL.drop()), LABEL, ink, Anchor::Middle);
+}
+
+impl Map {
+    /// Stands the ranks under each other, `core` from its top down. Every link has a track of its own in each gap it
+    /// crosses, both ends of a long one included.
+    fn new(mut ranks: Ranks, core: Rect, width: f64) -> Self {
+        let mut boxes = vec![Rect::default(); ranks.depth.len()];
+        let mut y = core.y + if ranks.back.is_some_and(|(_, to)| ranks.depth[to] == 0) { 40.0 } else { 0.0 };
+        for (depth, row) in ranks.rows.iter().enumerate() {
+            let taken = row.len() as f64 * (width + BOX_GAP) - BOX_GAP;
+            let left = core.x + (core.width - taken) / 2.0;
+            for (column, &node) in row.iter().enumerate() {
+                boxes[node] = Rect::new(left + column as f64 * (width + BOX_GAP), y, width, BOX_HEIGHT);
+            }
+            let exits = ranks.links().filter(|&(from, _)| ranks.depth[from] == depth).count();
+            let arrivals =
+                ranks.links().filter(|&link| ranks.is_long(link) && ranks.depth[link.1] == depth + 1).count();
+            let cycle = ranks.back.map_or(0, |(from, to)| {
+                usize::from(ranks.depth[from] == depth) + usize::from(ranks.depth[to] == depth + 1)
+            });
+            y += BOX_HEIGHT + 2.0 * RUN + TRACK * (exits + arrivals + cycle).max(1) as f64;
         }
-    };
-    let mut outside = x0 - 46.0;
-    let mut arrivals = vec![0; g.rows.len()];
-    for row in &g.rows {
-        let mut index = usize::from(g.back.is_some_and(|(from, _)| g.depth[from] == g.depth[row[0]]));
-        for &i in row {
-            for &j in &g.outgoing[i] {
-                let a = Point::new(port(i, &g.outgoing[i], j), boxes[i].bottom());
-                let b = Point::new(arrival(i, j), boxes[j].y);
-                let mid = a.y + 34.0 + 16.0 * index as f64;
-                index += 1;
-                let points = if g.depth[j] > g.depth[i] + 1 {
-                    let lane = outside;
-                    outside -= 22.0;
-                    let level = g.depth[j];
-                    let skip = usize::from(g.back.is_some_and(|(_, to)| g.depth[to] == level));
-                    let last = b.y - 34.0 - (arrivals[level] + skip) as f64 * 16.0;
-                    arrivals[level] += 1;
-                    vec![
-                        a,
-                        Point::new(a.x, mid),
-                        Point::new(lane, mid),
-                        Point::new(lane, last),
-                        Point::new(b.x, last),
-                        b,
-                    ]
-                } else if a.x == b.x {
-                    vec![a, b]
+        ranks.sort_links(|node| boxes[node].x);
+        Self { ranks, boxes, left: core.x, core: core.width }
+    }
+
+    fn exit(&self, link: (NodeId, NodeId)) -> Point {
+        let area = self.boxes[link.0];
+        Point::new(area.center().x + self.ranks.exit(link), area.bottom())
+    }
+
+    /// Where a link arrives. Right under the start of another one, its last run would continue the first run of that one,
+    /// and the crossing would look like a junction.
+    fn entry(&self, link: (NodeId, NodeId)) -> Point {
+        let area = self.boxes[link.1];
+        let x = area.center().x + self.ranks.entry(link);
+        let above = self.ranks.depth[link.1] - 1;
+        let mut departures = self.ranks.links().filter(|&other| self.ranks.depth[other.0] == above && other != link);
+        let close = departures.find_map(|other| {
+            let departure = self.exit(other).x;
+            ((x - departure).abs() < CLOSEST_PORTS).then_some(departure)
+        });
+        let shift = close.map_or(0.0, |departure| if x >= departure { CLOSEST_PORTS } else { -CLOSEST_PORTS });
+        Point::new(x + shift, area.y)
+    }
+
+    fn routes(&self) -> Vec<Vec<Point>> {
+        let Self { ranks, .. } = self;
+        let mut routes = Vec::new();
+        let mut lane = self.left - 46.0;
+        // How many long links already arrive at each rank.
+        let mut arrivals = vec![0; ranks.rows.len()];
+        for (depth, row) in ranks.rows.iter().enumerate() {
+            let first = usize::from(ranks.back.is_some_and(|(from, _)| ranks.depth[from] == depth));
+            let links = row.iter().flat_map(|&from| ranks.outgoing[from].iter().map(move |&to| (from, to)));
+            for (track, link) in (first..).zip(links) {
+                let (from, to) = (self.exit(link), self.entry(link));
+                let y = from.y + RUN + TRACK * track as f64;
+                routes.push(if ranks.is_long(link) {
+                    let target = ranks.depth[link.1];
+                    let cycle = usize::from(ranks.back.is_some_and(|(_, to)| ranks.depth[to] == target));
+                    let last = to.y - RUN - (arrivals[target] + cycle) as f64 * TRACK;
+                    arrivals[target] += 1;
+                    let x = lane;
+                    lane -= LANE;
+                    vec![from, Point::new(from.x, y), Point::new(x, y), Point::new(x, last), Point::new(to.x, last), to]
+                } else if from.x == to.x {
+                    vec![from, to]
                 } else {
-                    vec![a, Point::new(a.x, mid), Point::new(b.x, mid), b]
-                };
-                c.link(&Link::angular(&points, 12.0, false, false));
+                    vec![from, Point::new(from.x, y), Point::new(to.x, y), to]
+                });
             }
         }
+        routes
     }
-    if let Some((i, j)) = g.back {
-        let a = Point::new(boxes[i].right() - 28.0, boxes[i].bottom());
-        let b = Point::new(boxes[j].right() - 28.0, boxes[j].y);
-        let x = x0 + core + 42.0;
-        let path = [
-            a,
-            Point::new(a.x, a.y + 34.0),
-            Point::new(x, a.y + 34.0),
-            Point::new(x, b.y - 34.0),
-            Point::new(b.x, b.y - 34.0),
-            b,
-        ];
-        c.link_in(&Link::angular(&path, 14.0, true, false), &t.accent, 3.0);
-        c.text(words.cycle, Point::new(x + 16.0, (a.y + b.y) / 2.0 + 6.0), LABEL, &t.accent, Anchor::Start);
+
+    /// Draws the dashed link that closes the cycle, on the right of every rank.
+    fn draw_cycle(&self, canvas: &mut Canvas, (from, to): (NodeId, NodeId), name: &str) {
+        let accent = &canvas.theme.accent;
+        let from = Point::new(self.boxes[from].right() - 28.0, self.boxes[from].bottom());
+        let to = Point::new(self.boxes[to].right() - 28.0, self.boxes[to].y);
+        let x = self.left + self.core + 42.0;
+        let (first, last) = (from.y + RUN, to.y - RUN);
+        let points =
+            [from, Point::new(from.x, first), Point::new(x, first), Point::new(x, last), Point::new(to.x, last), to];
+        canvas.link_in(&Link::angular(&points, 14.0, true, false), accent, 3.0);
+        let at = Point::new(x + 16.0, (from.y + to.y) / 2.0 + LABEL.drop());
+        canvas.text(name, at, LABEL, accent, Anchor::Start);
     }
-    for (i, r) in boxes.iter().enumerate() {
-        let external = d.records[i].word == "external";
-        let leaf = g.outgoing[i].is_empty() && g.back.is_none_or(|(from, _)| from != i);
-        let fill = if external {
-            t.group(0)
-        } else if leaf {
-            &t.shape
-        } else {
-            &t.surface
-        };
-        c.rect(*r, 10.0, fill, Some((if external { &t.outline } else { &t.link }, 1.8)));
-        c.text(&d.nodes[i].title, Point::new(r.x + 22.0, r.center().y + 8.0), NAME, &t.ink, Anchor::Start);
-        let focus = most >= 2 && counts[i] == most;
-        let (bg, fg) = if focus { (&t.accent, &t.on_accent) } else { (&t.canvas, &t.secondary) };
-        let p = Point::new(r.right() - chip / 2.0 - 16.0, r.center().y);
-        c.rect(Rect::centered(p, chip, 36.0), 7.0, bg, None);
-        c.text(&badges[i], Point::new(p.x, p.y + 6.0), LABEL, fg, Anchor::Middle);
+
+    /// The lowest point of the boxes, and of a cycle that leaves from the last rank.
+    fn bottom(&self) -> f64 {
+        let last = self.ranks.rows.len() - 1;
+        let under = if self.ranks.back.is_some_and(|(from, _)| self.ranks.depth[from] == last) { 40.0 } else { 0.0 };
+        self.boxes[self.ranks.rows[last][0]].bottom() + under
     }
-    let last = g.rows.len() - 1;
-    let height = boxes[g.rows[last][0]].bottom()
-        + MARGIN
-        + if g.back.is_some_and(|(from, _)| g.depth[from] == last) { 40.0 } else { 0.0 };
-    Ok(c.finish(d, Size { width, height }))
 }

@@ -1,15 +1,18 @@
 //! Evolution uses four discrete bands. Depth in the value chain determines visibility.
-use super::{Kind, boards, ranks::Ranks};
+use super::Kind;
+use super::boards::{self, Records};
+use super::ranks::Ranks;
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::source::Choice;
 use crate::svg::{Anchor, Canvas, Link, MARGIN, num};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 const STAGES: &[&str] = &["genesis", "custom", "product", "commodity"];
+
 pub static KIND: Kind = Kind {
     name: "wardley",
     help: "Visibility and evolution of components in a value chain",
@@ -31,162 +34,226 @@ pub static KIND: Kind = Kind {
                 boards::record(b, s, "component", &["stage"])
             },
         )]],
-        check: |d| Ranks::new(d, false).map(|_| ()),
+        check: |d| boards::resolve(d, ValueChain::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let graph = Ranks::new(d, false)?;
-    let words = d.language.words();
-    let mut c = Canvas::new(t, f);
-    let mut slots = vec![[0usize; 4]; graph.rows.len()];
-    let mut cells = Vec::new();
-    let labels: Vec<_> = d.nodes.iter().map(|n| f.wrap(&n.title, LABEL, 158.0)).collect();
-    let mut cell = 258.0_f64;
-    let mut pitch = 148.0_f64;
-    for r in &d.records {
-        let stage = r.text("stage");
-        let column = STAGES.iter().position(|&s| s == stage).unwrap();
-        let rank = graph.depth[r.id];
-        cells.push((rank, column, slots[rank][column]));
-        slots[rank][column] += 1;
-        cell = cell.max(f.widest(&labels[r.id], LABEL) + 48.0);
-        pitch = pitch.max(labels[r.id].len() as f64 * LABEL.line_height + 96.0);
+struct ValueChain {
+    ranks: Ranks,
+    components: Vec<Component>,
+}
+
+struct Component {
+    /// The rank of its stage of evolution.
+    stage: usize,
+    is_evolving: bool,
+}
+
+impl ValueChain {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        let ranks = Ranks::new(diagram, false)?;
+        let components = (0..diagram.nodes.len()).map(|node| {
+            let record = records.get(node);
+            let stage = record.text("stage");
+            Component {
+                stage: STAGES.iter().position(|&known| known == stage).expect("a stage is one of them"),
+                is_evolving: record.options.has("evolving"),
+            }
+        });
+        Ok(Self { ranks, components: components.collect() })
     }
-    let per_band = slots.iter().flatten().copied().max().unwrap();
-    let gutter = words.visibility_axis.iter().map(|s| f.width(s, LABEL)).fold(0.0, f64::max) + 24.0;
-    let (width, top) = c.header(d, gutter + 4.0 * per_band as f64 * cell);
+}
+
+const NAME_LIMIT: f64 = 158.0;
+const NARROWEST_SLOT: f64 = 258.0;
+const LOWEST_ROW: f64 = 148.0;
+/// From the middle of a component to the bottom of its row.
+const UNDER_DOT: f64 = 52.0;
+/// How far a link stays from the middle of a component it does not concern.
+const CLEARANCE: f64 = 24.0;
+/// More would not make a place better.
+const ENOUGH: f64 = 42.0;
+
+/// Where the components stand: across the page by evolution, down it by depth in the chain.
+struct Map<'a> {
+    chain: &'a ValueChain,
+    /// The four stages, from the top of the first row to the bottom of the last one.
+    area: Rect,
+    slot: f64,
+    pitch: f64,
+    /// The middle of the slot of each component, where its name stays.
+    slots: Vec<Point>,
+    /// The components themselves, moved away from the links that go past them.
+    dots: Vec<Point>,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let chain: &ValueChain = diagram.content.get();
+    let words = diagram.language.words();
+    let names: Vec<_> = diagram.nodes.iter().map(|node| fonts.wrap(&node.title, LABEL, NAME_LIMIT)).collect();
+    let slot = names.iter().map(|lines| fonts.widest(lines, LABEL) + 48.0).fold(NARROWEST_SLOT, f64::max);
+    let row = names.iter().map(|lines| lines.len() as f64 * LABEL.line_height + 96.0).fold(LOWEST_ROW, f64::max);
+    let gutter = words.visibility_axis.iter().map(|end| fonts.width(end, LABEL)).fold(0.0, f64::max) + 24.0;
+    let mut canvas = Canvas::new(theme, fonts);
+    let busiest = chain.occupancy().into_iter().flatten().max().unwrap_or(1);
+    let (width, top) = canvas.header(diagram, gutter + STAGES.len() as f64 * busiest as f64 * slot);
     let left = MARGIN + gutter;
-    let right = width - MARGIN;
-    let band = (right - left) / 4.0;
-    // The shallowest diagonal must clear an adjacent dot in the same row.
-    pitch = pitch.max((if graph.rows.iter().any(|r| r.len() > 4) { 50.0 } else { 30.0 }) * 4.0 * band / cell);
-    let bottom = top + pitch * graph.rows.len() as f64;
-    let centers: Vec<_> = cells
-        .iter()
-        .map(|&(row, col, i)| {
-            let x = left + (col as f64 + 0.5) * band + (i as f64 - (slots[row][col] - 1) as f64 / 2.0) * cell;
-            Point::new(x, top + (row + 1) as f64 * pitch - 52.0)
-        })
-        .collect();
-    let mut points = centers.clone();
-    // Offset a component inside its stage when a dependency skips over it. Keep
-    // names in their original slots so neighbouring labels never trade places.
-    let mut skips = Vec::new();
-    for (i, edges) in graph.outgoing.iter().enumerate() {
-        for &j in edges {
-            if graph.depth[j] > graph.depth[i] + 1 {
-                skips.push((i, j));
+    let map = Map::new(chain, Rect::new(left, top, width - MARGIN - left, 0.0), slot, row);
+    map.draw_axes(&mut canvas, words.evolution, words.visibility_axis);
+    for (from, to) in map.links() {
+        canvas.gap(from, to, &theme.link, 2.2);
+    }
+    for (node, lines) in names.iter().enumerate() {
+        map.draw_component(&mut canvas, node, lines);
+    }
+    Ok(canvas.finish(diagram, Size { width, height: map.area.bottom() + MARGIN + 50.0 }))
+}
+
+impl ValueChain {
+    /// How many components each stage holds, for each rank of the chain.
+    fn occupancy(&self) -> Vec<[usize; 4]> {
+        let mut occupancy = vec![[0; 4]; self.ranks.rows.len()];
+        for (component, &depth) in self.components.iter().zip(&self.ranks.depth) {
+            occupancy[depth][component.stage] += 1;
+        }
+        occupancy
+    }
+}
+
+impl<'a> Map<'a> {
+    /// Stands the components in `area` from its top down.
+    fn new(chain: &'a ValueChain, area: Rect, slot: f64, row: f64) -> Self {
+        let ranks = &chain.ranks;
+        let band = area.width / STAGES.len() as f64;
+        // The flattest link must clear the neighbour of its end.
+        let steepness = if ranks.rows.iter().any(|row| row.len() > STAGES.len()) { 50.0 } else { 30.0 };
+        let pitch = row.max(steepness * STAGES.len() as f64 * band / slot);
+        let area = Rect { height: pitch * ranks.rows.len() as f64, ..area };
+        let occupancy = chain.occupancy();
+        let mut taken = vec![[0; 4]; ranks.rows.len()];
+        let slots = chain.components.iter().zip(&ranks.depth).map(|(component, &depth)| {
+            let stage = component.stage;
+            let rank = taken[depth][stage];
+            taken[depth][stage] += 1;
+            let shift = rank as f64 - (occupancy[depth][stage] - 1) as f64 / 2.0;
+            let x = area.x + (stage as f64 + 0.5) * band + shift * slot;
+            Point::new(x, area.y + (depth + 1) as f64 * pitch - UNDER_DOT)
+        });
+        let slots: Vec<_> = slots.collect();
+        let dots = cleared(ranks, &slots, slot);
+        Self { chain, area, slot, pitch, slots, dots }
+    }
+
+    fn links(&self) -> impl Iterator<Item = (Point, Point)> + '_ {
+        self.chain.ranks.links().map(|(from, to)| (self.dots[from], self.dots[to]))
+    }
+
+    fn draw_axes(&self, canvas: &mut Canvas, stages: [&str; 4], visibility: [&str; 2]) {
+        let theme = canvas.theme;
+        let Rect { x: left, y: top, .. } = self.area;
+        let (right, bottom) = (self.area.right(), self.area.bottom());
+        let band = self.area.width / STAGES.len() as f64;
+        for (rank, name) in stages.into_iter().enumerate() {
+            let x = left + rank as f64 * band;
+            if rank > 0 {
+                let line = format!("M{} {}V{}", num(x), num(top), num(bottom));
+                canvas.dashes(&line, &theme.outline, 1.5, (6.0, 7.0));
             }
+            canvas.text(name, Point::new(x + band / 2.0, bottom + 42.0), NAME, &theme.ink, Anchor::Middle);
+        }
+        for (name, y) in visibility.into_iter().zip([top + 18.0, bottom]) {
+            canvas.text(name, Point::new(left - 18.0, y), LABEL, &theme.secondary, Anchor::End);
+        }
+        let origin = Point::new(left, bottom);
+        for end in [Point::new(left, top), Point::new(right, bottom)] {
+            canvas.link(&Link::angular(&[origin, end], 0.0, false, false));
         }
     }
+
+    fn draw_component(&self, canvas: &mut Canvas, node: NodeId, name: &[String]) {
+        let theme = canvas.theme;
+        let dot = self.dots[node];
+        let is_evolving = self.chain.components[node].is_evolving;
+        let area = self.name_area(node, name, canvas.fonts);
+        canvas.rect(area, 5.0, &theme.canvas, None);
+        canvas.lines(name, Point::new(area.center().x, area.y + 22.0), LABEL, &theme.ink, Anchor::Middle);
+        let (color, middle) = if is_evolving { (&theme.accent, &theme.accent) } else { (&theme.symbol, &theme.canvas) };
+        if is_evolving {
+            let end = Point::new(self.slots[node].x + self.slot * 0.46, dot.y);
+            let arrow = Link::angular(&[Point::new(dot.x + 10.0, dot.y), end], 0.0, true, false);
+            canvas.link_in(&arrow, color, 3.0);
+        }
+        canvas.ellipse(Rect::centered(dot, 24.0, 24.0), color);
+        canvas.ellipse(Rect::centered(dot, 16.0, 16.0), middle);
+    }
+
+    /// The place of a name around its component, in its own slot, that covers the fewest links. The first ones look best.
+    fn name_area(&self, node: NodeId, name: &[String], fonts: &Fonts) -> Rect {
+        let (slot, dot) = (self.slots[node], self.dots[node]);
+        let (width, height) = (fonts.widest(name, LABEL), name.len() as f64 * LABEL.line_height);
+        let above = Rect::new(slot.x - width / 2.0 - 8.0, dot.y - height - 28.0, width + 16.0, height + 8.0);
+        let aside = width / 2.0 + 18.0;
+        let down = height / 2.0 + 24.0;
+        let moved = dot.x - slot.x;
+        let row_bottom = self.area.y + (self.chain.ranks.depth[node] + 1) as f64 * self.pitch - 6.0;
+        let clears_arrow = |area: &Rect| {
+            area.bottom() < dot.y - 12.0 || area.right() < dot.x || !self.chain.components[node].is_evolving
+        };
+        let fits = |area: &Rect| {
+            area.x > self.area.x
+                && area.right() < self.area.right()
+                && area.bottom() < self.area.bottom()
+                && area.bottom() <= row_bottom
+                && area.x >= slot.x - self.slot / 2.0
+                && area.right() <= slot.x + self.slot / 2.0
+        };
+        let covered = |area: &Rect| self.links().filter(|&(a, b)| area.inflate(2.0).hit_by(a, b)).count();
+        let places = [
+            (moved, 0.0),
+            (0.0, 0.0),
+            (moved - aside, 0.0),
+            (moved + aside, 0.0),
+            (moved - aside - 10.0, down),
+            (moved + aside + 10.0, down),
+        ];
+        let areas = places.into_iter().map(|(x, y)| above.translate(x, y));
+        areas.filter(|area| fits(area) && clears_arrow(area)).min_by_key(covered).unwrap_or(above)
+    }
+}
+
+/// Moves the components inside their slots, away from the links that go past their row.
+fn cleared(ranks: &Ranks, slots: &[Point], slot: f64) -> Vec<Point> {
+    let mut dots = slots.to_vec();
+    let long: Vec<_> = ranks.links().filter(|&link| ranks.is_long(link)).collect();
+    // A move changes the links of the component, which can touch another one.
     for _ in 0..3 {
-        let mut moved = false;
-        for &(from, to) in &skips {
-            for row in &graph.rows[graph.depth[from] + 1..graph.depth[to]] {
-                for &k in row {
-                    if points[k].distance_to_segment(points[from], points[to]) >= 24.0 {
-                        continue;
-                    }
-                    let offset = cell * 0.25;
-                    let best = [-offset, offset, -0.5 * offset, 0.5 * offset, 0.0]
-                        .into_iter()
-                        .map(|dx| Point::new(centers[k].x + dx, centers[k].y))
-                        .max_by(|a, b| {
-                            let score = |p: Point| {
-                                skips
-                                    .iter()
-                                    .filter(|&&(i, j)| i != k && j != k)
-                                    .map(|&(i, j)| p.distance_to_segment(points[i], points[j]))
-                                    .fold(42.0, f64::min)
-                            };
-                            score(*a).total_cmp(&score(*b))
-                        })
-                        .unwrap();
-                    if best.x != points[k].x {
-                        points[k] = best;
-                        moved = true;
-                    }
+        let mut has_moved = false;
+        for &(from, to) in &long {
+            for &node in ranks.rows[ranks.depth[from] + 1..ranks.depth[to]].iter().flatten() {
+                if dots[node].distance_to_segment(dots[from], dots[to]) >= CLEARANCE {
+                    continue;
                 }
+                let best = clearest(node, slots[node], slot / 4.0, &long, &dots);
+                has_moved |= best.x != dots[node].x;
+                dots[node] = best;
             }
         }
-        if !moved {
+        if !has_moved {
             break;
         }
     }
-    for (i, name) in words.evolution.iter().enumerate() {
-        let x = left + i as f64 * band;
-        if i > 0 {
-            c.dashes(&format!("M{} {}V{}", num(x), num(top), num(bottom)), &t.outline, 1.5, (6.0, 7.0));
-        }
-        c.text(name, Point::new(x + band / 2.0, bottom + 42.0), NAME, &t.ink, Anchor::Middle);
-    }
-    for (name, y) in words.visibility_axis.iter().zip([top + 18.0, bottom]) {
-        c.text(name, Point::new(left - 18.0, y), LABEL, &t.secondary, Anchor::End);
-    }
-    let origin = Point::new(left, bottom);
-    for end in [Point::new(left, top), Point::new(right, bottom)] {
-        c.link(&Link::angular(&[origin, end], 0.0, false, false));
-    }
-    let mut links = Vec::new();
-    for (i, edges) in graph.outgoing.iter().enumerate() {
-        for &j in edges {
-            links.push((points[i], points[j]));
-            c.gap(points[i], points[j], &t.link, 2.2);
-        }
-    }
-    for (i, &p) in points.iter().enumerate() {
-        let lines = &labels[i];
-        let h = lines.len() as f64 * LABEL.line_height;
-        let w = f.widest(lines, LABEL);
-        let evolving = d.records[i].options.has("evolving");
-        let color = if evolving { &t.accent } else { &t.symbol };
-        let above = Rect::new(centers[i].x - w / 2.0 - 8.0, p.y - h - 28.0, w + 16.0, h + 8.0);
-        // Keep each label in its own row. Prefer an unbroken link to a centred label.
-        let shift = w / 2.0 + 18.0;
-        let dy = h / 2.0 + 24.0;
-        let dx = p.x - centers[i].x;
-        let offsets = [
-            (dx, 0.0),
-            (0.0, 0.0),
-            (dx - shift, 0.0),
-            (dx + shift, 0.0),
-            (dx - shift - 10.0, dy),
-            (dx + shift + 10.0, dy),
-        ];
-        let area = offsets
-            .into_iter()
-            .map(|(dx, dy)| above.translate(dx, dy))
-            .filter(|r| {
-                r.x > left
-                    && r.right() < right
-                    && r.bottom() < bottom
-                    && r.bottom() <= top + (cells[i].0 + 1) as f64 * pitch - 6.0
-                    && (!evolving || r.bottom() < p.y - 12.0 || r.right() < p.x)
-                    && r.x >= centers[i].x - cell / 2.0
-                    && r.right() <= centers[i].x + cell / 2.0
-            })
-            .min_by_key(|r| links.iter().filter(|&&(a, b)| r.inflate(2.0).hit_by(a, b)).count())
-            .unwrap_or(above);
-        c.rect(area, 5.0, &t.canvas, None);
-        c.lines(lines, Point::new(area.center().x, area.y + 22.0), LABEL, &t.ink, Anchor::Middle);
-        if evolving {
-            c.link_in(
-                &Link::angular(
-                    &[Point::new(p.x + 10.0, p.y), Point::new(centers[i].x + cell * 0.46, p.y)],
-                    0.0,
-                    true,
-                    false,
-                ),
-                color,
-                3.0,
-            );
-        }
-        c.ellipse(Rect::centered(p, 24.0, 24.0), color);
-        c.ellipse(Rect::centered(p, 16.0, 16.0), if evolving { color } else { &t.canvas });
-    }
-    Ok(c.finish(d, Size { width, height: bottom + MARGIN + 50.0 }))
+    dots
+}
+
+/// The place farthest from the long links, on both sides of the middle of the slot.
+fn clearest(node: NodeId, middle: Point, reach: f64, long: &[(NodeId, NodeId)], dots: &[Point]) -> Point {
+    let clearance = |at: &Point| {
+        let others = long.iter().filter(|(from, to)| *from != node && *to != node);
+        others.map(|&(from, to)| at.distance_to_segment(dots[from], dots[to])).fold(ENOUGH, f64::min)
+    };
+    let places = [-reach, reach, -0.5 * reach, 0.5 * reach, 0.0].map(|x| Point::new(middle.x + x, middle.y));
+    places.into_iter().max_by(|a, b| clearance(a).total_cmp(&clearance(b))).unwrap_or(middle)
 }

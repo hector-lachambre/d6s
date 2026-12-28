@@ -1,15 +1,17 @@
-//! Equal-area sets for qualitative intersections. Each bit selects one circle.
-use super::{Kind, boards};
+//! Two or three sets and what they share. The circles have the same size: their areas say nothing.
+use super::Kind;
+use super::boards::{self, Record, Records};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Size};
+use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::source::Choice;
 use crate::svg::{Anchor, Canvas, MARGIN, num};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 const SETS: &[Choice] = &[HIGHLIGHT, Choice::names("sets", "a, b", "Two or three sets that share the label")];
+
 pub static KIND: Kind = Kind {
     name: "venn",
     help: "Intersections between two or three sets",
@@ -29,103 +31,160 @@ pub static KIND: Kind = Kind {
             }),
         ]],
         link: None,
-        finish: |b| {
-            if !(2..=3).contains(&boards::named(&b.diagram, "set").len()) {
-                return Err(
-                    Diagnostic::at(b.header, "a Venn diagram needs two or three sets").help("declare each set once")
-                );
-            }
-            regions(&b.diagram).map(|_| ())
-        },
+        finish: |b| boards::resolve(&mut b.diagram, Venn::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
     ..Kind::GRAPH
 };
 
-fn regions(d: &Diagram) -> Result<[(String, bool); 8]> {
-    let sets = boards::named(d, "set");
-    let mut labels = std::array::from_fn(|_| (String::new(), false));
-    for (i, r) in sets.iter().enumerate() {
-        labels[1 << i].0 = r.text("only");
-    }
-    for overlap in boards::named(d, "overlap") {
-        let mut mask: usize = 0;
-        for (name, span) in overlap.options.names("sets", SETS) {
-            let i = sets
-                .iter()
-                .position(|r| d.nodes[r.id].name == name)
-                .ok_or_else(|| Diagnostic::at(span, format!("unknown set `{name}`")).help("use a declared set"))?;
-            if mask & (1 << i) != 0 {
-                return Err(Diagnostic::at(span, "repeated set").help("name each set once"));
-            }
-            mask |= 1 << i;
-        }
-        let node = &d.nodes[overlap.id];
-        if mask.count_ones() < 2 || !labels[mask].0.is_empty() {
-            return Err(Diagnostic::at(node.span, "an overlap needs a unique combination of at least two sets")
-                .help("give each intersection one label"));
-        }
-        labels[mask] = (node.title.clone(), node.highlighted);
-    }
-    Ok(labels)
+struct Venn {
+    sets: Vec<NodeId>,
+    /// What each combination of sets holds. Bit `i` of a rank selects the set `i`.
+    regions: [Region; 8],
 }
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let sets = boards::named(d, "set");
-    let three = sets.len() == 3;
-    let labels = regions(d)?.map(|(s, focus)| (f.wrap(&s, LABEL, 134.0), focus));
-    // The top centres are 1.2 radii apart. For three sets they form an equilateral triangle.
-    let rise = if three { 0.6 * 3.0_f64.sqrt() } else { 0.0 };
-    let mut radius = if three { 192.0_f64 } else { 222.0 };
-    for r in &sets {
-        radius = radius.max((f.width(&d.nodes[r.id].title, NAME) + 34.0) / 1.2);
-    }
-    for (i, (lines, focus)) in labels.iter().enumerate() {
-        let room = if !three || [1, 2, 4].contains(&i) { 0.38 } else { 0.29 };
-        let diagonal = f.widest(lines, LABEL).hypot(lines.len() as f64 * LABEL.line_height);
-        radius = radius.max((diagonal / 2.0 + if *focus { 20.0 } else { 9.0 }) / room);
-    }
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, 3.2 * radius);
-    let point = |x: f64, y: f64| Point::new(width / 2.0 + radius * x, top + 46.0 + radius * (1.0 + y));
-    for (i, r) in sets.iter().enumerate() {
-        let center = [point(-0.6, 0.0), point(0.6, 0.0), point(0.0, rise)][i];
-        let (x, y, rad, diameter) = (num(center.x - radius), num(center.y), num(radius), num(radius * 2.0));
-        let circle = format!("M{x} {y}a{rad} {rad} 0 1 1 {diameter} 0a{rad} {rad} 0 1 1 -{diameter} 0Z");
-        let color = [&t.accent, &t.symbol, &t.link][i];
-        let title = &d.nodes[r.id].title;
-        c.veil(&circle, (color, 0.055), None, title);
-        c.path(&circle, "none", Some((color, 2.5)));
-        let y = if i == 2 { center.y + radius + 40.0 } else { top + 22.0 };
-        c.text(title, Point::new(center.x, y), NAME, &t.ink, Anchor::Middle);
-    }
-    let (side, dy) = if three { (0.94, -0.20) } else { (1.0, 0.0) };
-    let positions = [
-        point(0.0, 0.0),
-        point(-side, dy),
-        point(side, dy),
-        point(0.0, if three { -0.28 } else { 0.0 }),
-        point(0.0, 1.43),
-        point(-0.54, 0.66),
-        point(0.54, 0.66),
-        point(0.0, rise / 3.0),
-    ];
-    for ((lines, focus), p) in labels.iter().zip(positions) {
-        if *focus {
-            c.rect(
-                crate::geometry::Rect::centered(
-                    p,
-                    f.widest(lines, LABEL) + 28.0,
-                    lines.len() as f64 * LABEL.line_height + 16.0,
-                ),
-                9.0,
-                &t.accent,
-                None,
-            );
+#[derive(Default)]
+struct Region {
+    label: String,
+    highlighted: bool,
+}
+
+impl Venn {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        let sets = records.ids("set");
+        if !(2..=3).contains(&sets.len()) {
+            return Err(Diagnostic::new("a Venn diagram needs two or three sets").help("declare each set once"));
         }
-        c.centered(lines, p, LABEL, if *focus { &t.on_accent } else { &t.ink }, Anchor::Middle);
+        let mut regions: [Region; 8] = Default::default();
+        for (i, &set) in sets.iter().enumerate() {
+            regions[1 << i].label = records.get(set).text("only");
+        }
+        for overlap in records.named("overlap") {
+            let node = &diagram.nodes[overlap.id];
+            let shared = shared(diagram, &sets, overlap)?;
+            if shared.count_ones() < 2 || !regions[shared].label.is_empty() {
+                return Err(Diagnostic::at(node.span, "an overlap needs a unique combination of at least two sets")
+                    .help("give each intersection one label"));
+            }
+            regions[shared] = Region { label: node.title.clone(), highlighted: node.highlighted };
+        }
+        Ok(Self { sets, regions })
     }
-    let bottom = point(0.0, rise + 1.0).y + if three { 48.0 } else { 0.0 };
-    Ok(c.finish(d, Size { width, height: bottom + MARGIN }))
+}
+
+/// The combination of sets that an overlap names.
+fn shared(diagram: &Diagram, sets: &[NodeId], overlap: &Record) -> Result<usize> {
+    let mut shared = 0;
+    for (name, span) in overlap.options.names("sets", SETS) {
+        let set = sets
+            .iter()
+            .position(|&set| diagram.nodes[set].name == name)
+            .ok_or_else(|| Diagnostic::at(span, format!("unknown set `{name}`")).help("use a declared set"))?;
+        if shared & (1 << set) != 0 {
+            return Err(Diagnostic::at(span, "repeated set").help("name each set once"));
+        }
+        shared |= 1 << set;
+    }
+    Ok(shared)
+}
+
+const LABEL_LIMIT: f64 = 134.0;
+/// Distance between the centres of two circles, in radii.
+const SPREAD: f64 = 1.2;
+/// Smallest radius, for two and three sets.
+const RADIUS: [f64; 2] = [222.0, 192.0];
+/// Room above the circles, for the titles of the first two.
+const TITLES: f64 = 46.0;
+
+/// The circles on the page. Places are in radii, from the middle of the first two centres.
+struct Circles {
+    middle: Point,
+    radius: f64,
+    has_three: bool,
+}
+
+impl Circles {
+    fn at(&self, x: f64, y: f64) -> Point {
+        Point::new(self.middle.x + self.radius * x, self.middle.y + self.radius * (1.0 + y))
+    }
+
+    /// How far the third circle is under the others: the centres form an equilateral triangle.
+    fn rise(&self) -> f64 {
+        if self.has_three { SPREAD / 2.0 * 3.0_f64.sqrt() } else { 0.0 }
+    }
+
+    fn centers(&self) -> [Point; 3] {
+        [self.at(-SPREAD / 2.0, 0.0), self.at(SPREAD / 2.0, 0.0), self.at(0.0, self.rise())]
+    }
+
+    /// The middle of each region, by combination of sets.
+    fn regions(&self) -> [Point; 8] {
+        let (side, up, shared) = if self.has_three { (0.94, -0.20, -0.28) } else { (1.0, 0.0, 0.0) };
+        [
+            self.at(0.0, 0.0),
+            self.at(-side, up),
+            self.at(side, up),
+            self.at(0.0, shared),
+            self.at(0.0, 1.43),
+            self.at(-0.54, 0.66),
+            self.at(0.54, 0.66),
+            self.at(0.0, self.rise() / 3.0),
+        ]
+    }
+}
+
+type Label = (Vec<String>, bool);
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let Venn { sets, regions } = diagram.content.get();
+    let titles: Vec<&str> = sets.iter().map(|&set| diagram.nodes[set].title.as_str()).collect();
+    let labels: Vec<Label> =
+        regions.iter().map(|region| (fonts.wrap(&region.label, LABEL, LABEL_LIMIT), region.highlighted)).collect();
+    let radius = radius(&titles, &labels, fonts);
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, (2.0 + SPREAD) * radius);
+    let circles = Circles { middle: Point::new(width / 2.0, top + TITLES), radius, has_three: sets.len() == 3 };
+    for (i, title) in titles.into_iter().enumerate() {
+        draw_circle(&mut canvas, circles.centers()[i], radius, i, title);
+        let y = if i == 2 { circles.centers()[i].y + radius + 40.0 } else { top + 22.0 };
+        canvas.text(title, Point::new(circles.centers()[i].x, y), NAME, &theme.ink, Anchor::Middle);
+    }
+    for (label, middle) in labels.iter().zip(circles.regions()) {
+        draw_label(&mut canvas, label, middle);
+    }
+    let bottom = circles.at(0.0, circles.rise() + 1.0).y + if circles.has_three { 48.0 } else { 0.0 };
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN }))
+}
+
+/// The smallest one that keeps each title over its circle, and each label in its region.
+fn radius(titles: &[&str], labels: &[Label], fonts: &Fonts) -> f64 {
+    let has_three = titles.len() == 3;
+    let under_titles = titles.iter().map(|title| (fonts.width(title, NAME) + 34.0) / SPREAD);
+    let around_labels = labels.iter().enumerate().map(|(sets, (lines, highlighted))| {
+        // The part of a region that a label can take, in radii.
+        let room = if !has_three || sets.count_ones() == 1 { 0.38 } else { 0.29 };
+        let diagonal = fonts.widest(lines, LABEL).hypot(lines.len() as f64 * LABEL.line_height);
+        (diagonal / 2.0 + if *highlighted { 20.0 } else { 9.0 }) / room
+    });
+    under_titles.chain(around_labels).fold(RADIUS[usize::from(has_three)], f64::max)
+}
+
+fn draw_circle(canvas: &mut Canvas, center: Point, radius: f64, set: usize, title: &str) {
+    let theme = canvas.theme;
+    let (x, y, radius, diameter) = (num(center.x - radius), num(center.y), num(radius), num(radius * 2.0));
+    let circle = format!("M{x} {y}a{radius} {radius} 0 1 1 {diameter} 0a{radius} {radius} 0 1 1 -{diameter} 0Z");
+    let color = [&theme.accent, &theme.symbol, &theme.link][set];
+    canvas.veil(&circle, (color, 0.055), None, title);
+    canvas.path(&circle, "none", Some((color, 2.5)));
+}
+
+fn draw_label(canvas: &mut Canvas, (lines, highlighted): &Label, middle: Point) {
+    let theme = canvas.theme;
+    if *highlighted {
+        let width = canvas.fonts.widest(lines, LABEL) + 28.0;
+        let area = Rect::centered(middle, width, lines.len() as f64 * LABEL.line_height + 16.0);
+        canvas.rect(area, 9.0, &theme.accent, None);
+    }
+    canvas.centered(lines, middle, LABEL, if *highlighted { &theme.on_accent } else { &theme.ink }, Anchor::Middle);
 }

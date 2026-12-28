@@ -7,7 +7,8 @@ use crate::svg::{Anchor, Canvas, MARGIN, num};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
-pub static VIEW: View = View::new("columns", include_str!("../../docs/views/columns.md"), render);
+pub static VIEW: View =
+    View { aliases: &["high-level"], ..View::new("columns", include_str!("../../docs/views/columns.md"), render) };
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
     let labels: Vec<_> = d.nodes.iter().map(|n| Caption::new(n, f, 180.0)).collect();

@@ -3,13 +3,19 @@ use crate::diagnostic::{Diagnostic, Result};
 use crate::model::{Diagram, Endpoint, NodeId};
 use std::collections::{BTreeSet, VecDeque};
 
+/// The elements on the rank of their longest path, and the links of each one.
+#[derive(Debug, Clone)]
 pub struct Ranks {
     pub rows: Vec<Vec<NodeId>>,
     pub depth: Vec<usize>,
     pub outgoing: Vec<Vec<NodeId>>,
     pub incoming: Vec<Vec<NodeId>>,
+    /// The dashed link that closes a cycle.
     pub back: Option<(NodeId, NodeId)>,
 }
+
+/// Between two links on the same side of an element.
+const PORT_STEP: f64 = 28.0;
 
 impl Ranks {
     pub fn new(d: &Diagram, allow_return: bool) -> Result<Self> {
@@ -81,4 +87,54 @@ impl Ranks {
         }
         Ok(Self { rows, depth, incoming, outgoing, back })
     }
+
+    /// Every link but the one that closes a cycle, by the element it leaves.
+    pub fn links(&self) -> impl Iterator<Item = (NodeId, NodeId)> + '_ {
+        self.outgoing.iter().enumerate().flat_map(|(from, ends)| ends.iter().map(move |&to| (from, to)))
+    }
+
+    /// Whether a link goes past at least one rank.
+    pub fn is_long(&self, (from, to): (NodeId, NodeId)) -> bool {
+        self.depth[to] > self.depth[from] + 1
+    }
+
+    /// An element that no link joins to the first one, whatever their directions.
+    pub fn unreachable(&self) -> Option<NodeId> {
+        let mut is_seen = vec![false; self.depth.len()];
+        let mut next = vec![0];
+        while let Some(node) = next.pop() {
+            if !std::mem::replace(&mut is_seen[node], true) {
+                next.extend(self.incoming[node].iter().chain(&self.outgoing[node]));
+            }
+        }
+        is_seen.iter().position(|is_seen| !is_seen)
+    }
+
+    /// Puts the links of each element in the order of the places they lead to, so that they leave without crossing.
+    pub fn sort_links(&mut self, place: impl Fn(NodeId) -> f64) {
+        for ends in self.incoming.iter_mut().chain(&mut self.outgoing) {
+            ends.sort_by(|&a, &b| place(a).total_cmp(&place(b)));
+        }
+    }
+
+    /// Where a link leaves its first element, from the middle of its side.
+    pub fn exit(&self, (from, to): (NodeId, NodeId)) -> f64 {
+        port(&self.outgoing[from], to)
+    }
+
+    /// Where a link enters its second element.
+    pub fn entry(&self, (from, to): (NodeId, NodeId)) -> f64 {
+        port(&self.incoming[to], from)
+    }
+
+    /// The room that the links of the busiest side need.
+    pub fn ports(&self) -> f64 {
+        let busiest = self.incoming.iter().chain(&self.outgoing).map(Vec::len).max().unwrap_or(0);
+        busiest as f64 * PORT_STEP
+    }
+}
+
+fn port(ends: &[NodeId], end: NodeId) -> f64 {
+    let rank = ends.iter().position(|&other| other == end).expect("a link is known at both of its ends");
+    (rank as f64 - (ends.len() - 1) as f64 / 2.0) * PORT_STEP
 }

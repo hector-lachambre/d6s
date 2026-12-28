@@ -19,7 +19,7 @@ pub fn axis(builder: &mut Builder, mut statement: Statement, keyword: &str) -> R
     if node.name == HIGHLIGHT.name {
         return Err(Diagnostic::at(node.span, "`highlight` is a series option").help("give this axis another name"));
     }
-    builder.diagram.table.axes.push(id);
+    builder.diagram.content.get_mut::<Table>().axes.push(id);
     Ok(())
 }
 
@@ -43,6 +43,6 @@ pub fn row(builder: &mut Builder, mut statement: Statement, keyword: &str, bound
         }
         scores.push(score);
     }
-    builder.diagram.table.series.push((id, scores));
+    builder.diagram.content.get_mut::<Table>().series.push((id, scores));
     Ok(())
 }

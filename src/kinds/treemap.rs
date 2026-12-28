@@ -17,7 +17,7 @@ pub static KIND: Kind = Kind {
     grammar: Grammar {
         aliases: &["treemapchart"],
         check: |diagram| {
-            if let Some(id) = diagram.values.iter().position(|v| v.is_zero()) {
+            if let Some(id) = chart::values(diagram).iter().position(|v| v.is_zero()) {
                 return Err(Diagnostic::at(diagram.nodes[id].span, "a zero value has no area")
                     .help("remove the item, or use a `bar` chart to show zeroes"));
             }
@@ -84,13 +84,13 @@ fn partition(weights: &[f64], mut room: Rect) -> Vec<Rect> {
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let mut order: Vec<_> = (0..diagram.nodes.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(diagram.values[i]));
-    let weights: Vec<_> = order.iter().map(|&i| diagram.values[i].value()).collect();
-    let total: Quantity = diagram.values.iter().copied().sum();
+    order.sort_by_key(|&i| std::cmp::Reverse(chart::values(diagram)[i]));
+    let weights: Vec<_> = order.iter().map(|&i| chart::values(diagram)[i].value()).collect();
+    let total: Quantity = chart::values(diagram).iter().copied().sum();
     let labels: Vec<_> = order
         .iter()
         .map(|&i| {
-            let value = diagram.values[i];
+            let value = chart::values(diagram)[i];
             format!("{} · {}", diagram.written(value), value.percentage(total, diagram.language.words()))
         })
         .collect();
@@ -103,7 +103,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     for (rank, cell) in partition(&weights, plot).into_iter().enumerate() {
         let node = &diagram.nodes[order[rank]];
         let name = fonts.wrap(&node.title, NAME, cell.width - 40.0);
-        let value = diagram.values[order[rank]];
+        let value = chart::values(diagram)[order[rank]];
         let amount = diagram.written(value);
         let share = value.percentage(total, diagram.language.words());
         let label = &labels[rank];
