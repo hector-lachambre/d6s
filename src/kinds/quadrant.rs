@@ -8,12 +8,11 @@ mod placement;
 
 use super::Kind;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Side, Size};
+use crate::drawing::geometry::{Point, Rect, Side, Size, ceil8};
+use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN, OUTLINE_WIDTH, num};
+use crate::drawing::text::{Fonts, GROUP_TITLE, LABEL, Weight};
+use crate::drawing::theme::Theme;
 use crate::model::Diagram;
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, Link, MARGIN, OUTLINE_WIDTH, num};
-use crate::text::{Fonts, GROUP_TITLE, LABEL, Weight};
-use crate::theme::Theme;
 use labels::{BRACKET_RADIUS, CLUSTER_RADIUS, Label, Mark, RING, Spot, TOO_CLOSE, TURN, TURN_LENGTH};
 pub use language::Quadrant;
 use language::{Axis, Corner, GRAMMAR};

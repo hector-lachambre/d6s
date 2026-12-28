@@ -2,8 +2,8 @@
 
 use super::network::FlowId;
 use super::ribbon::{Ribbon, STRIDE};
-use crate::geometry::{Point, Rect};
-use crate::text::{Fonts, LABEL};
+use crate::drawing::geometry::{Point, Rect};
+use crate::drawing::text::{Fonts, LABEL};
 
 /// From the bars to a value.
 const START: f64 = 12.0;

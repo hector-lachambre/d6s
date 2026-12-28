@@ -1,14 +1,14 @@
 //! Flowcharts: steps and decisions, from one event to another.
 
 use super::Kind;
-use crate::grammar::*;
 use crate::graph::{Numbered, Profile, Traits};
+use crate::language::grammar::*;
 
-const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["steps"], "Choose a layout for the same data");
+const VIEW: crate::language::source::Choice<'static> =
+    crate::language::source::Choice::one_of("view", &["steps"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[&super::steps::VIEW],
+    views: &[&super::views::steps::VIEW],
     name: "flowchart",
     help: "Steps and decisions, from one event to another",
     page: include_str!("../../docs/kinds/flowchart.md"),

@@ -1,10 +1,10 @@
 //! Runtime topology with explicit network boundaries and positive replica counts.
 use super::Kind;
 use crate::diagnostic::Diagnostic;
-use crate::grammar::*;
 use crate::graph::{Profile, Traits};
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 use crate::model::{Endpoint, Role};
-use crate::source::Choice;
 
 pub static KIND: Kind = Kind {
     name: "deployment",

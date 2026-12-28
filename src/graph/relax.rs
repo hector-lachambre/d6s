@@ -6,7 +6,7 @@
 //! implicit (an active contour), so it is stable, converges in a few hundred steps, and always gives
 //! the same curve for the same input.
 
-use crate::geometry::{Point, Rect, resample};
+use crate::drawing::geometry::{Point, Rect, resample};
 
 use super::layout::count_crossings;
 

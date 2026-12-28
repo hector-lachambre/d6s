@@ -6,12 +6,11 @@ use std::collections::BTreeSet;
 
 use super::Kind;
 use crate::diagnostic::Result;
-use crate::geometry::{Point, Rect, Size};
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{Fonts, GROUP_TITLE, LABEL, Style};
+use crate::drawing::theme::Theme;
 use crate::model::Diagram;
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, GROUP_TITLE, LABEL, Style};
-use crate::theme::Theme;
 
 use history::GRAMMAR;
 pub use history::History;

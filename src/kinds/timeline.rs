@@ -7,12 +7,11 @@ mod place;
 
 use super::Kind;
 use crate::diagnostic::Result;
-use crate::geometry::{Point, Rect, Size};
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{Fonts, GROUP_TITLE};
+use crate::drawing::theme::Theme;
 use crate::model::{Diagram, Node, Role};
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, GROUP_TITLE};
-use crate::theme::Theme;
 use crate::time::axis::Axis;
 use crate::time::calendar::{self, Common, Dates, Precision};
 use crate::time::label::{DETAIL, Label, NAME, Tone};

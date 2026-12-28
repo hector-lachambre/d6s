@@ -3,11 +3,9 @@
 use super::content::{Content, LEAF_ICON_ROOM};
 use super::fork::{Arm, fork, line_up};
 use super::{Align, Fit, Layout, Place};
-use crate::geometry::{Rect, Size};
-use crate::graph::Flow;
-use crate::kinds::nesting::Nesting;
-use crate::model::NodeId;
-use crate::shapes::ceil8;
+use crate::drawing::geometry::{Rect, Size, ceil8};
+use crate::kinds::shared::nesting::Nesting;
+use crate::model::{Flow, NodeId};
 
 /// Between two columns, when the second one holds a box and when it only holds leaves.
 const TO_BOXES: f64 = 112.0;

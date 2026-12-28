@@ -3,11 +3,11 @@
 //! The stages before are built to avoid them, so a defect found here is either a composition that
 //! cannot work or a bug, never something for the reader to discover.
 
-use super::{Drawing, Path, outline};
-use crate::geometry::Rect;
+use super::{Drawing, Path};
+use crate::drawing::geometry::Rect;
+use crate::elements::shapes::{self, ICON};
+use crate::elements::table;
 use crate::model::{Diagram, Edge, Endpoint, Role};
-use crate::shapes::{self, ICON};
-use crate::table;
 
 /// Lists the defects of a drawing, in plain words.
 pub fn audit(diagram: &Diagram, drawing: &Drawing) -> Vec<String> {
@@ -61,7 +61,7 @@ pub fn audit(diagram: &Diagram, drawing: &Drawing) -> Vec<String> {
     for own in &drawing.loops {
         let near = own.areas().map(|area| area.inflate(3.0));
         let rects = drawing.titles.iter().chain(drawing.labels.iter().flatten());
-        let lines = drawing.links.iter().map(Path::drawn).chain(drawing.groups.iter().map(|g| outline(*g).to_vec()));
+        let lines = drawing.links.iter().map(Path::drawn).chain(drawing.groups.iter().map(|g| g.outline().to_vec()));
         if rects.copied().any(|rect| near.iter().any(|area| area.overlaps(rect)))
             || drawing.nodes.iter().any(|node| near[1].overlaps(*node))
             || lines.into_iter().any(|line| near.iter().any(|area| area.hit_by_line(&line)))
@@ -83,5 +83,5 @@ fn touches_anything(link: usize, label: Rect, drawing: &Drawing, is_on_its_link:
     let mut links = drawing.links.iter().enumerate().filter(|(other, _)| !(is_on_its_link && *other == link));
     drawing.nodes.iter().chain(&drawing.titles).copied().chain(others).any(|rect| near.overlaps(rect))
         || links.any(|(_, path)| near.hit_by_line(&path.drawn()))
-        || drawing.groups.iter().any(|frame| near.hit_by_line(&outline(*frame)))
+        || drawing.groups.iter().any(|frame| near.hit_by_line(&frame.outline()))
 }

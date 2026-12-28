@@ -1,10 +1,11 @@
 //! Layers and the components they hold.
 
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
-use crate::model::{Frame, Group, Role, Stroke};
-use crate::parser::Builder;
-use crate::source::Choice;
+use crate::drawing::svg::Stroke;
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::Choice;
+use crate::model::{Frame, Group, Role};
 
 pub const GRAMMAR: Grammar = Grammar {
     aliases: &["stack"],

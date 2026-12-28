@@ -1,7 +1,7 @@
 //! Where the items of a stage stand, one under the other.
 
 use super::network::{ItemId, Network};
-use crate::geometry::Side;
+use crate::drawing::geometry::Side;
 use crate::quantity::Quantity;
 
 /// Between two bars.

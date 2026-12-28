@@ -3,14 +3,14 @@
 use std::f64::consts::TAU;
 
 use super::Kind;
-use super::series::{self, Pen};
+use super::shared::series::{self, Pen};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num, polyline};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
 use crate::model::Diagram;
-use crate::svg::{Anchor, Canvas, MARGIN, num, polyline};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "radar",

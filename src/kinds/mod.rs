@@ -7,11 +7,7 @@
 mod architecture;
 mod aws;
 mod bar;
-pub mod boards;
-mod caption;
-mod chart;
 mod classes;
-mod columns;
 mod data_flow;
 mod db_schema;
 mod dependency;
@@ -20,56 +16,45 @@ mod donut;
 mod entities;
 mod event_modeling;
 mod feedback_loop;
-mod file_tree;
 mod fishbone;
 mod flowchart;
-pub mod gantt;
-pub mod git_graph;
+mod gantt;
+mod git_graph;
 mod heatmap;
-mod integration;
 mod journey;
 mod kanban;
-mod lanes;
 mod layers;
 mod line;
 mod matrix;
 mod mindmap;
-mod nested;
-mod nesting;
-mod org_chart;
-pub mod packet;
-mod process;
+mod packet;
 mod pyramid;
-pub mod quadrant;
+mod quadrant;
 mod radar;
-mod ranks;
 mod sankey;
-mod scale;
 mod scatter;
 mod schedule_network;
 mod sequence;
-pub mod series;
 mod service_blueprint;
-mod stages;
+mod shared;
 mod states;
-mod steps;
 mod story_map;
 mod swimlane;
 mod timeline;
-mod trace_table;
 mod traceability;
 mod tree;
 mod treemap;
 mod venn;
+mod views;
 mod wardley;
-pub mod waterfall;
+mod waterfall;
 
 use crate::diagnostic::{Diagnostic, Result, closest};
-use crate::grammar::Grammar;
+use crate::drawing::text::Fonts;
+use crate::drawing::theme::Theme;
 use crate::graph::Traits;
+use crate::language::grammar::Grammar;
 use crate::model::Diagram;
-use crate::text::Fonts;
-use crate::theme::Theme;
 
 pub static ALL: [&Kind; 42] = [
     &architecture::KIND,
@@ -161,6 +146,13 @@ pub struct Kind {
     pub render: Option<Render>,
     /// What compiles, but may confuse the reader.
     pub warnings: fn(&Diagram) -> Vec<Diagnostic>,
+}
+
+/// The words of a kind that open a block of members.
+pub fn member_words(kind: &str) -> Vec<&'static str> {
+    let grammar = Kind::named(kind).map(|kind| &kind.grammar).filter(|grammar| grammar.has_members);
+    let words = grammar.into_iter().flat_map(Grammar::keywords).map(|keyword| keyword.word);
+    words.filter(|word| grammar.is_some_and(|grammar| grammar.holds_fields(word))).collect()
 }
 
 impl Kind {
@@ -266,7 +258,7 @@ mod tests {
 
     #[test]
     fn the_view_selectors_match_the_registry() {
-        use crate::source::Value;
+        use crate::language::source::Value;
         for family in ALL {
             let option = family.grammar.options.iter().find(|o| o.name == "view");
             if family.views.is_empty() {
@@ -278,11 +270,11 @@ mod tests {
             assert_eq!(names, family.views.iter().map(|v| v.name).collect::<Vec<_>>());
             for &view in family.views {
                 let source = family.example(view.page);
-                let parsed = crate::parser::parse(source).unwrap();
+                let parsed = crate::language::parser::parse(source).unwrap();
                 assert!(std::ptr::eq(parsed.kind, family));
                 assert!(std::ptr::eq(parsed.view.unwrap(), view));
                 let base = source.replacen(&format!("view: {}, ", view.name), "", 1);
-                let plain = crate::parser::parse(&base).unwrap();
+                let plain = crate::language::parser::parse(&base).unwrap();
                 assert!(std::ptr::eq(plain.kind, family) && plain.view.is_none());
             }
         }

@@ -5,11 +5,11 @@ use super::layout::Frames;
 use super::render::FRAME_ICON;
 use super::{Drawing, Ends, Families, Hierarchy, Trunks, draw, groups_by_ends};
 use crate::diagnostic::Result;
-use crate::geometry::Size;
+use crate::drawing::geometry::Size;
+use crate::drawing::text::{self, Fonts, GROUP_TITLE, LABEL};
+use crate::elements::shapes::{self, Content};
+use crate::elements::{classifier, delta, label, loops, phases, pool, table};
 use crate::model::{Diagram, Edge, Group, NodeId};
-use crate::shapes::{self, Content};
-use crate::text::{self, Fonts, GROUP_TITLE, LABEL};
-use crate::{classifier, delta, label, loops, phases, pool, table};
 
 /// Measures a diagram and draws its best composition.
 pub fn lay_out(diagram: &Diagram, fonts: &Fonts) -> Result<(Vec<Content>, Drawing)> {

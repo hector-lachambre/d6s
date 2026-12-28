@@ -1,20 +1,20 @@
 //! A trace may skip stages. Draw a connector only between adjacent records.
 use super::Kind;
-use super::boards::{self, Record, Records};
+use super::shared::boards::{self, Record, Records};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 use crate::model::{Diagram, Node, NodeId};
-use crate::source::Choice;
-use crate::svg::{Anchor, Canvas, Link, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 use std::collections::BTreeMap;
 
 const VIEW: Choice<'static> = Choice::one_of("view", &["table"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[&super::trace_table::VIEW],
+    views: &[&super::views::trace_table::VIEW],
     name: "traceability",
     help: "Linked records across stages, with missing links shown explicitly",
     page: include_str!("../../docs/kinds/traceability.md"),

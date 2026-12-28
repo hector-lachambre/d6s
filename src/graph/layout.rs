@@ -10,13 +10,12 @@ use super::bands::Bands;
 use super::families::{Kinship, weighted_median};
 use super::labels::BESIDE;
 use super::needs::Needs;
-use super::profile::Flow;
 use super::route::Route;
 use super::tracks::{Area, Axis, Range, Track, TrackGrid};
 use super::trunks::Trunks;
-use crate::geometry::{Point, Rect, Side, Size, crossing};
-use crate::model::{Diagram, Endpoint, Role};
-use crate::shapes;
+use crate::drawing::geometry::{Point, Rect, Side, Size, crossing};
+use crate::elements::shapes;
+use crate::model::{Diagram, Endpoint, Flow, Role};
 
 /// Between two rows of a hierarchy, when a trunk or the texts of a link stand there, when a link goes through, or nothing.
 const TRUNK_GAP: f64 = 128.0;
@@ -307,7 +306,7 @@ impl<'a> Dimensioner<'a> {
     }
 
     fn tangle(&self, layout: &Layout) -> f64 {
-        let length: f64 = layout.links.iter().map(|link| crate::geometry::length(link)).sum();
+        let length: f64 = layout.links.iter().map(|link| crate::drawing::geometry::length(link)).sum();
         CROSSED * layout.crossings as f64
             + 5_000.0 * collinear(&layout.links, &self.needs.trunks) as f64
             + length / 100.0

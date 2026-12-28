@@ -13,11 +13,11 @@ mod value;
 
 use super::Kind;
 use crate::diagnostic::Result;
-use crate::geometry::{Point, Size};
+use crate::drawing::geometry::{Point, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{Fonts, GROUP_TITLE, LABEL, NAME, Style, Weight};
+use crate::drawing::theme::Theme;
 use crate::model::Diagram;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, GROUP_TITLE, LABEL, NAME, Style, Weight};
-use crate::theme::Theme;
 use layout::{Layout, RISE};
 use network::Network;
 use ribbon::Ribbon;

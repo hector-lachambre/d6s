@@ -5,7 +5,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
-use crate::editor::{self, Position};
+use crate::language::editor::{self, Position};
 use crate::{Diagnostic, Options};
 
 fn diagnostic(d: &Diagnostic) -> Value {
@@ -23,7 +23,7 @@ pub fn render(source: &str, theme: Option<String>, lock: Option<String>) -> Stri
     let options = Options { theme, lock };
     match crate::compile_with_theme(source, Path::new(""), &options) {
         Ok((drawing, theme)) => json!({
-            "theme": if crate::theme::is_light(&theme.canvas) { "light" } else { "dark" },
+            "theme": if crate::drawing::theme::is_light(&theme.canvas) { "light" } else { "dark" },
             "canvas": theme.canvas,
             "svg": drawing.svg,
             "lock": drawing.lock,

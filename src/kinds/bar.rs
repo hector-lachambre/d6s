@@ -1,13 +1,14 @@
 //! Horizontal bars on a common scale, starting at zero.
 
-use super::{Kind, chart};
+use super::Kind;
+use super::shared::chart;
 use crate::diagnostic::Result;
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::Grammar;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN};
+use crate::drawing::text::{Fonts, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::Grammar;
 use crate::model::Diagram;
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "bar",

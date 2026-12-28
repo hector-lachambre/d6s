@@ -1,15 +1,16 @@
 //! Changes float at their running balances. Totals always start at zero.
-use super::{Kind, chart::VALUE, scale::Scale};
+use super::Kind;
+use super::shared::{chart::VALUE, scale::Scale};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::Statement;
 use crate::model::{Diagram, Role};
-use crate::parser::Builder;
 use crate::quantity::Quantity;
-use crate::source::Statement;
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "waterfall",

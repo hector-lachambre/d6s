@@ -2,15 +2,15 @@
 use std::collections::BTreeMap;
 
 use super::Kind;
-use super::boards::{self, Record, Records};
+use super::shared::boards::{self, Record, Records};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 use crate::model::{Diagram, Edge, Endpoint, Node, NodeId};
-use crate::source::Choice;
-use crate::svg::{Anchor, Canvas, Link, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "data-flow",

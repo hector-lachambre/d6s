@@ -4,10 +4,9 @@ use std::collections::HashSet;
 
 use super::spot::{Spot, after, exchange, normalized};
 use super::{KEPT_PER_RESTART, Pool, Problem};
-use crate::graph::Flow;
 use crate::graph::analysis::layers;
 use crate::graph::random::Random;
-use crate::model::NodeId;
+use crate::model::{Flow, NodeId};
 
 /// Steps for a dozen elements. The space to explore grows faster than their number.
 const STEPS: usize = 41_000;

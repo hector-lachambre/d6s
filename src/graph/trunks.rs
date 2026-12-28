@@ -1,8 +1,8 @@
 //! Links that merge: those that reach the same element under the same symbol share one line, as a tree does with its
 //! trunk. The elements they come from stand in rows under it.
 
+use crate::elements::shapes;
 use crate::model::{Diagram, Edge, NodeId};
-use crate::shapes;
 
 use super::families::node_links;
 

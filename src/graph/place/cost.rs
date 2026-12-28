@@ -5,11 +5,10 @@ use std::collections::{BTreeSet, HashSet};
 use super::Problem;
 use super::occupancy::{Joints, Occupancy, holes};
 use super::spot::{Spot, extent, joint, middle, steps};
-use crate::geometry::{Point, Rect};
-use crate::graph::Flow;
+use crate::drawing::geometry::{Point, Rect};
+use crate::elements::shapes::keeps_own_size;
 use crate::graph::profile::excess;
-use crate::model::{Diagram, Endpoint, GroupId, Node, NodeId, Role};
-use crate::shapes::keeps_own_size;
+use crate::model::{Diagram, Endpoint, Flow, GroupId, Node, NodeId, Role};
 
 /// Cost of a child that does not stand under its parent.
 const INVERTED: f64 = 400.0;

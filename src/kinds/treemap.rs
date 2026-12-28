@@ -1,14 +1,15 @@
 //! A squarified treemap. Label placement never changes the area assigned to a value.
 
-use super::{Kind, chart};
+use super::Kind;
+use super::shared::chart;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::Grammar;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME, Style, TITLE};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::Grammar;
 use crate::model::{Diagram, Node};
 use crate::quantity::Quantity;
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME, Style, TITLE};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "treemap",

@@ -1,11 +1,11 @@
 //! The texts of a stack, and the components of a layer in rows that take its whole width.
 
-use crate::delta;
-use crate::geometry::{Point, Rect};
+use crate::drawing::geometry::{Point, Rect};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::{DESCRIPTION, Fonts, Style, Weight};
+use crate::elements::delta;
+use crate::elements::shapes::Paint;
 use crate::model::{Change, Node};
-use crate::shapes::Paint;
-use crate::svg::{Anchor, Canvas};
-use crate::text::{DESCRIPTION, Fonts, Style, Weight};
 
 /// How a name and its description are written.
 #[derive(Debug)]

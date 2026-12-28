@@ -1,15 +1,15 @@
 //! Evolution uses four discrete bands. Depth in the value chain determines visibility.
 use super::Kind;
-use super::boards::{self, Records};
-use super::ranks::Ranks;
+use super::shared::boards::{self, Records};
+use super::shared::ranks::Ranks;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN, num};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 use crate::model::{Diagram, NodeId};
-use crate::source::Choice;
-use crate::svg::{Anchor, Canvas, Link, MARGIN, num};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 const STAGES: &[&str] = &["genesis", "custom", "product", "commodity"];
 

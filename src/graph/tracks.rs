@@ -5,8 +5,7 @@
 //! two, so a link always has a lane on either side of a frame and never runs along it.
 
 use super::lanes;
-use super::profile::Flow;
-use crate::model::{Cells, Diagram, GroupId, NodeId};
+use crate::model::{Cells, Diagram, Flow, GroupId, NodeId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Track {

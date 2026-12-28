@@ -1,8 +1,8 @@
 //! The text of a task, which stands beside its bar: its name, its dates and its description.
 
-use crate::geometry::{Point, Rect};
-use crate::svg::{Anchor, Canvas};
-use crate::text::Fonts;
+use crate::drawing::geometry::{Point, Rect};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::Fonts;
 use crate::time::label::{DETAIL, Label, NAME, STRONG, Tone};
 
 /// Between the name and the dates.

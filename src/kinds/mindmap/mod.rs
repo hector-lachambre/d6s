@@ -10,13 +10,13 @@ mod page;
 mod subject;
 
 use super::Kind;
-use super::nesting::Nesting;
+use super::shared::nesting::Nesting;
 use crate::diagnostic::Result;
-use crate::grammar::*;
+use crate::drawing::svg::Canvas;
+use crate::drawing::text::Fonts;
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
 use crate::model::{Diagram, Role};
-use crate::svg::Canvas;
-use crate::text::Fonts;
-use crate::theme::Theme;
 
 use page::Page;
 use subject::Subject;

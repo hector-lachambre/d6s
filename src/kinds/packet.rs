@@ -2,14 +2,14 @@
 
 use super::Kind;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::{Choice, Statement};
 use crate::model::{Diagram, Node, Role};
-use crate::parser::Builder;
-use crate::source::{Choice, Statement};
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 const ROW: Choice = Choice::one_of("row", &["8", "16", "32", "64"], "Bits per row, 32 by default");
 const BITS: Choice = Choice::number("bits", "8", "The width of this field in whole bits");

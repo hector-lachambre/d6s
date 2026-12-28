@@ -1,7 +1,7 @@
 //! The nodes in their stages, and the way of each flow through them.
 
 use super::order;
-use crate::geometry::Side;
+use crate::drawing::geometry::Side;
 use crate::model::{Diagram, Edge, Endpoint, NodeId};
 use crate::quantity::Quantity;
 

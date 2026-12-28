@@ -3,11 +3,9 @@
 use super::content::{Content, LEAF_ICON_ROOM};
 use super::fork::{Arm, Piece, fork, line_up};
 use super::{Align, Fit, Layout, Place};
-use crate::geometry::{Point, Rect, Size};
-use crate::graph::Flow;
-use crate::kinds::nesting::Nesting;
-use crate::model::NodeId;
-use crate::shapes::ceil8;
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::kinds::shared::nesting::Nesting;
+use crate::model::{Flow, NodeId};
 
 /// Between two levels of boxes, and from a box to the line across.
 const LEVEL_GAP: f64 = 80.0;

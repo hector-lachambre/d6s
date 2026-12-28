@@ -2,8 +2,8 @@
 
 use std::fmt::Write;
 
-use crate::geometry::{Point, Rect};
-use crate::svg::num;
+use crate::drawing::geometry::{Point, Rect};
+use crate::drawing::svg::num;
 
 /// Between two places where a ribbon is compared with something else.
 pub const STRIDE: f64 = 8.0;

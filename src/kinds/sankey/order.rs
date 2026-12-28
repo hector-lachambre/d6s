@@ -211,7 +211,7 @@ impl<'a> Order<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parser;
+    use crate::language::parser;
 
     fn permutations(items: &[ItemId]) -> Vec<Vec<ItemId>> {
         if items.is_empty() {

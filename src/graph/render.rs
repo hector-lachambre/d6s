@@ -1,21 +1,15 @@
 //! Paints a laid out graph.
 
 use super::ends::{self, Ends, Joined};
-use super::{BEND_RADIUS, Drawing, Path, Trunks, lanes, outline};
-use crate::classifier;
-use crate::delta;
-use crate::geometry::{Point, Rect, Size, crossing, length};
-use crate::label;
-use crate::loops;
+use super::{BEND_RADIUS, Drawing, Path, Trunks, lanes};
+use crate::drawing::geometry::{Point, Rect, Size, crossing, length};
+use crate::drawing::svg::{Anchor, Canvas, LINK_WIDTH, Link, MARGIN, OUTLINE_WIDTH, num};
+use crate::drawing::text::{self, Fonts, GROUP_TITLE, LABEL, NAME, Style, label_lines, narrow_label};
+use crate::drawing::theme::Theme;
+use crate::elements::phases::Brackets;
+use crate::elements::shapes::{self, Content, DIAMOND_BOX, DIAMOND_CORNERS, ICON, LID, Paint, is_frameless};
+use crate::elements::{classifier, delta, label, loops, numbers, pool, table};
 use crate::model::{Change, Diagram, Edge, Group, GroupId, Node, NodeId, Role};
-use crate::numbers;
-use crate::phases::Brackets;
-use crate::pool;
-use crate::shapes::{self, Content, DIAMOND_BOX, DIAMOND_CORNERS, ICON, LID, Paint, is_frameless};
-use crate::svg::{Anchor, Canvas, LINK_WIDTH, Link, MARGIN, OUTLINE_WIDTH, num};
-use crate::table;
-use crate::text::{self, Fonts, GROUP_TITLE, LABEL, NAME, Style, label_lines, narrow_label};
-use crate::theme::Theme;
 
 const FRAME_RADIUS: f64 = 32.0;
 const FRAME_WIDTH: f64 = 1.5;
@@ -328,7 +322,7 @@ fn meetings<'a>(a: &'a [Point], b: &'a [Point]) -> impl Iterator<Item = (Point, 
 fn open_doorways<'t>(canvas: &mut Canvas, drawing: &Drawing, backdrop: &impl Fn(Point) -> &'t str) {
     for path in &drawing.links {
         for frame in &drawing.groups {
-            for (point, _) in meetings(path.points(), &outline(*frame)) {
+            for (point, _) in meetings(path.points(), &frame.outline()) {
                 let upright = (point.x - frame.x).abs() < 0.5 || (point.x - frame.right()).abs() < 0.5;
                 let (dx, dy) = if upright { (0.0, DOORWAY / 2.0) } else { (DOORWAY / 2.0, 0.0) };
                 let outside = Point::new(

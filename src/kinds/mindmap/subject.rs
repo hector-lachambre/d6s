@@ -1,10 +1,9 @@
 //! The subject, in an ellipse that hides where the main branches start.
 
-use crate::geometry::{Point, Rect, Size};
+use crate::drawing::geometry::{Point, Rect, Size, ceil_to};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::{DESCRIPTION, Fonts, Style, Weight};
 use crate::model::Diagram;
-use crate::shapes::ceil_to;
-use crate::svg::{Anchor, Canvas};
-use crate::text::{DESCRIPTION, Fonts, Style, Weight};
 
 const NAME: Style = Style { size: 30.0, weight: Weight::SemiBold, line_height: 38.0 };
 const LIMIT: f64 = 272.0;

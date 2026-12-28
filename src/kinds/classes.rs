@@ -2,11 +2,11 @@
 
 use super::Kind;
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
 use crate::graph::{Profile, Traits};
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::{Choice, Statement, Token, Word};
 use crate::model::{Class, Diagram, Edge, End, Endpoint, Member, NodeId, Parameter, Role, Tip};
-use crate::parser::Builder;
-use crate::source::{Choice, Statement, Token, Word};
 
 const ABSTRACT: Choice = Choice::flag("abstract", "It cannot be instantiated, or has no body: its name is in italics");
 const EXTENDS: Choice = Choice::names("extends", "Shape", "The class or the interface that this one inherits from");

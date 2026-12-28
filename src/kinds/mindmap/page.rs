@@ -4,11 +4,10 @@ use super::branch::{CROWD, Curve, Fork};
 use super::heights::Heights;
 use super::idea::{Idea, Run};
 use super::subject::Subject;
-use crate::geometry::{Point, Size};
-use crate::kinds::nesting::Nesting;
+use crate::drawing::geometry::{Point, Size, ceil_to, ceil8};
+use crate::drawing::svg::MARGIN;
+use crate::kinds::shared::nesting::Nesting;
 use crate::model::NodeId;
-use crate::shapes::{ceil_to, ceil8};
-use crate::svg::MARGIN;
 
 /// Widest page before the texts get too small.
 pub const WIDEST: f64 = 1584.0;

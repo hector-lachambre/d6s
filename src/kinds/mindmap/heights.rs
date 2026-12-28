@@ -1,7 +1,7 @@
 //! The heights: ideas one under the other in the order of the source, and each one in the middle of those it holds.
 
 use super::idea::Idea;
-use crate::kinds::nesting::Nesting;
+use crate::kinds::shared::nesting::Nesting;
 use crate::model::NodeId;
 
 /// Between two runs, when the texts have one line.

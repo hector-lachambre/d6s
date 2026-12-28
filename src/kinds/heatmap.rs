@@ -1,12 +1,13 @@
 //! A rectangular table on one continuous colour scale.
-use super::{Kind, series};
+use super::Kind;
+use super::shared::series;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
 use crate::model::{Diagram, NodeId};
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "heatmap",

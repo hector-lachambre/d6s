@@ -2,10 +2,10 @@
 
 use super::calendar::Minutes;
 use super::scale::{CUT, Scale, Tick};
-use crate::geometry::Point;
+use crate::drawing::geometry::Point;
+use crate::drawing::svg::{Anchor, Canvas, num};
+use crate::drawing::text::{Style, Weight};
 use crate::model::Diagram;
-use crate::svg::{Anchor, Canvas, num};
-use crate::text::{Style, Weight};
 use crate::words::Words;
 
 const GRADUATION: Style = Style { size: 16.0, weight: Weight::Regular, line_height: 24.0 };

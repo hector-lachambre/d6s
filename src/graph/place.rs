@@ -17,11 +17,11 @@ use super::analysis::{
     resources, returning, shared_ends, spine, twins,
 };
 use super::families::{Families, node_links};
-use super::profile::{Flow, Profile};
+use super::profile::Profile;
 use super::random::Random;
 use super::trunks::{Hierarchy, is_branch};
-use crate::model::{Cells, Diagram, GroupId, NodeId};
-use crate::shapes::keeps_own_size;
+use crate::elements::shapes::keeps_own_size;
+use crate::model::{Cells, Diagram, Flow, GroupId, NodeId};
 use cost::Frame;
 use spot::{Spot, normalized, to_cells};
 

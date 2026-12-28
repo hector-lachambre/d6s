@@ -25,12 +25,12 @@ Every push to `main` that adds a feature, fixes a bug or breaks something makes 
 [CHANGELOG.md](CHANGELOG.md) and publishes the binaries. A `docs`, `refactor` or `chore` commit waits for the next one.
 The site is published after the same tests, on every push.
 
-The VS Code extension is a thin client: what it says about a source comes from [src/editor.rs](src/editor.rs), which reads the
+The VS Code extension is a thin client: what it says about a source comes from [src/language/editor.rs](src/language/editor.rs), which reads the
 same grammars, so a new kind has its completions without a change there. `editors/vscode/package.sh linux-x64 target/release/d6s`
 packages it.
 
 A built-in icon is a file of [assets/icons/](assets/icons): one stroke of 1.75 on a grid of 24, without a colour. Add its name to
-[src/icons.rs](src/icons.rs) and to [docs/images/icons.d6s](docs/images/icons.d6s), then build this sheet in both themes.
+[src/drawing/icons.rs](src/drawing/icons.rs) and to [docs/images/icons.d6s](docs/images/icons.d6s), then build this sheet in both themes.
 
 The logo is in [assets/brand/](assets/brand). `editors/vscode/icon.png` is its `icon.svg` at 256 pixels, and `editors/vscode/file.svg`
 the same mark drawn for 16 pixels, with a wider gap at the crossing.

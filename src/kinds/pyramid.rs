@@ -1,13 +1,14 @@
 //! A hierarchy has ordinal tiers. A funnel has quantitative widths measured at each stage.
-use super::{Kind, chart};
+use super::Kind;
+use super::shared::chart;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{DESCRIPTION as DETAIL, Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
 use crate::model::{Diagram, Role};
 use crate::quantity::Quantity;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{DESCRIPTION as DETAIL, Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "pyramid",

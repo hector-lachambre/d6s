@@ -3,11 +3,11 @@
 use super::network::{self, Network};
 use super::scale;
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::{self, Statement, Token};
 use crate::model::{Diagram, Edge, Endpoint, Group, NodeId, Role};
-use crate::parser::Builder;
 use crate::quantity::Quantity;
-use crate::source::{self, Statement, Token};
 
 pub const GRAMMAR: Grammar = Grammar {
     aliases: &["flows"],

@@ -1,8 +1,9 @@
 //! Actions, touchpoints and sentiment over time.
-use super::stages::{self, Notation};
-use super::{Kind, boards};
-use crate::grammar::*;
-use crate::source::Choice;
+use super::Kind;
+use super::shared::boards;
+use super::shared::stages::{self, Notation};
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 
 pub static KIND: Kind = Kind {
     name: "journey",
