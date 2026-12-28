@@ -65,7 +65,7 @@ const variants: Record<string, [label: string, file: string, anchor?: string][]>
   architecture: [['Group lanes', 'collections-inventory'], ['Integration', 'archive-platform']],
   flowchart: [['Numbered steps', 'photo-essay']],
   swimlane: [['Process steps', 'journal-publication']],
-  tree: [['Nested scopes', 'project-scopes'], ['Organisation chart', 'festival-teams']],
+  tree: [['Nested scopes', 'project-scopes'], ['Organisation chart', 'festival-teams'], ['File tree', 'project-files']],
   layers: [['Columns', 'station-data-stack']],
   matrix: [['Badges', 'research-access']],
   traceability: [['Table', 'ticket-requirements']],

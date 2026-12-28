@@ -20,6 +20,7 @@ mod donut;
 mod entities;
 mod event_modeling;
 mod feedback_loop;
+mod file_tree;
 mod fishbone;
 mod flowchart;
 pub mod gantt;

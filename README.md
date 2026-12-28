@@ -123,6 +123,7 @@ source of a page in a file of your own, ready to change.
 A [view](docs/views/README.md) changes the layout while keeping the same syntax and data.
 For example, add `[view: org-chart]` to the first line of a tree to draw reporting lines.
 Run `d6s new tree team.d6s --view org-chart` for a complete example.
+For a directory listing, use [`view: file-tree`](docs/views/file-tree.md).
 
 | Kind | Shows |
 |---|---|
