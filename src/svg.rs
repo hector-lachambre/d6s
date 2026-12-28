@@ -415,7 +415,10 @@ impl<'a> Canvas<'a> {
     }
 
     /// Wraps everything drawn so far into a standalone document.
-    pub fn finish(self, diagram: &Diagram, size: Size) -> String {
+    pub fn finish(mut self, diagram: &Diagram, size: Size) -> String {
+        if self.interactions.is_some() {
+            self.clear_selection(size, diagram.language.words().clear_selection);
+        }
         let (width, height) = (num(size.width), num(size.height));
         // For what reads the texts aloud. Without the option, nothing says which language they are in.
         let language = if diagram.language == Language::French { " lang=\"fr\"" } else { "" };
@@ -440,11 +443,10 @@ impl<'a> Canvas<'a> {
         let fill = &self.theme.canvas;
         if let Some(interactions) = &self.interactions {
             interactions.styles(&mut out, &self.theme.accent);
-            let reset = diagram.language.words().clear_selection;
             // Cover the margins beside the viewBox when a browser fits it into a wider window.
             let _ = writeln!(
                 out,
-                "</style>\n<a href=\"#\" aria-label=\"{reset}\"><rect x=\"-200%\" y=\"-200%\" width=\"500%\" height=\"500%\" fill=\"{fill}\"/></a>"
+                "</style>\n<a href=\"#\" tabindex=\"-1\" aria-hidden=\"true\"><rect x=\"-200%\" y=\"-200%\" width=\"500%\" height=\"500%\" fill=\"{fill}\"/></a>"
             );
         } else {
             let _ = writeln!(out, "</style>\n<rect width=\"100%\" height=\"100%\" fill=\"{fill}\"/>");

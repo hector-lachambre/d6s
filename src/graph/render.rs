@@ -216,9 +216,12 @@ pub fn render(
         });
     }
     for (i, (own, edge)) in drawing.loops.iter().zip(diagram.nodes.iter().flat_map(|node| &node.loops)).enumerate() {
-        canvas.edge(edges.len() + i, diagram, [(edge.from, edge.to)], |canvas| {
+        let link = edges.len() + i;
+        canvas.edge(link, diagram, [(edge.from, edge.to)], |canvas| {
             let (color, width) = stroke(edge);
             own.draw(canvas, (&color, width));
+        });
+        canvas.edge_label(link, |canvas| {
             let lines = label_lines(edge.label.as_deref().unwrap_or_default(), limit, fonts);
             let [line, label] = own.areas();
             if is_delta {

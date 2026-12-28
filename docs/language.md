@@ -79,8 +79,9 @@ monitor -> jobs "Inspect"
 ```
 
 Hover or tab to an element to see its immediate neighbours. An arrow and its label select the same connection.
-Click or press Enter to pin the selection. Click the background or follow the **Clear selection** link to reset it.
-The browser's Back button restores the previous selection.
+Click or press Enter to pin the selection. Click the background or use **Clear selection** in the bottom right corner to reset it.
+The browser's Back button restores the previous selection. In the interactive preview, zoom in and scroll to inspect
+a larger diagram. **Fit diagram** restores the full view without clearing the selection.
 
 `tooltip` supplies the text of the native SVG tooltip. It defaults to the description, if present.
 `href` adds a separate arrow button that opens an absolute HTTP or HTTPS URL in a new tab.

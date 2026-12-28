@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CodeXml, Maximize, Minimize, Minus, Moon, MousePointerClick, Plus, Scan, Sun } from 'lucide-react';
 import DiagramTransition from '../../components/DiagramTransition';
 import type { Drawing, ThemeChoice } from '../../worker/protocol';
@@ -9,6 +9,30 @@ interface CanvasProps {
   svg?: string;
   preview?: string;
   transition?: string;
+}
+
+// Keep the iframe mounted across zoom changes so its current fragment stays selected.
+// Scrolling the container leaves clicks and touch gestures available to SVG links.
+function InteractiveCanvas({ url, zoom }: { url?: string; zoom: number }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const previous = useRef(zoom);
+
+  useLayoutEffect(() => {
+    const element = viewport.current!;
+    const ratio = zoom / previous.current;
+    previous.current = zoom;
+    // Read the centre before shrinking the frame clamps the old scroll offsets.
+    const x = (element.scrollLeft + element.clientWidth / 2) * ratio;
+    const y = (element.scrollTop + element.clientHeight / 2) * ratio;
+    element.style.setProperty('--extent', zoom * 100 + '%');
+    element.scrollTo(x - element.clientWidth / 2, y - element.clientHeight / 2);
+  }, [zoom]);
+
+  // Fragment navigation in a blob URL needs its original origin. Scripts stay disabled.
+  return <div ref={viewport} className="interactive-viewport">
+    <iframe key={url} className="interactive-preview" title="Interactive diagram" src={url}
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
+  </div>;
 }
 
 function Canvas({ svg, preview, transition, interactive }: CanvasProps & { interactive: boolean }) {
@@ -26,9 +50,11 @@ function Canvas({ svg, preview, transition, interactive }: CanvasProps & { inter
     return () => URL.revokeObjectURL(next);
   }, [svg]);
 
+  const minimum = interactive ? 1 : 0.5;
+
   function scale(factor: number, dx = 0, dy = 0) {
     setView(current => {
-      const zoom = Math.max(0.5, Math.min(6, current.zoom * factor));
+      const zoom = Math.max(minimum, Math.min(6, current.zoom * factor));
       const ratio = zoom / current.zoom;
       return {
         zoom,
@@ -51,10 +77,19 @@ function Canvas({ svg, preview, transition, interactive }: CanvasProps & { inter
     return () => element.removeEventListener('wheel', wheel);
   }, [interactive]);
 
+  const controls = (
+    <div className="zoom-controls">
+      <button title="Zoom out" aria-label="Zoom out" disabled={zoom <= minimum} onClick={() => scale(0.8)}><Minus /></button>
+      <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
+      <button title="Zoom in" aria-label="Zoom in" disabled={zoom >= 6} onClick={() => scale(1.25)}><Plus /></button>
+      <button title="Fit diagram" aria-label="Fit diagram" onClick={() => setView(fit)}><Scan /></button>
+    </div>
+  );
   if (interactive) {
-    // Fragment navigation in a blob URL needs its original origin. Scripts stay disabled.
-    return <iframe className="interactive-preview" title="Interactive diagram" src={url}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" />;
+    return <>
+      <InteractiveCanvas url={url} zoom={zoom} />
+      {controls}
+    </>;
   }
 
   return <>
@@ -76,12 +111,7 @@ function Canvas({ svg, preview, transition, interactive }: CanvasProps & { inter
           style={{ transform: `translate(${x}px, ${y}px) scale(${zoom})` }} />
       </DiagramTransition>}
     </div>
-    <div className="zoom-controls">
-      <button title="Zoom out" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => scale(0.8)}><Minus /></button>
-      <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
-      <button title="Zoom in" aria-label="Zoom in" disabled={zoom >= 6} onClick={() => scale(1.25)}><Plus /></button>
-      <button title="Fit diagram" aria-label="Fit diagram" onClick={() => setView(fit)}><Scan /></button>
-    </div>
+    {controls}
   </>;
 }
 
@@ -110,7 +140,7 @@ export default function Preview({ drawing, preview, transition, busy, error, the
         {busy ? 'Compiling' : error ? (hasPreview ? 'Last valid preview' : 'Error') : 'Live'}
       </span>
       {drawing?.interactive && <button className="explore" aria-label="Interactive preview"
-        title="Interactive preview. Select a node or link, then click the background to clear."
+        title="Interactive preview. Select a node or link, then use Clear selection or click the background."
         aria-pressed={interactive} onClick={() => setExplore(!explore)}><MousePointerClick /></button>}
       <div className="theme-switch">
         <button title="Use theme from source" aria-label="Use theme from source" aria-pressed={theme === 'source'} onClick={() => setTheme('source')}><CodeXml /></button>

@@ -6,13 +6,22 @@
 /* Leave the background link reachable through group frames and headings. */
 :root > :not(a) { pointer-events: none }
 :root > a { cursor: default }
-:root > :is(.pick, .open) { cursor: pointer }
+:root > :is(.pick, .open, .clear) { cursor: pointer }
+.clear { display: none }
+:root:has(> .pick:target) > .clear { display: inline }
+.clear:is(:hover, :focus-visible) > rect { stroke: var(--accent) }
 /* Keep the larger hit areas invisible. Only the painted geometry casts a shadow. */
 @media screen {
   .pick:target {
     filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--accent) 24%, transparent));
   }
-  .pick:target > :is(rect, path)[stroke]:not([stroke="transparent"]) { stroke: var(--accent) }
+  /* A node's outline is its first stroked rectangle or the shape following its hit area.
+     Leave inner rings, seams and change signs in their original contrasting colours. */
+  .pick:target > :nth-child(1 of rect[stroke]),
+  /* A relation may have rings at both ends, even before its own table outline. */
+  .pick:target > path[stroke="transparent"] ~ rect[stroke],
+  .pick:target > rect[fill="transparent"] + path[stroke]:not([stroke="transparent"]),
+  .pick:target[id^="d6s-e"] > path[stroke]:not([stroke="transparent"]) { stroke: var(--accent) }
   .pick:target > path[stroke="transparent"] ~ path[transform]:not([stroke]) { fill: var(--accent) }
   .pick:target:not(:has(> :is(rect, path)[stroke])) > text { fill: var(--accent) }
   :root > a:focus:not(:focus-visible) { outline: none }
@@ -21,11 +30,12 @@
     outline-offset: 3px;
   }
 }
-:root:has(> :is(.pick,.open):is(:hover,:focus-visible,:target)) > :where(.pick,.open) { opacity: .24 }
+:root:has(> :is(.pick,.open):is(:hover,:focus-visible,:target)) > :where(.pick,.open):where(:not(:focus-visible)) { opacity: .24 }
 @media (prefers-reduced-motion: no-preference) {
   :root > :is(.pick,.open) { transition: opacity 120ms ease-out }
 }
 @media print {
+  :root > .clear { display: none !important }
   :root > a { opacity: 1 !important; outline: none !important }
 }
 :root:has(> .e0:target) > :is(.e0,.n0,.n1),
@@ -51,7 +61,7 @@
 :root:has(> .n5:target) > :is(.n5,.e4,.n4),
 :root:not(:has(> .pick:target)):has(> .n5:is(:hover,:focus-visible)) > :is(.n5,.e4,.n4) { opacity:1 }
 </style>
-<a href="#" aria-label="Clear selection"><rect x="-200%" y="-200%" width="500%" height="500%" fill="#FFFFFF"/></a>
+<a href="#" tabindex="-1" aria-hidden="true"><rect x="-200%" y="-200%" width="500%" height="500%" fill="#FFFFFF"/></a>
 <text x="48" y="76" font-size="38" font-weight="600" fill="#15253B">Photo library</text>
 <text x="48" y="112" font-size="20" font-weight="400" fill="#394E64">Select a service to follow its direct connections</text>
 <path d="M650 64L693 64" fill="none" stroke="transparent" stroke-width="14"/>
@@ -150,5 +160,10 @@
 </a>
 <a class="pick e4" href="#d6s-e4" tabindex="-1">
 <text x="288" y="578" font-size="18" font-weight="500" fill="#15253B" text-anchor="middle">Write</text>
+</a>
+<a class="clear" href="#" aria-label="Clear selection" transform="translate(686 680)">
+<rect x="0" y="-16" width="162" height="32" rx="8" fill="#E6EEF6"/>
+<path d="M13 -5L23 5M13 5L23 -5" fill="none" stroke="#15253B" stroke-width="2"/>
+<text x="33" y="5.5" font-size="16" font-weight="600" fill="#15253B">Clear selection</text>
 </a>
 </svg>

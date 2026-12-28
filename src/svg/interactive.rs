@@ -4,9 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use super::{Canvas, escape, num};
-use crate::geometry::Rect;
+use super::{Anchor, Canvas, MARGIN, escape, num};
+use crate::geometry::{Point, Rect, Size};
 use crate::model::{Diagram, Endpoint, Node};
+use crate::text::{NAME, Style};
 
 #[derive(Default)]
 pub(super) struct Interactions {
@@ -60,6 +61,26 @@ impl Canvas<'_> {
         self
     }
 
+    /// Place the keyboard-accessible reset in the existing bottom margin. The
+    /// background is a second, pointer-only link to the same empty fragment.
+    pub(super) fn clear_selection(&mut self, size: Size, label: &str) {
+        let style = Style { size: 16.0, ..NAME };
+        let width = self.fonts.width(label, style).ceil() + 46.0;
+        let x = size.width - MARGIN - width;
+        let y = size.height - MARGIN / 2.0;
+        let _ = writeln!(
+            self.body,
+            r##"<a class="clear" href="#" aria-label="{}" transform="translate({} {})">"##,
+            escape(label),
+            num(x),
+            num(y)
+        );
+        self.rect(Rect::new(0.0, -16.0, width, 32.0), 8.0, &self.theme.shape, None);
+        self.path("M13 -5L23 5M13 5L23 -5", "none", Some((&self.theme.ink, 2.0)));
+        self.text(label, Point::new(33.0, 5.5), style, &self.theme.ink, Anchor::Start);
+        self.body.push_str("</a>\n");
+    }
+
     fn anchor(&mut self, key: &str, label: &str, tooltip: Option<&str>, draw: impl FnOnce(&mut Self)) {
         let label = escape(label);
         let _ =
@@ -82,7 +103,9 @@ impl Canvas<'_> {
         });
         if let Some(url) = &node.href {
             // A separate link lets a click on the node itself always select it.
-            let (x, y) = (num(area.right() - 3.0), num(area.y + 3.0));
+            // The change badge already occupies the top right of a changed node.
+            let y = if node.change.is_some() { area.bottom() - 3.0 } else { area.y + 3.0 };
+            let (x, y) = (num(area.right() - 3.0), num(y));
             let (url, name) = (escape(url), escape(name));
             let (fill, ink) = (&self.theme.accent, &self.theme.on_accent);
             let _ = writeln!(
@@ -94,11 +117,9 @@ impl Canvas<'_> {
     }
 
     pub fn group_title(&mut self, id: usize, name: &str, draw: impl FnOnce(&mut Self)) {
-        if self.interactions.is_none() {
-            return draw(self);
-        }
+        let Some(map) = &self.interactions else { return draw(self) };
         let key = key(Endpoint::Group(id));
-        if self.interactions.as_ref().is_some_and(|map| map.visible.contains_key(&key)) {
+        if map.visible.contains_key(&key) {
             self.anchor(&key, name, None, draw);
         } else {
             draw(self);
