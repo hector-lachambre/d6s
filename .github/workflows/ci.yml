@@ -157,41 +157,45 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
   build:
-    name: Build for ${{ matrix.target }}
+    name: Build for ${{ matrix.platform.target }}
     needs: version
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 30
     strategy:
       matrix:
-        include:
+        platform:
           # The oldest Linux image, so that the binary runs on older distributions too.
           - { target: x86_64-unknown-linux-gnu, vscode: linux-x64, runner: ubuntu-22.04 }
           - { target: aarch64-unknown-linux-gnu, vscode: linux-arm64, runner: ubuntu-22.04-arm }
           - { target: x86_64-apple-darwin, vscode: darwin-x64, runner: macos-26-intel }
-          # Built on Intel, since the ARM machines of GitHub can be hours away.
+          # Built on Intel, since the ARM machines of GitHub can be hours away. Only on main: a pull request would wait
+          # for a second slow machine, and this build does not check the drawings.
           - { target: aarch64-apple-darwin, vscode: darwin-arm64, runner: macos-26-intel, cross: true }
           - { target: x86_64-pc-windows-msvc, vscode: win32-x64, runner: windows-2025 }
+        exclude:
+          - platform:
+              target: ${{ github.event_name == 'pull_request' && 'aarch64-apple-darwin' }}
     env:
-      ARCHIVE: d6s-${{ matrix.target }}
-      BINARIES: target/${{ matrix.target }}/release
+      ARCHIVE: d6s-${{ matrix.platform.target }}
+      BINARIES: target/${{ matrix.platform.target }}/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
+      - run: rustup toolchain install && rustup target add ${{ matrix.platform.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
         continue-on-error: true
         with:
           # Both macOS builds have the same name otherwise, and only one of them keeps its cache.
-          key: ${{ matrix.target }}
+          key: ${{ matrix.platform.target }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: needs.version.outputs.version
         run: .github/set-version.sh ${{ needs.version.outputs.version }}
-      - run: cargo build --locked --release --target ${{ matrix.target }}
+      - run: cargo build --locked --release --target ${{ matrix.platform.target }}
       - name: Check that the drawings are the same on this platform
-        if: ${{ !matrix.cross }}
+        if: ${{ !matrix.platform.cross }}
         run: |
           "$BINARIES/d6s" build examples/*.d6s > /dev/null
           # The locks skip the search: one example of each kind that has one goes through it.
@@ -216,7 +220,7 @@ jobs:
       - name: Package the VS Code extension
         run: |
           npm ci --ignore-scripts --prefix editors/vscode
-          editors/vscode/package.sh ${{ matrix.vscode }} "$BINARIES/d6s${{ runner.os == 'Windows' && '.exe' || '' }}"
+          editors/vscode/package.sh ${{ matrix.platform.vscode }} "$BINARIES/d6s${{ runner.os == 'Windows' && '.exe' || '' }}"
           mv editors/vscode/*.vsix .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
