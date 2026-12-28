@@ -5,6 +5,7 @@
 
 use crate::diagnostic::{Diagnostic, Result, Span};
 use crate::geometry::{Point, Rect};
+use crate::icons;
 use crate::model::{Change, Diagram, Edge, Endpoint, Node, NodeId, Role};
 use crate::shapes::{Content, LID, Paint, is_frameless};
 use crate::svg::{Anchor, Canvas, LINK_WIDTH, OUTLINE_WIDTH, num};
@@ -199,9 +200,9 @@ pub fn paint<'t>(node: &Node, theme: &'t Theme) -> Paint<'t> {
     if node.highlighted {
         return usual;
     }
-    // An official icon keeps its own colours: this one only tells whether the background is dark.
-    let is_official = node.icon.as_ref().is_some_and(|icon| icon.starts_with("aws/"));
-    let symbol = |color: &'t str| if is_official { usual.symbol } else { color };
+    // For an icon with its own colours, this one only tells whether the background is dark.
+    let has_own_colors = node.icon.as_deref().is_some_and(icons::has_own_colors);
+    let symbol = |color: &'t str| if has_own_colors { usual.symbol } else { color };
     let Some(change) = node.change else {
         return Paint {
             line: &theme.unchanged,

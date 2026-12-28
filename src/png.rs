@@ -9,6 +9,12 @@ use crate::text::Weight;
 /// Longest side of a picture. Viewers refuse larger ones, and the memory would not always hold them.
 const LONGEST_SIDE: u32 = 32_768;
 
+/// Whether an SVG can be read, and what is wrong with it otherwise.
+pub fn check(svg: &str) -> std::result::Result<(), String> {
+    let tree = Tree::from_str(svg, &Options::default(), &Resolvers::default());
+    tree.map(drop).map_err(|error| error.to_string())
+}
+
 pub fn to_png(svg: &str, scale: f32) -> Result<Vec<u8>> {
     let fonts = FontdbResolver::new(|| {
         let mut fonts = Database::new();

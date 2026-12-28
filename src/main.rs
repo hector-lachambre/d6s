@@ -195,9 +195,8 @@ impl Diff {
 impl Output {
     /// Writes the drawing of a source, next to `path` or in the folder that was asked for. Returns its lock.
     fn compile(&self, path: &Path, source: &str, lock: Option<String>) -> d6s::Result<Option<String>> {
-        // A theme given on the command line is relative to the current folder.
-        let base = if self.theme.is_some() { Path::new("") } else { folder(path) };
-        let Compiled { svg, lock, .. } = compile(path, source, base, &Options { theme: self.theme.clone(), lock })?;
+        let options = Options { theme: self.theme.as_deref().map(from_current_folder), lock };
+        let Compiled { svg, lock, .. } = compile(path, source, folder(path), &options)?;
         let target = match &self.out {
             Some(out) => out.join(path.file_name().unwrap_or_default()),
             None => path.to_owned(),
@@ -207,6 +206,14 @@ impl Output {
         }
         write(&target.with_extension("svg"), svg.as_bytes())?;
         Ok(lock)
+    }
+}
+
+/// A theme file given on the command line is relative to the current folder, and not to the source.
+fn from_current_folder(theme: &str) -> String {
+    match theme {
+        "light" | "dark" => theme.to_owned(),
+        path => std::path::absolute(path).map_or_else(|_| path.to_owned(), |path| path.display().to_string()),
     }
 }
 

@@ -68,7 +68,7 @@ pub struct Compiled {
     pub lock: Option<String>,
 }
 
-/// Compiles a source to a standalone SVG. Theme files are looked up from `base`.
+/// Compiles a source to a standalone SVG. Theme and icon files are looked up from `base`.
 pub fn compile(source: &str, base: &Path, options: &Options) -> Result<Compiled> {
     compile_with_theme(source, base, options).map(|(drawing, _)| drawing)
 }
@@ -93,7 +93,8 @@ pub fn check(source: &str, base: &Path) -> Vec<Diagnostic> {
 }
 
 fn read(source: &str, base: &Path, theme: Option<&str>) -> Result<(Diagram, Theme, Fonts)> {
-    let diagram = parser::parse(source)?;
+    let mut diagram = parser::parse(source)?;
+    icons::embed_files(&mut diagram, base)?;
     let fonts = Fonts::new();
     let theme = Theme::load(theme.or(diagram.theme.as_deref()).unwrap_or("light"), base)?;
     Ok((diagram, theme, fonts))
