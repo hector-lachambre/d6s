@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/hector-lachambre/d6s/compare/v0.22.0...v0.23.0) (2026-12-28)
+
+### Features
+
+* clarify Kanban statuses and compact wide diagrams ([db03490](https://github.com/hector-lachambre/d6s/commit/db034905c47d4287f28ed083933544dc5a9745b8))
+* improve graph and sequence layouts and add optional diagram colours ([#65](https://github.com/hector-lachambre/d6s/issues/65)) ([d1bcc2a](https://github.com/hector-lachambre/d6s/commit/d1bcc2a6b0863f4f6619792b11a171317714aa05))
+
 ## [0.22.0](https://github.com/hector-lachambre/d6s/compare/v0.21.0...v0.22.0) (2026-12-28)
 
 ### Features
