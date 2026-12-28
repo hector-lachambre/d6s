@@ -21,7 +21,7 @@ notify = "9.0.1"
 resvg = "0.51.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "=0.2.130"
+wasm-bindgen = "=0.2.131"
 
 # The search runs thousands of layouts: keep it fast in debug builds too.
 [profile.dev]
