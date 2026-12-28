@@ -1,0 +1,9 @@
+# Composition chosen by d6s, to commit with the source.
+# `d6s build --recompose` looks for a new one.
+structure f2887afdcac7d002
+grid {
+  submitted  .
+  review     revise
+  ready      .
+  publish    live
+}

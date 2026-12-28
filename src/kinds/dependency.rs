@@ -8,7 +8,7 @@ use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::drawing::text::{Fonts, LABEL, NAME};
 use crate::drawing::theme::Theme;
 use crate::language::grammar::*;
-use crate::model::{Diagram, NodeId};
+use crate::model::{Diagram, Endpoint::Node, NodeId};
 
 pub static KIND: Kind = Kind {
     name: "dependency",
@@ -17,15 +17,18 @@ pub static KIND: Kind = Kind {
     grammar: Grammar {
         options: &[SUBTITLE, LANGUAGE, THEME],
         keywords: &[&[
-            own("package", "package editor", "One internal package", &[], |b, s| boards::record(b, s, "package", &[])),
-            own("external", "external fonts", "A third-party dependency", &[], |b, s| {
+            own("package", "package editor", "One internal package", &[TOOLTIP, HREF], |b, s| {
+                boards::record(b, s, "package", &[])
+            }),
+            own("external", "external fonts", "A third-party dependency", &[TOOLTIP, HREF], |b, s| {
                 boards::record(b, s, "external", &[])
             }),
         ]],
         check: |d| boards::resolve(d, Dependencies::read),
         ..Grammar::GRAPH
     },
-    render: Some(render),
+    render: Some(|d, t, f| render(d, t, f, false)),
+    interactive: Some(|d, t, f| render(d, t, f, true)),
     warnings: |_| Vec::new(),
     ..Kind::GRAPH
 };
@@ -64,7 +67,7 @@ struct Map {
     core: f64,
 }
 
-fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts, interactive: bool) -> Result<String> {
     let Dependencies { ranks, is_external } = diagram.content.get();
     let words = diagram.language.words();
     let counts: Vec<_> = (0..diagram.nodes.len()).map(|node| dependents(ranks, node)).collect();
@@ -78,15 +81,20 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let outside = if long == 0 { 0.0 } else { RUN + LANE * long as f64 };
     let side = if ranks.back.is_some() { fonts.width(words.cycle, LABEL) + 84.0 } else { 0.0 };
 
-    let mut canvas = Canvas::new(theme, fonts);
+    let mut canvas = Canvas::new(theme, fonts).interactive(interactive);
     let (page, top) = canvas.header(diagram, outside + core + side);
     let left = (page - outside - core - side) / 2.0 + outside;
     let map = Map::new(ranks.clone(), Rect::new(left, top, core, 0.0), width);
-    for points in map.routes() {
-        canvas.link(&Link::angular(&points, 12.0, false, false));
+    let routes = map.routes();
+    for (id, (from, to, points)) in routes.iter().enumerate() {
+        canvas.edge(id, diagram, [(Node(*from), Node(*to))], |canvas| {
+            canvas.link(&Link::angular(points, 12.0, false, false));
+        });
     }
-    if let Some(cycle) = map.ranks.back {
-        map.draw_cycle(&mut canvas, cycle, words.cycle);
+    if let Some((from, to)) = map.ranks.back {
+        canvas.edge(routes.len(), diagram, [(Node(from), Node(to))], |canvas| {
+            map.draw_cycle(canvas, (from, to), words.cycle);
+        });
     }
     let most = counts.iter().max().copied().unwrap_or(0);
     for (node, area) in map.boxes.iter().enumerate() {
@@ -98,12 +106,14 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
             &theme.surface
         };
         let outline = if is_external[node] { &theme.outline } else { &theme.link };
-        canvas.rect(*area, 10.0, fill, Some((outline, 1.8)));
-        let at = Point::new(area.x + 22.0, area.center().y + NAME.drop());
-        canvas.text(&diagram.nodes[node].title, at, NAME, &theme.ink, Anchor::Start);
-        let is_busiest = most >= 2 && counts[node] == most;
-        let middle = Point::new(area.right() - badge / 2.0 - 16.0, area.center().y);
-        draw_badge(&mut canvas, &badges[node], middle, badge, is_busiest);
+        canvas.node(node, &diagram.nodes[node], *area, |canvas| {
+            canvas.rect(*area, 10.0, fill, Some((outline, 1.8)));
+            let at = Point::new(area.x + 22.0, area.center().y + NAME.drop());
+            canvas.text(&diagram.nodes[node].title, at, NAME, &theme.ink, Anchor::Start);
+            let is_busiest = most >= 2 && counts[node] == most;
+            let middle = Point::new(area.right() - badge / 2.0 - 16.0, area.center().y);
+            draw_badge(canvas, &badges[node], middle, badge, is_busiest);
+        });
     }
     Ok(canvas.finish(diagram, Size { width: page, height: map.bottom() + MARGIN }))
 }
@@ -164,7 +174,7 @@ impl Map {
         Point::new(x + shift, area.y)
     }
 
-    fn routes(&self) -> Vec<Vec<Point>> {
+    fn routes(&self) -> Vec<(NodeId, NodeId, Vec<Point>)> {
         let Self { ranks, .. } = self;
         let mut routes = Vec::new();
         let mut lane = self.left - 46.0;
@@ -176,7 +186,7 @@ impl Map {
             for (track, link) in (first..).zip(links) {
                 let (from, to) = (self.exit(link), self.entry(link));
                 let y = from.y + RUN + TRACK * track as f64;
-                routes.push(if ranks.is_long(link) {
+                let points = if ranks.is_long(link) {
                     let target = ranks.depth[link.1];
                     let cycle = usize::from(ranks.back.is_some_and(|(_, to)| ranks.depth[to] == target));
                     let last = to.y - RUN - (arrivals[target] + cycle) as f64 * TRACK;
@@ -188,7 +198,8 @@ impl Map {
                     vec![from, to]
                 } else {
                     vec![from, Point::new(from.x, y), Point::new(to.x, y), to]
-                });
+                };
+                routes.push((link.0, link.1, points));
             }
         }
         routes

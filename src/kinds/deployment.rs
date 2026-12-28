@@ -18,7 +18,14 @@ pub static KIND: Kind = Kind {
                 "instance",
                 "instance api [replicas: 2]",
                 "A running service inside an environment",
-                &[ICON, DESCRIPTION, HIGHLIGHT, Choice::number("replicas", "2", "Number of identical instances")],
+                &[
+                    ICON,
+                    DESCRIPTION,
+                    HIGHLIGHT,
+                    TOOLTIP,
+                    HREF,
+                    Choice::number("replicas", "2", "Number of identical instances"),
+                ],
                 |b, mut s| {
                     let id = b.element("instance", Role::Service, Icon::Default("server"), &mut s)?;
                     if let Some((count, span)) = s.options.value("replicas") {

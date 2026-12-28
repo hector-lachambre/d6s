@@ -45,7 +45,7 @@ const GRAMMAR: Grammar = Grammar {
 };
 
 const fn icon(word: &'static str, icon: Icon, help: &'static str) -> Keyword {
-    Keyword { options: &[DESCRIPTION, ICON], ..element(word, Role::Icon, icon, help) }
+    Keyword { options: &[DESCRIPTION, ICON, TOOLTIP, HREF], ..element(word, Role::Icon, icon, help) }
 }
 
 /// One statement for each preset group.

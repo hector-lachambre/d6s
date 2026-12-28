@@ -1,5 +1,8 @@
 //! SVG output: a small writer, and the links it draws.
 
+mod interactive;
+use interactive::Interactions;
+
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
@@ -50,11 +53,12 @@ pub struct Canvas<'a> {
     pub fonts: &'a Fonts,
     body: String,
     weights: BTreeSet<Weight>,
+    interactions: Option<Interactions>,
 }
 
 impl<'a> Canvas<'a> {
     pub fn new(theme: &'a Theme, fonts: &'a Fonts) -> Self {
-        Self { theme, fonts, body: String::new(), weights: BTreeSet::new() }
+        Self { theme, fonts, body: String::new(), weights: BTreeSet::new(), interactions: None }
     }
 
     pub fn rect(&mut self, rect: Rect, radius: f64, fill: &str, stroke: Option<(&str, f64)>) {
@@ -232,6 +236,11 @@ impl<'a> Canvas<'a> {
     }
 
     pub fn link_in(&mut self, link: &Link, color: &str, width: f64) {
+        if self.interactions.is_some() {
+            // Keep dashed and thin links easy to point at, including the spaces between dashes.
+            let _ =
+                writeln!(self.body, r#"<path d="{}" fill="none" stroke="transparent" stroke-width="14"/>"#, link.data);
+        }
         let pattern = match dashes(link.length).filter(|_| link.dashed) {
             _ if !link.cuts.is_empty() => link.pattern(),
             Some((_, gap)) => format!("{DASH} {}", num(gap)),
@@ -282,8 +291,9 @@ impl<'a> Canvas<'a> {
     pub fn document(self, size: Size, title: &str, description: Option<&str>, language: Option<&str>) -> String {
         let (width, height) = (num(size.width), num(size.height));
         let language = language.map_or_else(String::new, |code| format!(" lang=\"{code}\""));
+        let role = if self.interactions.is_some() { "group" } else { "img" };
         let mut out = format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" font-family="{FONT_FAMILY}, sans-serif" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title"{language}>"#
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" font-family="{FONT_FAMILY}, sans-serif" stroke-linecap="round" stroke-linejoin="round" role="{role}" aria-labelledby="title"{language}>"#
         );
         let _ = writeln!(out, "\n<title id=\"title\">{}</title>", escape(title));
         if let Some(description) = description {
@@ -299,7 +309,17 @@ impl<'a> Canvas<'a> {
                 STANDARD.encode(weight.woff2())
             );
         }
-        let _ = writeln!(out, "</style>\n<rect width=\"100%\" height=\"100%\" fill=\"{}\"/>", self.theme.canvas);
+        let fill = &self.theme.canvas;
+        if let Some(interactions) = &self.interactions {
+            interactions.styles(&mut out, &self.theme.accent);
+            // Cover the margins beside the viewBox when a browser fits it into a wider window.
+            let _ = writeln!(
+                out,
+                "</style>\n<a href=\"#\" tabindex=\"-1\" aria-hidden=\"true\"><rect x=\"-200%\" y=\"-200%\" width=\"500%\" height=\"500%\" fill=\"{fill}\"/></a>"
+            );
+        } else {
+            let _ = writeln!(out, "</style>\n<rect width=\"100%\" height=\"100%\" fill=\"{fill}\"/>");
+        }
         out.push_str(&self.body);
         out.push_str("</svg>\n");
         out

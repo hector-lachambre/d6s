@@ -7,6 +7,8 @@ use crate::language::source::{Choice, Statement, Value};
 use crate::model::{Diagram, Edge, Frame, Group, Role};
 use crate::words::Language;
 
+pub const TOOLTIP: Choice = Choice::text("tooltip", "Text shown on hover in an interactive SVG");
+pub const HREF: Choice = Choice::text("href", "An HTTP or HTTPS link in an interactive SVG");
 pub const DESCRIPTION: Choice = Choice::text("description", "A second line under the title, smaller");
 pub const ICON: Choice = Choice {
     name: "icon",
@@ -212,7 +214,8 @@ pub enum OwnLink {
     Loop,
 }
 
-const ELEMENT: &[Choice] = &[DESCRIPTION, ICON, HIGHLIGHT];
+const GRAPH_ELEMENT: &[Choice] = &[DESCRIPTION, ICON, HIGHLIGHT, TOOLTIP, HREF];
+pub const ELEMENT: &[Choice] = &[DESCRIPTION, ICON, HIGHLIGHT];
 
 pub const fn element(word: &'static str, role: Role, icon: Icon, help: &'static str) -> Keyword {
     let meaning = Meaning::Element(role, icon);
@@ -241,7 +244,11 @@ pub const fn about(
     Keyword { names: Names::Refers, ..own(word, example, help, options, read) }
 }
 
-pub const SERVICE: Keyword = element(
+const fn graph_element(word: &'static str, role: Role, icon: Icon, help: &'static str) -> Keyword {
+    Keyword { options: GRAPH_ELEMENT, ..element(word, role, icon, help) }
+}
+
+pub const SERVICE: Keyword = graph_element(
     "service",
     Role::Service,
     Icon::Default("service"),
@@ -249,17 +256,21 @@ pub const SERVICE: Keyword = element(
 );
 /// Its shape already says what it is.
 pub const STORE: Keyword =
-    element("store", Role::Store, Icon::None, "Where data is kept: a database, a bucket, a cache");
+    graph_element("store", Role::Store, Icon::None, "Where data is kept: a database, a bucket, a cache");
 pub const QUEUE: Keyword =
-    element("queue", Role::Queue, Icon::Default("queue"), "Messages that wait: a queue, a topic, a stream");
+    graph_element("queue", Role::Queue, Icon::Default("queue"), "Messages that wait: a queue, a topic, a stream");
 pub const PERSON: Keyword =
-    element("person", Role::Person, Icon::Default("person"), "Someone who takes part, or a group of people");
+    graph_element("person", Role::Person, Icon::Default("person"), "Someone who takes part, or a group of people");
 pub const EXTERNAL: Keyword =
-    element("external", Role::External, Icon::Default("external"), "A system of someone else");
-pub const STEP: Keyword = element("step", Role::Step, Icon::None, "Something that is done");
-pub const DECISION: Keyword =
-    element("decision", Role::Decision, Icon::None, "A question. The label of each link that leaves it is an answer");
-pub const EVENT: Keyword = element("event", Role::Event, Icon::None, "What starts or ends the process");
+    graph_element("external", Role::External, Icon::Default("external"), "A system of someone else");
+pub const STEP: Keyword = graph_element("step", Role::Step, Icon::None, "Something that is done");
+pub const DECISION: Keyword = graph_element(
+    "decision",
+    Role::Decision,
+    Icon::None,
+    "A question. The label of each link that leaves it is an answer",
+);
+pub const EVENT: Keyword = graph_element("event", Role::Event, Icon::None, "What starts or ends the process");
 
 pub const GROUP: Keyword = Keyword {
     word: "group",

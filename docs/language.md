@@ -61,6 +61,37 @@ api ..> events
 
 The compiler refuses an option that a statement does not have, and tells which ones it has.
 
+## Interactive SVG
+
+Use `d6s build diagram.d6s --interactive` to write `diagram.interactive.svg` alongside the usual SVG.
+The option also works with `watch` and `diff`. It uses the same composition and theme as the static exports.
+
+The supported layouts are `architecture` (including `view: lanes`), `aws`, `deployment`, `flowchart`,
+`swimlane`, `states`, `classes`, `entities` and `dependency`. Other views keep their static layout.
+The playground enables **Interactive preview** by default for supported layouts. Toggle it off for a static preview.
+The playground keeps your choice when you switch examples until you reload the page.
+**Export > SVG** always saves a static file. Choose **Export > Interactive SVG** to keep the interactions.
+
+```
+architecture "Queue monitoring"
+
+service monitor "Monitor" [tooltip: "Polls the number of pending messages."]
+queue jobs "Jobs" [href: "https://www.rabbitmq.com/docs/queues"]
+monitor -> jobs "Inspect"
+```
+
+Hover or tab to an element to see its immediate neighbours. An arrow and its label select the same connection.
+Click or press Enter to pin the selection. Click the background or use **Clear selection** in the bottom right corner to reset it.
+The browser's Back button restores the previous selection. In the interactive preview, zoom in and scroll to inspect
+a larger diagram. **Fit diagram** restores the full view without clearing the selection.
+
+`tooltip` supplies the text of the native SVG tooltip. It defaults to the description, if present.
+`href` adds a separate arrow button that opens an absolute HTTP or HTTPS URL in a new tab.
+Neither option changes the static drawing.
+
+Open the SVG directly in a browser with CSS `:has()` support, or embed it as a document using an `object`
+or `iframe`. An `img` displays a static image. The SVG contains no JavaScript.
+
 ## Comments
 
 Use `#` to explain a group of statements or a choice that affects the drawing. Comments stay in the source. Inside a quoted label, `#` is ordinary text.

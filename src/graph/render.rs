@@ -37,8 +37,15 @@ struct Painter<'a> {
     fonts: &'a Fonts,
 }
 
-pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme: &Theme, fonts: &Fonts) -> String {
-    let mut canvas = Canvas::new(theme, fonts);
+pub fn render(
+    diagram: &Diagram,
+    drawing: &Drawing,
+    contents: &[Content],
+    theme: &Theme,
+    fonts: &Fonts,
+    interactive: bool,
+) -> String {
+    let mut canvas = Canvas::new(theme, fonts).interactive(interactive);
     let flow = lanes::flow_of(diagram, &drawing.cells);
     let brackets = flow.map(|flow| Brackets::new(diagram, &drawing.nodes, &drawing.phases, flow, fonts));
     let room = brackets.as_ref().map_or(Point::new(0.0, 0.0), |brackets| brackets.room(fonts));
@@ -69,7 +76,7 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
     painter.draw_titles(&mut canvas);
     let ends = Ends::new(diagram, fonts);
     for (link, (edge, path)) in painter.edges.iter().zip(&painter.drawing.links).enumerate() {
-        ends::write(&mut canvas, &ends, link, edge, path.points());
+        canvas.edge_label(link, |canvas| ends::write(canvas, &ends, link, edge, path.points()));
     }
     painter.draw_labels(&mut canvas);
     painter.draw_loops(&mut canvas);
@@ -127,7 +134,7 @@ impl<'a> Painter<'a> {
             }
             let edge = self.edges[link];
             let (color, width) = self.stroke(edge);
-            match &links[link] {
+            canvas.edge(link, self.diagram, [(edge.from, edge.to)], |canvas| match &links[link] {
                 Path::Angular(corners) => {
                     let line = Link::angular(corners, BEND_RADIUS, edge.dashed, edge.both_ways);
                     canvas.link_in(&line, &color, width);
@@ -139,7 +146,7 @@ impl<'a> Painter<'a> {
                     let relation = edge.relation.expect("entities are only joined by relations");
                     table::draw_relation(canvas, relation, corners, BEND_RADIUS, backdrop, (&color, width));
                 }
-            }
+            });
         }
     }
 
@@ -147,22 +154,24 @@ impl<'a> Painter<'a> {
         let Self { diagram, theme, .. } = *self;
         let node = &diagram.nodes[id];
         let area = self.drawing.nodes[id].inflate(-table::halo(node));
-        let behind = self.backdrop(Point::new(area.right(), area.y));
-        if let Some((edge, relation)) = node.own_relation.as_ref().and_then(|edge| Some((edge, edge.relation?))) {
-            let (color, width) = self.stroke(edge);
-            table::draw_loop(canvas, relation, area, behind, (&color, width));
-        }
-        if node.role.is_disc() {
-            let ink = if diagram.delta { delta::disc_color(diagram, id, theme) } else { &theme.link };
-            loops::draw_disc(canvas, node.role, area, ink);
-        } else if table::is_table(node) {
-            table::draw(canvas, diagram, node, area);
-            delta::draw_badge(canvas, node, area, None, behind);
-        } else if let Some(class) = &node.class {
-            classifier::draw(canvas, node, class, area, content);
-        } else {
-            self.draw_shape(canvas, id, content, area, behind);
-        }
+        canvas.node(id, node, area, |canvas| {
+            let behind = self.backdrop(Point::new(area.right(), area.y));
+            if let Some((edge, relation)) = node.own_relation.as_ref().and_then(|edge| Some((edge, edge.relation?))) {
+                let (color, width) = self.stroke(edge);
+                table::draw_loop(canvas, relation, area, behind, (&color, width));
+            }
+            if node.role.is_disc() {
+                let ink = if diagram.delta { delta::disc_color(diagram, id, theme) } else { &theme.link };
+                loops::draw_disc(canvas, node.role, area, ink);
+            } else if table::is_table(node) {
+                table::draw(canvas, diagram, node, area);
+                delta::draw_badge(canvas, node, area, None, behind);
+            } else if let Some(class) = &node.class {
+                classifier::draw(canvas, node, class, area, content);
+            } else {
+                self.draw_shape(canvas, id, content, area, behind);
+            }
+        });
     }
 
     /// Draws an element that is neither a disc, a table nor a class.
@@ -186,22 +195,24 @@ impl<'a> Painter<'a> {
     fn draw_titles(&self, canvas: &mut Canvas) {
         let theme = self.theme;
         for (id, group) in self.framed() {
-            let area = self.drawing.titles[id];
-            let mut ink = &theme.symbol;
-            let mut at = Point::new(area.x, area.bottom() - 7.0);
-            if let Some(preset) = group.frame {
-                ink = &theme.ink;
-                at = Point::new(area.x + 16.0, area.bottom() - 11.0);
-                if let Some(icon) = preset.icon {
-                    let center = Point::new(area.x + FRAME_ICON / 2.0, area.y + FRAME_ICON / 2.0);
-                    canvas.icon(icon, center, FRAME_ICON, ink);
-                    at.x = area.x + FRAME_ICON + 12.0;
+            canvas.group_title(id, &group.title, |canvas| {
+                let area = self.drawing.titles[id];
+                let mut ink = &theme.symbol;
+                let mut at = Point::new(area.x, area.bottom() - 7.0);
+                if let Some(preset) = group.frame {
+                    ink = &theme.ink;
+                    at = Point::new(area.x + 16.0, area.bottom() - 11.0);
+                    if let Some(icon) = preset.icon {
+                        let center = Point::new(area.x + FRAME_ICON / 2.0, area.y + FRAME_ICON / 2.0);
+                        canvas.icon(icon, center, FRAME_ICON, ink);
+                        at.x = area.x + FRAME_ICON + 12.0;
+                    }
                 }
-            }
-            match group.change {
-                Some(change) => delta::draw_title(canvas, &group.title, change, at, GROUP_TITLE),
-                None => canvas.text(&group.title, at, GROUP_TITLE, ink, Anchor::Start),
-            }
+                match group.change {
+                    Some(change) => delta::draw_title(canvas, &group.title, change, at, GROUP_TITLE),
+                    None => canvas.text(&group.title, at, GROUP_TITLE, ink, Anchor::Start),
+                }
+            });
         }
     }
 
@@ -219,16 +230,18 @@ impl<'a> Painter<'a> {
         let (style, _) = self.label_style();
         for (link, (&edge, area)) in self.edges.iter().zip(&self.drawing.labels).enumerate() {
             let Some(area) = *area else { continue };
-            let run = nearest_run(self.drawing.links[link].points(), area);
-            if edge.relation.is_some() {
-                // Two relations between the same entities both say how they read as soon as one has to.
-                let ends = |edge: &Edge| [edge.from, edge.to];
-                let is_parallel = |other: &Edge| ends(other).iter().all(|end| ends(edge).contains(end));
-                let is_marked = self.edges.iter().zip(&upstream).any(|(other, &is_up)| is_up && is_parallel(other));
-                table::draw_label(canvas, edge, area, run, is_marked, (style, &self.stroke(edge).0));
-            } else {
-                self.draw_label(canvas, edge, area, run);
-            }
+            canvas.edge_label(link, |canvas| {
+                let run = nearest_run(self.drawing.links[link].points(), area);
+                if edge.relation.is_some() {
+                    // Two relations between the same entities both say how they read as soon as one has to.
+                    let ends = |edge: &Edge| [edge.from, edge.to];
+                    let is_parallel = |other: &Edge| ends(other).iter().all(|end| ends(edge).contains(end));
+                    let is_marked = self.edges.iter().zip(&upstream).any(|(other, &is_up)| is_up && is_parallel(other));
+                    table::draw_label(canvas, edge, area, run, is_marked, (style, &self.stroke(edge).0));
+                } else {
+                    self.draw_label(canvas, edge, area, run);
+                }
+            });
         }
     }
 
@@ -254,16 +267,19 @@ impl<'a> Painter<'a> {
         let limit = self.diagram.traits().label_limit;
         let (style, ink) = self.label_style();
         let edges = self.diagram.nodes.iter().flat_map(|node| &node.loops);
-        for (own, edge) in self.drawing.loops.iter().zip(edges) {
+        for (i, (own, edge)) in self.drawing.loops.iter().zip(edges).enumerate() {
+            let link = self.edges.len() + i;
             let (color, width) = self.stroke(edge);
-            own.draw(canvas, (&color, width));
-            let lines = label_lines(edge.label.as_deref().unwrap_or_default(), limit, self.fonts);
-            let [line, label] = own.areas();
-            if self.diagram.delta {
-                label::draw(canvas, edge, &lines, label, style, ink);
-            } else {
-                write_label(canvas, &lines, label, line);
-            }
+            canvas.edge(link, self.diagram, [(edge.from, edge.to)], |canvas| own.draw(canvas, (&color, width)));
+            canvas.edge_label(link, |canvas| {
+                let lines = label_lines(edge.label.as_deref().unwrap_or_default(), limit, self.fonts);
+                let [line, label] = own.areas();
+                if self.diagram.delta {
+                    label::draw(canvas, edge, &lines, label, style, ink);
+                } else {
+                    write_label(canvas, &lines, label, line);
+                }
+            });
         }
     }
 }
@@ -347,7 +363,8 @@ fn paint_joined<'t>(canvas: &mut Canvas, diagram: &Diagram, drawing: &Drawing, b
     });
     let stroke = (canvas.theme.link.as_str(), LINK_WIDTH);
     let joined: Vec<Joined> = order
-        .into_iter()
+        .iter()
+        .copied()
         .map(|link| {
             let branches = (0..edges.len()).filter(|&other| first(other) == link);
             Joined::new(branches.map(|branch| (edges[branch], drawing.links[branch].points())))
@@ -366,7 +383,9 @@ fn paint_joined<'t>(canvas: &mut Canvas, diagram: &Diagram, drawing: &Drawing, b
             runs.flat_map(distance).collect()
         };
         let cuts = lines[at].iter().map(crossed).collect();
-        own.draw(canvas, cuts, backdrop, stroke);
+        let branches =
+            edges.iter().enumerate().filter(|(index, _)| first(*index) == order[at]).map(|(_, e)| (e.from, e.to));
+        canvas.edge(order[at], diagram, branches, |canvas| own.draw(canvas, cuts, backdrop, stroke));
     }
 }
 

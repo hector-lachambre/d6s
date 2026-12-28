@@ -79,6 +79,9 @@ struct Output {
     /// Folder for the results, created when it does not exist.
     #[arg(short, long)]
     out: Option<PathBuf>,
+    /// Also write a standalone interactive SVG with selectable nodes and links.
+    #[arg(long)]
+    interactive: bool,
     /// Also write a PNG.
     #[arg(long)]
     png: bool,
@@ -196,7 +199,18 @@ impl Output {
     /// Writes the drawing of a source, next to `path` or in the folder that was asked for. Returns its lock.
     fn compile(&self, path: &Path, source: &str, lock: Option<String>) -> d6s::Result<Option<String>> {
         let options = Options { theme: self.theme.as_deref().map(from_current_folder), lock };
-        let Compiled { svg, lock, .. } = compile(path, source, folder(path), &options)?;
+        let (compiled, interactive) = if self.interactive {
+            let (compiled, interactive) = d6s::compile_interactive(source, folder(path), &options)?;
+            let svg = interactive.ok_or_else(|| {
+                Diagnostic::new("this layout does not support interactive SVG")
+                    .help("omit --interactive to build the static diagram")
+            })?;
+            warnings(path, source, &compiled);
+            (compiled, Some(svg))
+        } else {
+            (compile(path, source, folder(path), &options)?, None)
+        };
+        let Compiled { svg, lock, .. } = compiled;
         let target = match &self.out {
             Some(out) => out.join(path.file_name().unwrap_or_default()),
             None => path.to_owned(),
@@ -205,6 +219,9 @@ impl Output {
             write(&target.with_extension("png"), &d6s::to_png(&svg, self.scale)?)?;
         }
         write(&target.with_extension("svg"), svg.as_bytes())?;
+        if let Some(interactive) = interactive {
+            write(&target.with_extension("interactive.svg"), interactive.as_bytes())?;
+        }
         Ok(lock)
     }
 }
@@ -220,10 +237,14 @@ fn from_current_folder(theme: &str) -> String {
 /// Compiles a source and prints its warnings.
 fn compile(path: &Path, source: &str, base: &Path, options: &Options) -> d6s::Result<Compiled> {
     let compiled = d6s::compile(source, base, options)?;
+    warnings(path, source, &compiled);
+    Ok(compiled)
+}
+
+fn warnings(path: &Path, source: &str, compiled: &Compiled) {
     for warning in &compiled.warnings {
         eprint!("{}", warning.render(&path.display().to_string(), source));
     }
-    Ok(compiled)
 }
 
 /// `diagram.d6s.lock`, next to `diagram.d6s`.

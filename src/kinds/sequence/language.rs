@@ -10,12 +10,12 @@ pub const GRAMMAR: Grammar = Grammar {
     aliases: &["sequencediagram"],
     options: &[DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
     keywords: &[&[
-        SERVICE,
+        Keyword { options: ELEMENT, ..SERVICE },
         // Nothing is drawn around a participant, so its shape says nothing.
         element("store", Role::Store, Icon::Default("store"), "Where data is kept: a database, a bucket, a cache"),
-        QUEUE,
-        PERSON,
-        EXTERNAL,
+        Keyword { options: ELEMENT, ..QUEUE },
+        Keyword { options: ELEMENT, ..PERSON },
+        Keyword { options: ELEMENT, ..EXTERNAL },
         own(SECTION, "section \"Title\" { … }", "A part of the exchange, under its title", &[], section),
         own(
             "alt",

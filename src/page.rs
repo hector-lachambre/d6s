@@ -1,5 +1,7 @@
 //! What every page has around its drawing: the title, the subtitle and the legend.
 
+mod interactive;
+
 use crate::drawing::geometry::{Point, Rect, Size, ceil8};
 use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::drawing::text::{self, LABEL, SUBTITLE, Style, TITLE, Weight};
@@ -147,7 +149,10 @@ impl Canvas<'_> {
     }
 
     /// Wraps everything drawn so far into a standalone document.
-    pub fn finish(self, diagram: &Diagram, size: Size) -> String {
+    pub fn finish(mut self, diagram: &Diagram, size: Size) -> String {
+        if self.interactions().is_some() {
+            self.clear_selection(size, diagram.language.words().clear_selection);
+        }
         // For what reads the texts aloud. Without the option, nothing says which language they are in.
         let language = (diagram.language == Language::French).then_some("fr");
         self.document(size, &diagram.title, diagram.subtitle.as_deref(), language)

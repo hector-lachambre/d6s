@@ -228,3 +228,22 @@ fn a_theme_of_the_command_line_does_not_move_the_icons() {
         assert!(succeeded, "{theme}: {errors}");
     }
 }
+
+#[test]
+fn interactive_build_keeps_the_static_outputs() {
+    let folder = Folder::new("interactive");
+    folder.write("shop.d6s", SOURCE);
+    assert!(folder.run(&["build", "shop.d6s", "--png"]).0);
+    let read = |file: &str| std::fs::read(folder.0.join(file)).unwrap();
+    let before = [read("shop.svg"), read("shop.png"), read("shop.d6s.lock")];
+    assert!(!folder.holds("shop.interactive.svg"));
+    let (ok, _, error) = folder.run(&["build", "--interactive", "shop.d6s", "--png", "--out", "drawings"]);
+    assert!(ok, "{error}");
+    assert!(folder.holds("drawings/shop.interactive.svg"));
+    assert!(before == [read("drawings/shop.svg"), read("drawings/shop.png"), read("shop.d6s.lock")]);
+
+    folder.write("chart.d6s", "pyramid \"Chart\"\nlevel first\nlevel last");
+    let (ok, _, error) = folder.run(&["build", "--interactive", "chart.d6s"]);
+    assert!(!ok && error.contains("does not support interactive SVG"), "{error}");
+    assert!(!folder.holds("chart.interactive.svg"));
+}
