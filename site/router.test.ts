@@ -353,6 +353,8 @@ test('interactive previews select neighbours and export a standalone SVG without
   assert.ok(Number(await opacity('Order events')) < 0.5);
   await gateway.click();
   await page.locator('a:target').waitFor();
+  assert.equal(await gateway.evaluate(element => getComputedStyle(element).outlineStyle), 'none');
+  assert.equal(await gateway.locator('rect[fill="transparent"]').evaluate(element => getComputedStyle(element).stroke), 'none');
   await node('Order events').hover();
   assert.ok(Number(await opacity('Order events')) < 0.5);
   await page.locator('a[aria-label="Clear selection"]').focus();

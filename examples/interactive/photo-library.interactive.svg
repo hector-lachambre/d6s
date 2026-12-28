@@ -7,19 +7,19 @@
 :root > :not(a) { pointer-events: none }
 :root > a { cursor: default }
 :root > :is(.pick, .open) { cursor: pointer }
-/* Highlight the selected shape or line without boxing in the space inside a curved path. */
-.pick:is(:target,:focus-visible) > rect[fill="transparent"] {
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-.pick:is(:target,:focus-visible) > path[stroke="transparent"] {
-  stroke: var(--accent);
-  stroke-opacity: .24;
-}
-.pick:has(> [fill="transparent"], > [stroke="transparent"]):focus-visible { outline: none }
-.pick:target:not(:has(> [fill="transparent"], > [stroke="transparent"])), .open:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
+/* Keep the larger hit areas invisible. Only the painted geometry casts a shadow. */
+@media screen {
+  .pick:target {
+    filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--accent) 24%, transparent));
+  }
+  .pick:target > :is(rect, path)[stroke]:not([stroke="transparent"]) { stroke: var(--accent) }
+  .pick:target > path[stroke="transparent"] ~ path[transform]:not([stroke]) { fill: var(--accent) }
+  .pick:target:not(:has(> :is(rect, path)[stroke])) > text { fill: var(--accent) }
+  :root > a:focus:not(:focus-visible) { outline: none }
+  :root > a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
 }
 :root:has(> :is(.pick,.open):is(:hover,:focus-visible,:target)) > :where(.pick,.open) { opacity: .24 }
 @media (prefers-reduced-motion: no-preference) {
@@ -54,6 +54,10 @@
 <a href="#" aria-label="Clear selection"><rect x="-200%" y="-200%" width="500%" height="500%" fill="#FFFFFF"/></a>
 <text x="48" y="76" font-size="38" font-weight="600" fill="#15253B">Photo library</text>
 <text x="48" y="112" font-size="20" font-weight="400" fill="#394E64">Select a service to follow its direct connections</text>
+<path d="M650 64L693 64" fill="none" stroke="transparent" stroke-width="14"/>
+<path d="M650 64L693 64" fill="none" stroke="#3E536B" stroke-width="2.75" stroke-dasharray="9 8"/>
+<path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(704 64) rotate(0)" fill="#3E536B"/>
+<text x="722" y="70" font-size="18" font-weight="500" fill="#15253B">Asynchronous</text>
 <a class="pick e4" id="d6s-e4" href="#d6s-e4" aria-label="Image worker → Thumbnails">
 <path d="M319 592L268 592" fill="none" stroke="transparent" stroke-width="14"/>
 <path d="M319 592L268 592" fill="none" stroke="#3E536B" stroke-width="2.75"/>

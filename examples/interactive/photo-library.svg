@@ -5,6 +5,9 @@
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="48" y="76" font-size="38" font-weight="600" fill="#15253B">Photo library</text>
 <text x="48" y="112" font-size="20" font-weight="400" fill="#394E64">Select a service to follow its direct connections</text>
+<path d="M650 64L693 64" fill="none" stroke="#3E536B" stroke-width="2.75" stroke-dasharray="9 8"/>
+<path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(704 64) rotate(0)" fill="#3E536B"/>
+<text x="722" y="70" font-size="18" font-weight="500" fill="#15253B">Asynchronous</text>
 <path d="M319 592L268 592" fill="none" stroke="#3E536B" stroke-width="2.75"/>
 <path d="M0 0L-13 6.5Q-14.5 7 -14 5.5L-12 0L-14 -5.5Q-14.5 -7 -13 -6.5Z" transform="translate(257 592) rotate(180)" fill="#3E536B"/>
 <path d="M424 473L424 516" fill="none" stroke="#3E536B" stroke-width="2.75" stroke-dasharray="9 8"/>

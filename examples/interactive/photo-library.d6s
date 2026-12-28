@@ -1,4 +1,4 @@
-architecture "Photo library" [subtitle: "Select a service to follow its direct connections"]
+architecture "Photo library" [subtitle: "Select a service to follow its direct connections", legend-dashed: "Asynchronous"]
 
 person browser "Browser" [icon: browser, tooltip: "Upload an image or browse the library."]
 service api "Photo API" [icon: gateway, tooltip: "Stores the original and schedules thumbnail generation."]

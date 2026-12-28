@@ -143,7 +143,7 @@ fn an_option_is_explained() {
     assert_eq!(hover["range"]["start"], json!({ "line": 1, "character": 19 }));
     let statement = editor.ask("textDocument/hover", at(1, 0));
     let text = statement["contents"]["value"].as_str().unwrap();
-    assert!(text.ends_with("Options: `description`, `icon`, `highlight`"), "{text}");
+    assert!(text.ends_with("Options: `description`, `icon`, `highlight`, `tooltip`, `href`"), "{text}");
     assert_eq!(editor.ask("textDocument/hover", at(1, 14)), Value::Null);
     let completions = editor.ask("textDocument/completion", at(2, 0));
     assert!(completions[0]["documentation"]["value"].as_str().is_some_and(|text| !text.is_empty()));
