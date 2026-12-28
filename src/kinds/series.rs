@@ -1,15 +1,54 @@
 //! A rectangular set of observations. Columns can be declared before or after their values.
 use crate::diagnostic::{Diagnostic, Result};
 use crate::grammar::{HIGHLIGHT, Icon};
-use crate::model::{NodeId, Role};
+use crate::model::{Diagram, NodeId, Role};
 use crate::parser::Builder;
 use crate::quantity::Quantity;
 use crate::source::Statement;
+use crate::svg::Canvas;
+use crate::theme::Theme;
 
 #[derive(Debug, Clone, Default)]
 pub struct Table {
     pub axes: Vec<NodeId>,
     pub series: Vec<(NodeId, Vec<Quantity>)>,
+}
+
+impl Table {
+    /// The series from the first one to draw to the last one, which covers the others: the highlighted one.
+    pub fn drawing_order(&self, diagram: &Diagram) -> Vec<usize> {
+        let mut order: Vec<_> = (0..self.series.len()).collect();
+        order.sort_by_key(|&i| diagram.nodes[self.series[i].0].highlighted);
+        order
+    }
+}
+
+/// How a series is drawn. Each one has a line pattern of its own, so that its colour is never the only key.
+#[derive(Clone, Copy)]
+pub struct Pen<'a> {
+    pub ink: &'a str,
+    dashes: Option<(f64, f64)>,
+}
+
+impl<'a> Pen<'a> {
+    /// The pen of the series drawn at this rank. The first one has a solid line, and the next ones these patterns.
+    pub fn new(theme: &'a Theme, rank: usize, highlighted: bool, patterns: [(f64, f64); 4]) -> Self {
+        let ink = if highlighted {
+            &theme.accent
+        } else if rank.is_multiple_of(2) {
+            &theme.ink
+        } else {
+            &theme.secondary
+        };
+        Self { ink, dashes: (!highlighted && rank > 0).then(|| patterns[rank - 1]) }
+    }
+
+    pub fn stroke(self, canvas: &mut Canvas, path: &str, width: f64) {
+        match self.dashes {
+            Some(pattern) => canvas.dashes(path, self.ink, width, pattern),
+            None => canvas.path(path, "none", Some((self.ink, width))),
+        }
+    }
 }
 
 pub fn axis(builder: &mut Builder, mut statement: Statement, keyword: &str) -> Result<()> {

@@ -33,6 +33,7 @@ pub static KIND: Kind = Kind {
 };
 
 /// A sector in turns from twelve o'clock. Splitting each arc in two also works for a full circle.
+#[derive(Clone, Copy)]
 struct Sector {
     start: f64,
     end: f64,
@@ -60,9 +61,29 @@ impl Sector {
 }
 
 const RING_WIDTH: f64 = 72.0;
+const SMALLEST_HOLE: f64 = 120.0;
+/// The widest total in the largest figures.
+const WIDEST_FIGURE: f64 = 184.0;
 const KEY_GAP: f64 = 72.0;
+const NARROWEST_NAME: f64 = 160.0;
+/// Room for the small ring beside a name.
 const MARK_SPACE: f64 = 52.0;
 const COLUMN_GAP: f64 = 40.0;
+
+struct Ring {
+    center: Point,
+    radius: f64,
+    inner: f64,
+}
+
+/// The names of the sectors, with their quantities and their shares.
+struct Key {
+    values: Vec<String>,
+    shares: Vec<String>,
+    /// Widths of the shares and of the whole key.
+    share: f64,
+    width: f64,
+}
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let words = diagram.language.words();
@@ -70,76 +91,99 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let total: Quantity = chart::values(diagram).iter().copied().sum();
     let sum = total.write(words);
     let unit = diagram.unit.as_deref().unwrap_or(words.total);
-    let labels: Vec<_> = rows.iter().map(|row| row.value.write(words)).collect();
-    let shares: Vec<_> = rows.iter().map(|row| row.value.percentage(total, words)).collect();
-
-    // Leave room for the corners of the text block inside the hole.
-    let large = chart::FIGURE;
-    let figure = if fonts.width(&sum, large) <= 184.0 { large } else { TITLE };
-    let text_width = fonts.width(&sum, figure).max(fonts.width(unit, NAME));
-    let inner = ceil8((text_width / 2.0).hypot(54.0) + 16.0).max(120.0);
+    let figure = if fonts.width(&sum, chart::FIGURE) <= WIDEST_FIGURE { chart::FIGURE } else { TITLE };
+    // The corners of the total and of its unit stay inside the hole.
+    let text = fonts.width(&sum, figure).max(fonts.width(unit, NAME));
+    let inner = ceil8((text / 2.0).hypot(54.0) + 16.0).max(SMALLEST_HOLE);
     let radius = inner + RING_WIDTH;
-    let names = rows.iter().map(|row| fonts.widest(&row.name, NAME)).fold(160.0, f64::max);
-    let numbers = fonts.widest(&labels, NAME);
-    let percent = fonts.widest(&shares, NAME);
-    let key = MARK_SPACE + names + numbers + percent + 2.0 * COLUMN_GAP;
+    let key = Key::new(diagram, &rows, total, fonts);
     let key_height = rows.iter().map(chart::Row::height).sum::<f64>();
     let height = key_height.max(2.0 * radius);
+
     let mut canvas = Canvas::new(theme, fonts);
-    let (width, top) = canvas.header(diagram, 2.0 * radius + KEY_GAP + key);
-    let center = Point::new(MARGIN + radius, top + height / 2.0);
-    canvas.text(&sum, Point::new(center.x, center.y + 6.0), figure, &theme.ink, Anchor::Middle);
-    canvas.text(unit, Point::new(center.x, center.y + 44.0), NAME, &theme.secondary, Anchor::Middle);
+    let (width, top) = canvas.header(diagram, 2.0 * radius + KEY_GAP + key.width);
+    let ring = Ring { center: Point::new(MARGIN + radius, top + height / 2.0), radius, inner };
+    let Point { x, y } = ring.center;
+    canvas.text(&sum, Point::new(x, y + 6.0), figure, &theme.ink, Anchor::Middle);
+    canvas.text(unit, Point::new(x, y + 44.0), NAME, &theme.secondary, Anchor::Middle);
 
     let left = MARGIN + 2.0 * radius + KEY_GAP;
-    let right = width - MARGIN;
-    let mut palette = theme.shades().to_vec();
-    palette.retain(|shade| !shade.eq_ignore_ascii_case(&theme.accent));
-    let plain = rows.iter().filter(|row| !row.highlighted && !row.value.is_zero()).count();
-    let mut rank = 0;
-    let mut y = center.y - key_height / 2.0;
+    let colors = colors(&rows, theme);
+    let mut y = y - key_height / 2.0;
     let mut start = 0.0;
     for (i, row) in rows.iter().enumerate() {
         let middle = y + row.height() / 2.0;
-        let mark = Point::new(left + 16.0, middle);
-        let share = row.value.value() / total.value();
-        let sector = Sector { start, end: start + share };
-        let full = Sector { start: 0.0, end: 1.0 };
-        canvas.path(&full.path(mark, 16.0, 8.0), &theme.shape, None);
+        let sector = Sector { start, end: start + row.value.value() / total.value() };
+        let mark = Ring { center: Point::new(left + 16.0, middle), radius: 16.0, inner: 8.0 };
+        mark.draw(&mut canvas, &Sector { start: 0.0, end: 1.0 }, &theme.shape);
+        // A zero has no sector.
         if !row.value.is_zero() {
-            // Zeroes have no sector. When the palette repeats, the last sector must also differ from the first.
-            let color = if row.highlighted {
-                &theme.accent
-            } else {
-                let index = rank % palette.len();
-                rank += 1;
-                let wraps = rank == plain && plain > 1 && index == 0;
-                &palette[if wraps { 1 } else { index }]
-            };
-            let title = format!("{}: {} ({})", diagram.nodes[i].title, labels[i], shares[i]);
-            // Inset each side by at most two pixels. A wider neighbour must never paint over a thin sector.
-            let inset = if row.value == total { 0.0 } else { (2.0 / (inner * TAU)).min(share / 8.0) };
-            let visible = Sector { start: start + inset, end: sector.end - inset };
-            canvas.explained(Some(&title), |canvas| {
-                canvas.path(&visible.path(center, radius, inner), color, None);
-            });
-            canvas.path(&sector.path(mark, 16.0, 8.0), color, None);
+            let title = format!("{}: {} ({})", diagram.nodes[i].title, key.values[i], key.shares[i]);
+            let visible = if row.value == total { sector } else { ring.inset(&sector) };
+            canvas.explained(Some(&title), |canvas| ring.draw(canvas, &visible, &colors[i]));
+            mark.draw(&mut canvas, &sector, &colors[i]);
         }
-        row.label(&mut canvas, Point::new(left + MARK_SPACE, middle));
-        let ink = if row.highlighted { &theme.accent } else { &theme.ink };
-        canvas.text(
-            &labels[i],
-            Point::new(right - percent - COLUMN_GAP, middle + 8.0),
-            NAME,
-            &theme.secondary,
-            Anchor::End,
-        );
-        canvas.text(&shares[i], Point::new(right, middle + 8.0), NAME, ink, Anchor::End);
+        key.draw(&mut canvas, i, row, Rect::new(left, y, width - MARGIN - left, row.height()));
         y += row.height();
         if i + 1 < rows.len() {
-            canvas.rect(Rect::new(left, y, right - left, 1.0), 0.0, &theme.frame, None);
+            canvas.rect(Rect::new(left, y, width - MARGIN - left, 1.0), 0.0, &theme.frame, None);
         }
         start = sector.end;
     }
     Ok(canvas.finish(diagram, Size { width, height: top + height + MARGIN }))
+}
+
+/// The color of each sector: the accent for the highlighted ones, then the shades of the theme in turn.
+fn colors(rows: &[chart::Row], theme: &Theme) -> Vec<String> {
+    let mut shades = theme.shades().to_vec();
+    shades.retain(|shade| !shade.eq_ignore_ascii_case(&theme.accent));
+    let is_plain = |row: &&chart::Row| !row.highlighted && !row.value.is_zero();
+    let count = rows.iter().filter(is_plain).count();
+    let mut rank = 0;
+    let color = |row: &chart::Row| {
+        if !is_plain(&row) {
+            return theme.accent.clone();
+        }
+        let shade = rank % shades.len();
+        rank += 1;
+        // When the shades start again, the last sector must also differ from the first one, its neighbour.
+        let meets_first = rank == count && count > 1 && shade == 0;
+        shades[if meets_first { 1 } else { shade }].clone()
+    };
+    rows.iter().map(color).collect()
+}
+
+impl Ring {
+    fn draw(&self, canvas: &mut Canvas, sector: &Sector, color: &str) {
+        canvas.path(&sector.path(self.center, self.radius, self.inner), color, None);
+    }
+
+    /// The sector with a gap of at most two pixels on each side. It stays on a thin one, which a neighbour would cover
+    /// otherwise.
+    fn inset(&self, sector: &Sector) -> Sector {
+        let inset = (2.0 / (self.inner * TAU)).min((sector.end - sector.start) / 8.0);
+        Sector { start: sector.start + inset, end: sector.end - inset }
+    }
+}
+
+impl Key {
+    fn new(diagram: &Diagram, rows: &[chart::Row], total: Quantity, fonts: &Fonts) -> Self {
+        let words = diagram.language.words();
+        let values: Vec<_> = rows.iter().map(|row| row.value.write(words)).collect();
+        let shares: Vec<_> = rows.iter().map(|row| row.value.percentage(total, words)).collect();
+        let names = rows.iter().map(|row| fonts.widest(&row.name, NAME)).fold(NARROWEST_NAME, f64::max);
+        let share = fonts.widest(&shares, NAME);
+        let width = MARK_SPACE + names + fonts.widest(&values, NAME) + share + 2.0 * COLUMN_GAP;
+        Self { values, shares, share, width }
+    }
+
+    fn draw(&self, canvas: &mut Canvas, i: usize, row: &chart::Row, area: Rect) {
+        let theme = canvas.theme;
+        let (right, middle) = (area.right(), area.center().y);
+        row.label(canvas, Point::new(area.x + MARK_SPACE, middle));
+        let value = Point::new(right - self.share - COLUMN_GAP, middle + NAME.drop());
+        canvas.text(&self.values[i], value, NAME, &theme.secondary, Anchor::End);
+        let ink = if row.highlighted { &theme.accent } else { &theme.ink };
+        canvas.text(&self.shares[i], Point::new(right, middle + NAME.drop()), NAME, ink, Anchor::End);
+    }
 }

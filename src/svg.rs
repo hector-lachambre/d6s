@@ -611,6 +611,12 @@ pub fn num(value: f64) -> String {
     format!("{}", if rounded == 0.0 { 0.0 } else { rounded })
 }
 
+/// The path that joins these points with straight lines.
+pub fn polyline(points: &[Point]) -> String {
+    let points: Vec<_> = points.iter().map(|point| format!("{} {}", num(point.x), num(point.y))).collect();
+    format!("M{}", points.join("L"))
+}
+
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
