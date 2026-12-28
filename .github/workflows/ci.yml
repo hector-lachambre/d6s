@@ -40,6 +40,9 @@ jobs:
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
         continue-on-error: true
+        with:
+          # A pull request reads the cache of main, and the space is limited.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
@@ -96,6 +99,8 @@ jobs:
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
         continue-on-error: true
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-nextest
@@ -178,6 +183,10 @@ jobs:
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
         continue-on-error: true
+        with:
+          # Both macOS builds have the same name otherwise, and only one of them keeps its cache.
+          key: ${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: needs.version.outputs.version
         run: .github/set-version.sh ${{ needs.version.outputs.version }}
       - run: cargo build --locked --release --target ${{ matrix.target }}
