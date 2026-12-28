@@ -1132,3 +1132,45 @@ impl Words {
             || matches!(self.tokens.get(1), Some((Token::Comma | Token::Count(_), _)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAGE: &str = include_str!("../../docs/language.md");
+
+    /// The symbols between quotes in a rule of the grammar of the documentation.
+    fn documented(rule: &str) -> Vec<&'static str> {
+        let grammar = PAGE.split("```ebnf").nth(1).expect("the page has a grammar");
+        let line = grammar.lines().find(|line| line.split_whitespace().take(2).eq([rule, "="]));
+        let mut symbols: Vec<_> = line.expect("the grammar has this rule").split('"').skip(1).step_by(2).collect();
+        symbols.sort_unstable();
+        symbols
+    }
+
+    fn sorted(symbols: impl IntoIterator<Item = &'static str>) -> Vec<&'static str> {
+        let mut symbols: Vec<_> = symbols.into_iter().collect();
+        symbols.sort_unstable();
+        symbols
+    }
+
+    #[test]
+    fn the_documented_grammar_has_the_links_and_the_counts_of_the_reader() {
+        let arrows = ARROWS.map(|(symbol, ..)| symbol).into_iter().chain(["->>", "--"]);
+        assert_eq!(documented("arrow"), sorted(arrows));
+        assert_eq!(documented("count"), sorted(Count::ALL.map(|(symbol, _)| symbol)));
+        for symbol in documented("arrow") {
+            let mut tokens = Vec::new();
+            tokenize(symbol, 1, &mut tokens, |_| Vec::new()).unwrap();
+            assert!(matches!(tokens.as_slice(), [(link, _), (Token::NewLine, _)] if link.is_link()), "{symbol}");
+        }
+    }
+
+    #[test]
+    fn the_documented_depth_is_the_one_of_the_reader() {
+        assert!(PAGE.contains(&format!("inside {DEEPEST} blocks at most")));
+        let nested = |depth: usize| read(&format!("{}a{}", "a {\n".repeat(depth), "\n}".repeat(depth)), |_| Vec::new());
+        assert!(nested(DEEPEST).is_ok());
+        assert!(nested(DEEPEST + 1).is_err());
+    }
+}

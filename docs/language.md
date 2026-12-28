@@ -169,3 +169,97 @@ A theme is a TOML file with the keys of [themes/light.toml](../themes/light.toml
 By default, branches and flows use the theme’s neutral colours. Add `coloured` to the diagram header to
 use the optional `palette` array from the theme. Both built-in themes supply six colours. The list repeats
 when exhausted. A custom theme with no palette or an empty list keeps the neutral colours.
+
+## Formal grammar
+
+This is the form that every kind shares, in the EBNF of ISO/IEC 14977. The words that open a statement and the options it takes
+depend on the kind: [its page](kinds/README.md) lists them.
+
+```ebnf
+(* Structure: spaces can stand between two items. *)
+
+source       = { newline } , header , { breaks , statement } ,
+               { newline } ;
+breaks       = newline , { newline } ;
+header       = name , text , [ options ] ;
+
+statement    = declaration | link | row | field | member ;
+declaration  = name , [ subject ] , [ text ] , [ options ] ,
+               [ block , { else } ] ;
+subject      = reference | date , [ ".." , date ] ;
+block        = "{" , { newline } ,
+               [ statement , { breaks , statement } , { newline } ] ,
+               "}" ;
+else         = { newline } , "else" , [ text ] , block ;
+
+link         = ends , joint , ends ,
+               ( [ number ] , [ text ] | { joint , ends } ) ,
+               [ options ] ;
+ends         = reference , { "," , reference } ;
+joint        = [ multiplicity ] , arrow , [ multiplicity ] ;
+arrow        = "->" | "..>" | "<->" | "<..>" | "->>" | "--" ;
+multiplicity = count | digits , [ ".." , ( digits | "*" ) ] ;
+count        = "1" | "*" | "0..1" | "0..*" | "1..*" ;
+
+options      = "[" , { newline } , option , { separator , option } ,
+               [ separator ] , "]" ;
+option       = word , [ ":" , value ] ;
+value        = text | word , { "." , word } , { "," , word } ;
+separator    = "," , { newline } | breaks ;
+
+(* In a grid or a phase. *)
+row          = cell , { cell } ;
+cell         = reference | "." ;
+
+(* In an entity. *)
+field        = word , [ word | text ] , [ options ] ;
+
+(* In a class, an interface or an enumeration. *)
+member       = signature , [ options ] | constant ;
+signature    = [ sign ] , identifier ,
+               [ "(" , [ parameter , { "," , parameter } ] , ")" ] ,
+               [ ":" , type ] ;
+parameter    = identifier , [ ":" , type ] ;
+sign         = "+" | "-" | "−" | "#" | "~" ;
+
+(* Tokens: no space inside, and the longest one is read. *)
+
+(* An identifier in a class diagram, a name elsewhere. *)
+reference    = name | identifier ;
+name         = lower , { lower | digit } ,
+               { "-" , ( lower | digit ) , { lower | digit } } ;
+identifier   = letter , { letter | digit | "_" } ;
+
+word         = character , { character } ,
+               [ "(" , { ? any character but ")" ? } , ")"
+               | "[" , { digit } , "]" ] ;
+character    = letter | digit | "_" | "-" | "/" ;
+text         = '"' , { plain | '\"' | '\\' } , '"' ;
+plain        = ? any character but '"', "\" and a line break ? ;
+
+date         = year , [ "-" , pair , [ "-" , day ] ] | time ;
+day          = pair , [ "T" , time ] ;
+year         = pair , pair ;
+time         = pair , ":" , pair ;
+pair         = digit , digit ;
+number       = digits , [ "." , digits ] ;
+digits       = digit , { digit } ;
+digit        = "0" | "1" | "2" | "3" | "4"
+             | "5" | "6" | "7" | "8" | "9" ;
+
+lower        = ? a letter from "a" to "z" ? ;
+letter       = ? any letter ? ;
+type         = ? any text, up to the options, the next parameter
+                 or the end of the line ? ;
+constant     = ? any text without a space, "(", ":" or "," ? ;
+newline      = ? the end of a line ? ;
+```
+
+Some rules depend on the context, which EBNF does not express:
+
+- **Block on one line:** a statement also ends before the word that opened the first statement of the block, and after a `}`.
+- **Word before an arrow:** a word ends where `->` or `-->` starts, so `a->b` is a link.
+- **Comment:** `#` starts one, up to the end of the line, except inside a text and before a [member of a class](#comments).
+- **List in an option:** after a comma, a word that is not an option of the statement continues the list:
+  `[implements: Drawable, Printable]`.
+- **Depth:** a statement can be inside 32 blocks at most.

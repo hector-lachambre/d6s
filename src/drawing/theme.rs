@@ -37,6 +37,8 @@ pub struct Theme {
     pub added: String,
     pub added_fill: String,
     pub removed: String,
+    /// Existing themes use the removal colour for blocked work.
+    pub blocked: Option<String>,
     pub changed: String,
     pub changed_fill: String,
     /// The outlines and the links that stay the same.
@@ -126,6 +128,9 @@ impl Theme {
             ("changed", &self.changed, &self.canvas),
             ("on_accent_secondary", &self.on_accent_secondary, &self.accent),
         ]);
+        if let Some(color) = &self.blocked {
+            pairs.push(("blocked", color, &self.canvas));
+        }
         for (role, text, background) in pairs {
             let contrast = contrast(text, background).expect("the colours are valid");
             if contrast < MINIMAL_CONTRAST {
