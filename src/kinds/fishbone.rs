@@ -66,7 +66,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         for r in boards::children(d, category) {
             let lines = f.wrap(title(r), LABEL, 188.0);
             // Leave room for the sloping bone across the full height of the text.
-            let clearance = 42.0 + (lines.len() - 1) as f64 * LABEL.line_height / (2.0 * 3.0_f64.sqrt());
+            let clearance = 42.0 + LABEL.rise(lines.len()) / (2.0 * 3.0_f64.sqrt());
             inset = inset.max(f.widest(&lines, LABEL) + clearance + 10.0);
             let block = lines.len() as f64 * LABEL.line_height + 24.0;
             causes.push((lines, h + block / 2.0, clearance));
@@ -101,13 +101,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         for (lines, v, clearance) in causes {
             let at = point(v / h);
             c.gap(Point::new(at.x - clearance + 12.0, at.y), at, color, 1.8);
-            c.lines(
-                lines,
-                Point::new(at.x - clearance, at.y + 6.0 - (lines.len() - 1) as f64 * LABEL.line_height / 2.0),
-                LABEL,
-                &t.ink,
-                Anchor::End,
-            );
+            c.centered(lines, Point::new(at.x - clearance, at.y), LABEL, &t.ink, Anchor::End);
         }
     }
     c.rect(Rect::new(end, y - box_h / 2.0, box_w, box_h), 12.0, &t.accent, None);

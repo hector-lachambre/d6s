@@ -35,7 +35,7 @@ pub fn height(edge: &Edge, lines: usize) -> f64 {
 
 /// Writes a label in the middle of `area`, from its left side.
 pub fn draw(canvas: &mut Canvas, edge: &Edge, lines: &[String], area: Rect, style: Style, ink: &str) {
-    let above = style.line_height * lines.len().saturating_sub(1) as f64 / 2.0;
+    let above = style.rise(lines.len()) / 2.0;
     write(canvas, edge, lines, Point::new(area.x, area.center().y - above + 0.36 * style.size), style, ink);
 }
 

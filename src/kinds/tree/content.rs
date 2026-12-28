@@ -116,11 +116,11 @@ impl<'a> Content<'a> {
 
     /// Height of the lines after the first ones.
     fn more_lines(&self) -> f64 {
-        self.more_names() + DESCRIPTION.line_height * self.description.len().saturating_sub(1) as f64
+        self.more_names() + DESCRIPTION.rise(self.description.len())
     }
 
     fn more_names(&self) -> f64 {
-        self.style.line_height * (self.name.len() - 1) as f64
+        self.style.rise(self.name.len())
     }
 
     /// How many times its texts are cut.

@@ -61,13 +61,7 @@ pub fn render(d: &Diagram, t: &Theme, f: &Fonts, layout: Layout) -> Result<Strin
     for (i, label) in labels.iter().enumerate() {
         let (bg, fg) = if selected(i) { (&t.accent, &t.on_accent) } else { (&t.shape, &t.ink) };
         c.rect(Rect::new(x(i) - pitch / 2.0 + 6.0, top, pitch - 12.0, height), 9.0, bg, None);
-        c.lines(
-            label,
-            Point::new(x(i), top + height / 2.0 + 8.0 - (label.len() - 1) as f64 * NAME.line_height / 2.0),
-            NAME,
-            fg,
-            Anchor::Middle,
-        );
+        c.centered(label, Point::new(x(i), top + height / 2.0), NAME, fg, Anchor::Middle);
     }
     let mut y = top + height + 20.0;
     if layout == Layout::Journey {
@@ -129,13 +123,7 @@ pub fn render(d: &Diagram, t: &Theme, f: &Fonts, layout: Layout) -> Result<Strin
                 Layout::Blueprint if j >= 2 => c.rect(inner, 6.0, t.group(j - 1), None),
                 _ => c.gap(Point::new(inner.x, y), Point::new(inner.right(), y), &t.frame, 1.5),
             }
-            c.lines(
-                lines,
-                Point::new(x(i), middle + 6.0 - (lines.len() - 1) as f64 * LABEL.line_height / 2.0),
-                LABEL,
-                &t.ink,
-                Anchor::Middle,
-            );
+            c.centered(lines, Point::new(x(i), middle), LABEL, &t.ink, Anchor::Middle);
         }
         y += height;
         if j + 1 < rows.len() {

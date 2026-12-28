@@ -96,8 +96,7 @@ impl<'a> Idea<'a> {
         };
         let branch = (stroke + if node.highlighted { EMPHASIS } else { 0.0 }) / 2.0;
         let raised = (descent + CLEARANCE + branch - lift).max(0.0).ceil();
-        let more_lines =
-            style.line_height * (name.len() - 1) as f64 + DESCRIPTION.line_height * description.len() as f64;
+        let more_lines = style.rise(name.len()) + DESCRIPTION.line_height * description.len() as f64;
         let text = fonts.widest(&name, style).max(fonts.widest(&description, DESCRIPTION));
         Self {
             node,
@@ -119,7 +118,7 @@ impl<'a> Idea<'a> {
             (false, true) => (run.from + INSET, Anchor::Start),
             (false, false) => (run.from - INSET, Anchor::End),
         };
-        let more_names = self.style.line_height * (self.name.len() - 1) as f64;
+        let more_names = self.style.rise(self.name.len());
         let last = run.y - self.lift - DESCRIPTION.line_height * self.description.len() as f64;
         let ink = if self.node.highlighted { &theme.accent } else { &theme.ink };
         canvas.lines(&self.name, Point::new(x, last - more_names), self.style, ink, anchor);

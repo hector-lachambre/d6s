@@ -112,7 +112,6 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         point(0.0, rise / 3.0),
     ];
     for ((lines, focus), p) in labels.iter().zip(positions) {
-        let y = p.y + 6.0 - (lines.len() as f64 - 1.0) * LABEL.line_height / 2.0;
         if *focus {
             c.rect(
                 crate::geometry::Rect::centered(
@@ -125,7 +124,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
                 None,
             );
         }
-        c.lines(lines, Point::new(p.x, y), LABEL, if *focus { &t.on_accent } else { &t.ink }, Anchor::Middle);
+        c.centered(lines, p, LABEL, if *focus { &t.on_accent } else { &t.ink }, Anchor::Middle);
     }
     let bottom = point(0.0, rise + 1.0).y + if three { 48.0 } else { 0.0 };
     Ok(c.finish(d, Size { width, height: bottom + MARGIN }))

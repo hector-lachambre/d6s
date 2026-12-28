@@ -87,7 +87,7 @@ impl Brackets {
         let theme = canvas.theme;
         let stroke = Some((theme.outline.as_str(), LINE));
         for ((start, end), lines) in &self.all {
-            let above = NAME.line_height * (lines.len() - 1) as f64;
+            let above = NAME.rise(lines.len());
             match self.flow {
                 Flow::Rightward => {
                     let (start, end) = (corner.x + start, corner.x + end);

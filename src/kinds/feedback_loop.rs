@@ -101,13 +101,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         };
         c.rect(*area, 12.0, bg, stroke);
         let p = area.center();
-        c.lines(
-            lines,
-            Point::new(p.x, p.y + 8.0 - (lines.len() - 1) as f64 * NAME.line_height / 2.0),
-            NAME,
-            fg,
-            Anchor::Middle,
-        );
+        c.centered(lines, Point::new(p.x, p.y), NAME, fg, Anchor::Middle);
     }
     let bottom = boxes.iter().map(|area| area.bottom()).fold(origin.y + radius, f64::max);
     Ok(c.finish(d, Size { width, height: bottom + MARGIN }))
