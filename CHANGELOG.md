@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.0](https://github.com/hector-lachambre/d6s/compare/v0.20.0...v0.21.0) (2026-12-28)
+
+### Features
+
+* add a file-tree view for directory listings ([#62](https://github.com/hector-lachambre/d6s/issues/62)) ([b6aeb1d](https://github.com/hector-lachambre/d6s/commit/b6aeb1d7620352384a488f9080def96c69bd73d4))
+
+### Bug Fixes
+
+* refuse blank titles and empty diagrams instead of crashing ([#49](https://github.com/hector-lachambre/d6s/issues/49)) ([f709959](https://github.com/hector-lachambre/d6s/commit/f709959c00c56b25af437a2d32db68cd32829253))
+
 ## [0.20.0](https://github.com/hector-lachambre/d6s/compare/v0.19.0...v0.20.0) (2026-12-28)
 
 ### Features
