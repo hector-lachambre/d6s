@@ -117,13 +117,28 @@ impl Builder {
             options.text(choice.name)
         };
         let legend = Legend { highlight: legend(grammar::LEGEND_HIGHLIGHT), dashed: legend(grammar::LEGEND_DASHED) };
+        let target_width = options
+            .value(grammar::TARGET_WIDTH.name)
+            .map(|(value, at)| {
+                if options.has("view") {
+                    return Err(Diagnostic::at(at, "target-width requires the automatic graph layout")
+                        .help("omit the view or remove target-width"));
+                }
+                value.parse::<u32>().ok().filter(|&n| n > 0).ok_or_else(|| {
+                    Diagnostic::at(at, "target-width must be a positive whole number of pixels")
+                        .help("for example, target-width: 800")
+                })
+            })
+            .transpose()?;
         let diagram = Diagram {
+            target_width,
             kind,
             view: options.text("view").and_then(|name| kind.view(&name)),
             delta: options.has(grammar::DELTA.name),
             title,
             subtitle: options.text(grammar::SUBTITLE.name),
             theme: options.text(grammar::THEME.name),
+            coloured: options.has(grammar::COLOURED.name),
             language: Language::of(options.text(grammar::LANGUAGE.name).as_deref()),
             unit: options.text(grammar::UNIT.name),
             links: match options.text(grammar::LINKS.name).as_deref() {

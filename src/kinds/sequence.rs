@@ -30,7 +30,28 @@ const NARROWEST_LANE: f64 = 220.0;
 const WIDEST_EQUAL: f64 = 1440.0;
 const NARROWEST_GAP: f64 = 150.0;
 const NARROWEST_LOOP: f64 = 96.0;
-const MESSAGE_STEP: f64 = 64.0;
+enum Density {
+    Auto,
+    Compact,
+    Normal,
+    Spacious,
+}
+
+impl Density {
+    fn pitch(&self, messages: usize) -> f64 {
+        match self {
+            Self::Compact => 48.0,
+            Self::Normal => 64.0,
+            Self::Spacious => 80.0,
+            Self::Auto => {
+                // From five to twelve messages, gradually remove one line of white space.
+                let share = ((messages as f64 - 5.0) / 7.0).clamp(0.0, 1.0);
+                (64.0 - share * 16.0).round()
+            }
+        }
+    }
+}
+
 /// Added between the messages of the old version and those of the new one.
 const VERSION_GAP: f64 = 32.0;
 const SELF_CALL_DEPTH: f64 = 40.0;
@@ -234,7 +255,11 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
             }
         }
     }
-    Ok(canvas.finish(diagram, Size { width, height: (placed.bottom + MARGIN).ceil() }))
+    let bottom = match placed.rows.last() {
+        Some(Row::Names { y }) => *y,
+        _ => placed.bottom,
+    };
+    Ok(canvas.finish(diagram, Size { width, height: (bottom + MARGIN).ceil() }))
 }
 
 /// Writes the name of a participant above its lifeline.
@@ -454,12 +479,17 @@ fn lane_pitch(diagram: &Diagram, labels: &Labels, fonts: &Fonts) -> f64 {
 /// Vertical position of every row and of every fragment.
 fn place_rows<'a>(diagram: &'a Diagram, labels: &'a Labels, start: f64) -> Rows<'a> {
     let mut placed = Rows::default();
+    // Keep short exchanges airy. As the exchange grows, reduce the white
+    // space only. Wrapped lines and self calls still get their full height.
+    let pitch = diagram.content.get::<Density>().pitch(labels.all.len());
+    let gap = (pitch / 2.0).round();
+    let first = FIRST_MESSAGE.min(pitch - 4.0);
     let mut lines = labels.all.iter();
     let mut open: Vec<usize> = Vec::new();
     let mut names = start;
     // The lowest ink so far, then where the next message and the next side of a fragment go.
     let mut last = start;
-    let mut next = start + 60.0;
+    let mut next = start + pitch - 4.0;
     let mut side = start + 24.0;
     let mut before = None;
     for step in &diagram.steps {
@@ -479,7 +509,7 @@ fn place_rows<'a>(diagram: &'a Diagram, labels: &'a Labels, start: f64) -> Rows<
                 }
                 placed.rows.push(Row::Message { edge, label, from, to, y });
                 last = if from == to { y + SELF_CALL_DEPTH } else { y };
-                (next, side) = (last + MESSAGE_STEP, last + 32.0);
+                (next, side) = (last + pitch, last + gap);
             }
             Step::Section(title) => {
                 let y = last + 40.0;
@@ -490,7 +520,7 @@ fn place_rows<'a>(diagram: &'a Diagram, labels: &'a Labels, start: f64) -> Rows<
                     placed.rows.push(Row::Names { y: names });
                     last = names;
                 }
-                (next, side) = (last + 80.0, last + 48.0);
+                (next, side) = (last + pitch + 16.0, last + pitch - 16.0);
             }
             Step::Open(operator, condition) => {
                 let (parent, cases) = (open.last().copied(), vec![(side, condition.as_str())]);
@@ -503,23 +533,26 @@ fn place_rows<'a>(diagram: &'a Diagram, labels: &'a Labels, start: f64) -> Rows<
                     messages: Vec::new(),
                 });
                 last = side + FRAGMENT_HEADER;
-                (next, side) = (last + FIRST_MESSAGE, last + 12.0);
+                (next, side) = (last + first, last + 12.0);
             }
             Step::Else(condition) => {
                 let fragment = *open.last().expect("the parser checks the fragments");
                 placed.fragments[fragment].cases.push((side, condition));
                 last = side + FRAGMENT_HEADER;
-                (next, side) = (last + FIRST_MESSAGE, last + 12.0);
+                (next, side) = (last + first, last + 12.0);
             }
             Step::Close => {
                 let fragment = open.pop().expect("the parser checks the fragments");
                 placed.fragments[fragment].bottom = side;
                 last = side;
-                (next, side) = (last + FIRST_MESSAGE, last + 24.0);
+                (next, side) = (last + first, last + 24.0);
             }
         }
     }
     placed.bottom = last + 24.0;
+    if last - names > 2.0 * FAR_NAMES {
+        placed.rows.push(Row::Names { y: placed.bottom + REPEATED_NAME.line_height });
+    }
     placed
 }
 

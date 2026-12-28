@@ -50,3 +50,10 @@ case of an `alt`, and its condition is optional.
 
 `section` holds a part of the exchange, under its title. When it starts far below the names of the participants, they are written
 again under this title.
+
+## Message spacing
+
+The default `density: auto` reduces spacing gradually from five to twelve messages. To set it explicitly,
+use `[density: compact]`, `[density: normal]` or `[density: spacious]`. These leave 48, 64 or 80 units
+between ordinary single-line messages. Wrapped labels and self calls retain their extra space.
+Long exchanges repeat the participants at the foot of the diagram.

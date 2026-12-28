@@ -4,6 +4,6 @@ structure a5bb8e41dcb263ed
 grid {
   .           .     employee      .        .
   wiki        wiki  tickets       payroll  payroll
-  .           .     ticket-users  .        .
-  wiki-users  idp   idp           idp      directory
+  wiki-users  .     ticket-users  .        .
+  .           idp   idp           idp      directory
 }

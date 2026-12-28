@@ -33,6 +33,9 @@ fn fingerprint(diagram: &Diagram) -> u64 {
     if let Some(view) = diagram.view {
         let _ = write!(structure, " view:{}", view.name);
     }
+    if let Some(width) = diagram.target_width {
+        let _ = write!(structure, " target-width:{width}");
+    }
     for node in &diagram.nodes {
         let _ = write!(structure, "\n{} {:?} {:?}", node.name, node.role, node.parent);
     }

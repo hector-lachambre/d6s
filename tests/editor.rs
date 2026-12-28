@@ -66,7 +66,10 @@ fn brackets_hold_the_options_that_are_left() {
     assert_proposes(&format!("{SHOP}queue events [highlight, |]"), &["description", "icon"], &["highlight"]);
     assert_proposes("architecture \"T\" [\n  subtitle: \"x\"\n  |\n]\n", &["delta", "theme"], &["subtitle", "added"]);
     assert_proposes("architecture \"T\" [delta]\nservice api [|", &["added", "removed", "changed", "icon"], &[]);
-    assert_proposes("sankey \"T\" [|", &["unit", "subtitle", "theme"], &["links", "delta", "numbered"]);
+    assert_proposes("sankey \"T\" [|", &["unit", "subtitle", "theme", "coloured"], &["links", "delta", "numbered"]);
+    assert_proposes("mindmap \"T\" [|", &["coloured"], &[]);
+    assert_proposes("mindmap \"T\" [coloured, |", &["theme"], &["coloured"]);
+    assert_proposes("sequence \"T\" [|", &["density"], &["coloured"]);
     assert_proposes("sankey \"T\"\nnode a [|", &["highlight"], &["icon", "description"]);
     assert_proposes("entities \"T\"\nentity order {\n  id uuid [|", &["key", "null", "ref"], &["highlight"]);
 }

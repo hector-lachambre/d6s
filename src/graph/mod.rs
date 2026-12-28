@@ -226,8 +226,34 @@ fn check_sizes(diagram: &Diagram, needs: &Needs) -> Result<()> {
     }
 }
 
+/// A short chain needs no turns. Measure the actual row including its labels
+/// before accepting it, so a long chain can still fold to fit the page.
+fn straight_row(diagram: &Diagram, needs: &Needs) -> Option<Drawing> {
+    if !diagram.traits().is_directed || !diagram.groups.is_empty() || diagram.own_links().next().is_some() {
+        return None;
+    }
+    let order = diagram.chain().ok()?;
+    if needs.nodes.iter().map(|size| size.width).sum::<f64>() > WIDEST {
+        return None;
+    }
+    let mut cells = vec![Cells::single(0, 0); order.len()];
+    for (column, (node, _)) in order.into_iter().enumerate() {
+        cells[node] = Cells::single(column, 0);
+    }
+    let row = draft(diagram, needs, place::Candidate::imposed(cells), f64::INFINITY)?;
+    let drawing = finish(diagram, needs, row).ok()?;
+    let limit = readable_width(diagram).unwrap_or(WIDEST);
+    (drawing.size.width + 2.0 * crate::drawing::svg::MARGIN <= limit).then_some(drawing)
+}
+
 fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
     check_sizes(diagram, needs)?;
+    if diagram.grid.is_none()
+        && !diagram.traits().lanes
+        && let Some(row) = straight_row(diagram, needs)
+    {
+        return Ok(row);
+    }
     let search = |search: &dyn Search| {
         let mut drafts = drafts(diagram, needs, search.compose(), f64::INFINITY);
         refine(search, diagram, needs, &mut drafts);
@@ -373,6 +399,11 @@ fn draft_routed(
     Some(Draft { candidate: candidate.clone(), grid: grid.clone(), routes, slack, layout, score })
 }
 
+/// A standard edge label should still be 12 CSS pixels high after scaling.
+fn readable_width(diagram: &Diagram) -> Option<f64> {
+    diagram.target_width.map(|width| f64::from(width) * crate::drawing::text::LABEL.size / 12.0)
+}
+
 /// Cost of a finished drawing. Lower is better.
 fn assess(diagram: &Diagram, needs: &Needs, cells: &[Cells], layout: &Layout, routes: &[Route]) -> f64 {
     let titles = place_titles(needs, layout, &layout.links);
@@ -380,7 +411,12 @@ fn assess(diagram: &Diagram, needs: &Needs, cells: &[Cells], layout: &Layout, ro
         |(g, title): &(usize, &Rect)| title.x > layout.groups[*g].x + needs.frames.title(needs.group_heights[*g]).x;
     let displaced = titles.iter().enumerate().filter(|_| layout.flow.is_none()).filter(moved).count();
     let blocked = titles.iter().filter(|title| layout.links.iter().any(|link| title.hit_by_line(link))).count();
+    let shrink = readable_width(diagram).map_or(0.0, |limit| {
+        let page = layout.size.width + 2.0 * crate::drawing::svg::MARGIN;
+        (page / limit - 1.0).max(0.0)
+    });
     geometry(layout, routes, &profile::Profile::of(diagram))
+        + CROSSING * shrink
         + 45.0 * displaced as f64
         + BLOCKED_TITLE * blocked as f64
         + INTRUSION * intrusions(needs, layout) as f64
@@ -388,7 +424,7 @@ fn assess(diagram: &Diagram, needs: &Needs, cells: &[Cells], layout: &Layout, ro
         + hugging(layout)
         + lanes::cost(diagram, layout, &needs.foreign_groups)
         + congestion(needs, layout)
-        + 14.0 * bent_resources(diagram, routes) as f64
+        + 14.0 * resource_distance(diagram, routes, cells) as f64
         + main_path_bends(diagram, routes)
         + widths(diagram, cells)
         + 20.0 * crowded_sides(diagram, needs, cells, routes) as f64
@@ -580,11 +616,26 @@ fn widths(diagram: &Diagram, cells: &[Cells]) -> f64 {
     diagram.nodes.iter().zip(cells).map(cost).sum()
 }
 
-/// Links that turn on their way from an element to a resource of its own.
-fn bent_resources(diagram: &Diagram, routes: &[Route]) -> usize {
+/// A resource with a single user belongs next to it. A straight link
+/// across empty cells can be as hard to follow as one with a bend.
+fn resource_distance(diagram: &Diagram, routes: &[Route], cells: &[Cells]) -> usize {
     let links = families::node_links(diagram);
     let resources = analysis::resources(&links);
-    links.iter().zip(routes).filter(|(link, route)| route.bends() > 0 && resources.contains(link)).count()
+    let gap = |a: Cells, b: Cells| {
+        let horizontal = a.left.max(b.left).saturating_sub(a.right.min(b.right));
+        let vertical = a.top.max(b.top).saturating_sub(a.bottom.min(b.bottom));
+        horizontal.max(vertical).saturating_sub(1)
+    };
+    links
+        .iter()
+        .zip(routes)
+        .filter(|(link, _)| resources.contains(link))
+        .map(|(&(a, b), route)| {
+            // External actors can sit at the edge of the page, away from the system they use.
+            let outside = crate::elements::shapes::is_frameless(&diagram.nodes[b]);
+            usize::from(route.bends() > 0) + if outside { 0 } else { gap(cells[a], cells[b]) }
+        })
+        .sum()
 }
 
 /// The eye follows the main path first, so its bends weigh more. Turning back on a disc is two of them.

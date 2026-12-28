@@ -45,3 +45,10 @@ comes in: only links with a text of their own, or more than three answers, can m
 ## Views
 
 - [`view: steps`](../views/steps.md) for numbered steps.
+
+## Display width
+
+The automatic layout keeps short chains on one row when they fit. Use `[target-width: 800]` to provide the
+available width in CSS pixels. The compiler favours layouts that keep standard link labels at 12 px or larger.
+This is a preference. It does not resize the SVG or override an explicit grid. Changing the width invalidates
+the saved composition. Omit this option when using a named view.

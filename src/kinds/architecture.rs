@@ -17,7 +17,7 @@ pub static KIND: Kind = Kind {
 
 const GRAMMAR: Grammar = Grammar {
     aliases: &["c4", "component", "components", "system"],
-    options: &[VIEW, DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LINKS, LEGEND_DASHED, LEGEND_HIGHLIGHT],
+    options: &[VIEW, TARGET_WIDTH, DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LINKS, LEGEND_DASHED, LEGEND_HIGHLIGHT],
     keywords: &[&[SERVICE, STORE, QUEUE, PERSON, EXTERNAL, GROUP, GRID]],
     ..Grammar::GRAPH
 };

@@ -36,3 +36,8 @@ pixels wide, with shorter lines when that is enough, and grows beyond when the t
 
 [Photosynthesis](../../examples/photosynthesis.svg) has four levels and explanations, and [Moving house](../../examples/moving-house.svg) eight
 main branches.
+
+## Optional colours
+
+Use `mindmap "Photosynthesis" [coloured]` to give each main branch a colour from the theme.
+Its descendants inherit that colour. A highlighted idea keeps the accent colour.

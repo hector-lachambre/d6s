@@ -429,3 +429,23 @@ fn a_thousand_ideas_are_drawn() {
         assert!(svg.contains(">Idea l999<"));
     }
 }
+
+#[test]
+fn each_main_branch_passes_its_colour_to_its_children() {
+    let ideas = "idea a { idea a1 }\nidea b { idea b1 }";
+    let plain = svg(&format!("mindmap \"Root\"\n{ideas}"));
+    assert!(plain.lines().filter(|line| line.starts_with("<path ")).all(|line| line.contains("#3E536B")));
+    let drawing = svg(&format!("mindmap \"Root\" [coloured]\n{ideas}"));
+    let colors: Vec<_> = drawing
+        .lines()
+        .filter(|line| line.starts_with("<path "))
+        .map(|line| {
+            let key = if line.contains("fill=\"none\"") { "stroke=\"" } else { "fill=\"" };
+            line.split(key).nth(1).unwrap().split('"').next().unwrap()
+        })
+        .collect();
+    assert_eq!(colors.len(), 4);
+    assert_eq!(colors[0], colors[1]);
+    assert_eq!(colors[2], colors[3]);
+    assert_ne!(colors[0], colors[2]);
+}

@@ -8,6 +8,7 @@ ink = "#15253B"
 secondary = "#394E64"
 symbol = "#304961"
 link = "#3E536B"
+palette = ["#087F75", "#8053B6", "#AE6318", "#326BAD", "#BC4961", "#5B7926"]
 lifeline = "#94A9BC"
 accent = "#244EDD"
 on_accent = "#FFFFFF"

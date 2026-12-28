@@ -5,7 +5,7 @@ use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::drawing::text::{Fonts, LABEL, NAME};
 use crate::drawing::theme::Theme;
 use crate::kinds::View;
-use crate::model::{Diagram, Edge, Endpoint, Node, Role};
+use crate::model::{Diagram, Edge, Node, Role};
 
 pub static VIEW: View = View {
     check: |d| {
@@ -33,25 +33,8 @@ pub(in crate::kinds) fn sequence(diagram: &Diagram) -> Result<Vec<Step<'_>>> {
             Diagnostic::at(node.span, "this view follows steps and events").help("omit the view to keep other shapes")
         );
     }
-    let mut next = vec![None; diagram.nodes.len()];
-    let mut has_previous = vec![false; diagram.nodes.len()];
-    for edge in diagram.edges() {
-        let (Endpoint::Node(from), Endpoint::Node(to)) = (edge.from, edge.to) else { return Err(broken()) };
-        if edge.both_ways || has_previous[to] || next[from].is_some() {
-            return Err(Diagnostic { span: Some(edge.span), ..broken() });
-        }
-        has_previous[to] = true;
-        next[from] = Some((to, edge));
-    }
-    let first = has_previous.iter().position(|&has_previous| !has_previous).ok_or_else(broken)?;
-    // Each element has at most one link in, so the way from the first one never comes back.
-    let path = std::iter::successors(Some(first), |&id| next[id].map(|(id, _)| id));
-    let steps: Vec<_> =
-        path.map(|id| Step { node: &diagram.nodes[id], next: next[id].map(|(_, edge)| edge) }).collect();
-    if steps.len() < diagram.nodes.len() {
-        return Err(broken());
-    }
-    Ok(steps)
+    let path = diagram.chain().map_err(|span| Diagnostic { span, ..broken() })?;
+    Ok(path.into_iter().map(|(id, next)| Step { node: &diagram.nodes[id], next }).collect())
 }
 
 /// The number of a step, from 01.

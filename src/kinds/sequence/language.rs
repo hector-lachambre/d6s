@@ -3,12 +3,18 @@
 use crate::diagnostic::{Diagnostic, Result, Span};
 use crate::language::grammar::*;
 use crate::language::parser::{self, Builder};
-use crate::language::source::{ELSE, SECTION, Statement, Token, Word};
+use crate::language::source::{Choice, ELSE, SECTION, Statement, Token, Word};
 use crate::model::{Edge, Operator, Role, Step};
+
+const DENSITY: Choice = Choice::one_of(
+    "density",
+    &["auto", "compact", "normal", "spacious"],
+    "Vertical spacing between messages. Auto tightens long exchanges without reducing the text size",
+);
 
 pub const GRAMMAR: Grammar = Grammar {
     aliases: &["sequencediagram"],
-    options: &[DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
+    options: &[DENSITY, DELTA, NUMBERED, SUBTITLE, LANGUAGE, THEME, LEGEND_DASHED, LEGEND_HIGHLIGHT],
     keywords: &[&[
         Keyword { options: ELEMENT, ..SERVICE },
         // Nothing is drawn around a participant, so its shape says nothing.
@@ -41,6 +47,16 @@ pub const GRAMMAR: Grammar = Grammar {
         ("group", "a sequence has none: `section \"Title\" {` separates the parts of the exchange"),
         (ELSE, "it follows the first case of an `alt`: `alt \"…\" {`, then `} else \"…\" {`"),
     ],
+    finish: |builder| {
+        let density = match builder.header_options.text(DENSITY.name).as_deref() {
+            Some("compact") => super::Density::Compact,
+            Some("normal") => super::Density::Normal,
+            Some("spacious") => super::Density::Spacious,
+            _ => super::Density::Auto,
+        };
+        builder.diagram.content.set(density);
+        Ok(())
+    },
     own_link: OwnLink::Kept,
     is_ordered: true,
     ..Grammar::GRAPH

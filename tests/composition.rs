@@ -358,3 +358,38 @@ fn a_vertex_of_a_decision_has_a_single_line() {
     }
     assert!(failures.is_empty(), "{} of {SEEDS}\n{}", failures.len(), failures.join("\n\n"));
 }
+
+#[test]
+fn short_chains_follow_the_links_in_one_row() {
+    for (kind, role) in [("flowchart", "step"), ("architecture", "service")] {
+        let source = format!("{kind} \"Chain\"\n{role} d\n{role} b\n{role} c\n{role} a\nc -> d\na -> b -> c\n");
+        let grid = composed(&source);
+        let (rows, columns) = spans(&grid, &[&["a"], &["b"], &["c"], &["d"]]);
+        assert!(rows.iter().all(|row| row == &(0..1)) && common::in_order(&columns), "{grid}");
+        let manual = format!("{source}grid {{\n a b\n d c\n}}");
+        assert_eq!(place(&composed(&manual), "d").0, 1..2);
+    }
+}
+
+#[test]
+fn a_chain_too_wide_for_a_page_can_fold() {
+    let source =
+        "flowchart \"Chain\"\nstep a\nstep b\nstep c\nstep d\nstep e\nstep f\nstep g\na -> b -> c -> d -> e -> f -> g";
+    let grid = composed(source);
+    assert!(grid.lines().filter(|line| line.starts_with("  ")).count() > 1, "{grid}");
+}
+
+#[test]
+fn the_display_width_changes_the_search_and_invalidates_the_lock() {
+    let source = |width| {
+        format!(
+            "flowchart \"Delivery\" [target-width: {width}]\nstep build\nstep test\nstep package\nstep deploy\nbuild -> test -> package -> deploy"
+        )
+    };
+    let wide = compile(&source(900), Path::new("."), &Options::default()).unwrap();
+    let options = Options { lock: wide.lock, ..Options::default() };
+    let narrow = compile(&source(480), Path::new("."), &options).unwrap();
+    assert!(narrow.lock.is_some());
+    assert!(texts(&narrow.svg).0.width() < texts(&wide.svg).0.width());
+    assert!(compile(&source(0), Path::new("."), &Options::default()).is_err());
+}
