@@ -3,7 +3,7 @@
 //! Proximity reads as belonging. Each pair of elements gets a kinship, which draws relatives together
 //! in the composition and sets the size of the gap between two rows or two columns.
 
-use super::place::backward_links;
+use super::analysis::backward_links;
 use crate::delta;
 use crate::model::{Diagram, Edge, Endpoint, Node, NodeId, Role};
 

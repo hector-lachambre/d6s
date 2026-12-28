@@ -1,8 +1,8 @@
 //! What the engine has to know about a kind of diagram: what it can do for it, and what a good composition is.
 
+use super::analysis::hubs;
 use super::labels::LABEL_CLEARANCE;
 use super::layout::Frames;
-use super::place::hubs;
 use crate::geometry::Size;
 use crate::model::{Diagram, Node, Tip};
 use crate::shapes::is_stretchable;
@@ -176,4 +176,9 @@ impl Profile {
             ..profile
         }
     }
+}
+
+/// How far a ratio is out of the accepted range, on a logarithmic scale.
+pub fn excess(ratio: f64, (low, high): (f64, f64)) -> f64 {
+    (low / ratio).ln().max((ratio / high).ln()).max(0.0)
 }

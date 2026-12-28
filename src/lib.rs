@@ -43,12 +43,11 @@ pub use diff::{Difference, Version, diff};
 #[cfg(not(target_arch = "wasm32"))]
 pub use png::to_png;
 
-use geometry::Size;
-use graph::{Drawing, FRAME_ICON, Needs};
+use graph::Drawing;
 use kinds::Kind;
-use model::{Diagram, Edge};
+use model::Diagram;
 use shapes::Content;
-use text::{Fonts, GROUP_TITLE, LABEL};
+use text::Fonts;
 use theme::Theme;
 
 #[derive(Debug, Clone, Default)]
@@ -157,106 +156,14 @@ fn compose(source: &str, diagram: &Diagram, fonts: &Fonts, options: &Options) ->
     let is_free = diagram.grid.is_none();
     if let Some(grid) = options.lock.as_deref().filter(|_| is_free).and_then(|lock| lock::read(lock, diagram)) {
         // A damaged lock, or texts that no longer fit, are no reason to fail: look for a composition again.
-        let kept = parser::parse(&format!("{source}\n{grid}")).and_then(|diagram| lay_out(&diagram, fonts));
+        let kept = parser::parse(&format!("{source}\n{grid}")).and_then(|diagram| graph::lay_out(&diagram, fonts));
         if let Ok((contents, drawing)) = kept {
             return Ok(Composition { contents, drawing, lock: None });
         }
     }
-    let (contents, drawing) = lay_out(diagram, fonts)?;
+    let (contents, drawing) = graph::lay_out(diagram, fonts)?;
     let lock = is_free.then(|| lock::write(diagram, &write_grid(diagram, &drawing)));
     Ok(Composition { contents, drawing, lock })
-}
-
-fn lay_out(diagram: &Diagram, fonts: &Fonts) -> Result<(Vec<Content>, Drawing)> {
-    // From 10 to 22 elements, boxes and gaps shrink so that the texts stay readable on a page.
-    let traits = diagram.traits();
-    let is_delta = diagram.delta;
-    let tightness = diagram.crowding();
-    let text_limit = shapes::text_limit(diagram);
-    let mut contents: Vec<Content> =
-        diagram.nodes.iter().map(|node| shapes::measure(node, tightness, text_limit, fonts)).collect();
-    shapes::match_decisions(diagram, &mut contents);
-    table::settle(diagram, &mut contents, fonts);
-    classifier::settle(diagram, &mut contents, fonts);
-    delta::settle(diagram, &mut contents);
-    let lane_titles: Vec<Size> =
-        diagram.groups.iter().filter(|_| traits.lanes).map(|lane| pool::measure_title(lane, fonts)).collect();
-    let label_size = |edge: &Edge, lines: &[String]| {
-        let mark = if edge.relation.is_some() && !lines.is_empty() { table::READING_MARK } else { 0.0 };
-        let size = label::size(edge, lines, if is_delta { text::label(tightness) } else { LABEL }, fonts)?;
-        // The signs of a delta are taller than a line.
-        let least = if is_delta { 2.0 * delta::LABEL_SIGN } else { 0.0 };
-        Some(Size { width: size.width + mark, height: size.height.max(least) })
-    };
-    let measure = |edge: &Edge| {
-        let lines = edge.label.as_ref().map(|label| text::label_lines(label, traits.label_limit, fonts));
-        label_size(edge, &lines.unwrap_or_default())
-    };
-    let needs = Needs {
-        nodes: contents.iter().map(|content| content.size).collect(),
-        own_size: diagram.nodes.iter().map(shapes::keeps_own_size).collect(),
-        headrooms: diagram
-            .nodes
-            .iter()
-            .zip(&contents)
-            .map(|(node, content)| shapes::headroom(node, content.size))
-            .collect(),
-        labels: diagram.edges().map(measure).collect(),
-        bare_signs: diagram.edges().map(Edge::has_bare_sign).collect(),
-        narrow_labels: diagram
-            .edges()
-            .map(|edge| label_size(edge, &text::narrow_label(edge.label.as_ref()?, traits.label_limit, fonts)?))
-            .collect(),
-        loops: loops::loops(diagram, measure),
-        conditions: diagram.edges().map(|edge| shapes::is_decision(diagram, edge.from)).collect(),
-        lane_header: if traits.lanes { pool::measure_header(&lane_titles) } else { Size::default() },
-        group_titles: if traits.lanes {
-            lane_titles
-        } else {
-            diagram
-                .groups
-                .iter()
-                .map(|group| match group.frame {
-                    // The title starts after an icon in the corner.
-                    Some(_) => Size {
-                        width: fonts.width(&group.title, GROUP_TITLE)
-                            + delta::title_offset(group.change)
-                            + FRAME_ICON
-                            + 12.0,
-                        height: FRAME_ICON,
-                    },
-                    None => Size {
-                        width: fonts.width(&group.title, GROUP_TITLE) + delta::title_offset(group.change),
-                        height: GROUP_TITLE.line_height,
-                    },
-                })
-                .collect()
-        },
-        phase_titles: diagram.phases.iter().map(|phase| phases::measure(phase, fonts)).collect(),
-        group_heights: (0..diagram.groups.len()).map(|group| diagram.group_height(group)).collect(),
-        families: graph::Families::new(diagram),
-        foreign_groups: graph::groups_by_ends(diagram, 0),
-        entered_groups: graph::groups_by_ends(diagram, 1),
-        alike_groups: if traits.weights.alike_groups { graph::alike_groups(diagram) } else { Vec::new() },
-        frames: traits.frames,
-        spacing: 1.0 - 0.35 * tightness,
-        between_labels: traits.between_labels,
-        outer_labels: traits.outer_labels,
-        trunks: graph::Trunks::new(diagram),
-        hierarchy: graph::Hierarchy::new(diagram),
-        ends: graph::Ends::new(diagram, fonts),
-        symbol: traits.symbol,
-        shortest_link: if is_delta { delta::SHORTEST_LINK } else { 0.0 },
-        // A sign or a number stands on a corner of the elements.
-        corner: match is_delta || diagram.nodes.iter().any(|node| node.number.is_some()) {
-            true => delta::CORNER,
-            // A classifier takes links up to its rounded corners.
-            false if traits.trunk.is_some() => 16.0,
-            false => 28.0,
-        },
-    };
-    let drawing = graph::draw(diagram, &needs)?;
-    Ok((contents, drawing))
 }
 
 fn write_grid(diagram: &Diagram, drawing: &Drawing) -> String {
