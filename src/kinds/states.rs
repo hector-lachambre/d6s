@@ -3,11 +3,11 @@
 
 use super::Kind;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::Size;
-use crate::grammar::*;
+use crate::drawing::geometry::Size;
 use crate::graph::{Profile, Traits};
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
 use crate::model::{Change, Diagram, Edge, Endpoint, Node, Role};
-use crate::parser::Builder;
 
 pub static KIND: Kind = Kind {
     name: "states",

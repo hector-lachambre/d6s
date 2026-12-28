@@ -9,12 +9,12 @@ mod schedule;
 
 use super::Kind;
 use crate::diagnostic::Result;
-use crate::geometry::{Point, Rect, Size};
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::Fonts;
+use crate::drawing::theme::Theme;
 use crate::model::{Diagram, Node};
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, Figure, MARGIN, SIGN_WIDTH, Sign, num};
-use crate::text::Fonts;
-use crate::theme::Theme;
+use crate::page::{Figure, SIGN_WIDTH, Sign};
 use crate::time::calendar::{self, Common, Dates};
 use crate::time::label::Label;
 use crate::words::Words;

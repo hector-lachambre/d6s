@@ -1,9 +1,9 @@
 //! The scale of a schedule: its working days one after the other, so that a week of work has the same length everywhere.
 
 use super::schedule::{Calendar, WEEK};
-use crate::geometry::{Point, Rect};
-use crate::svg::{Anchor, Canvas};
-use crate::text::{Fonts, Style, Weight};
+use crate::drawing::geometry::{Point, Rect};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::{Fonts, Style, Weight};
 use crate::time::calendar;
 use crate::words::Words;
 

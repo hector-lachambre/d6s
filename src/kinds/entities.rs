@@ -2,12 +2,12 @@
 
 use super::Kind;
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
+use crate::elements::table;
 use crate::graph::{Profile, Traits};
-use crate::model::{Change, Count, Diagram, Edge, Endpoint, Field, Relation, Role};
-use crate::parser::{self, Builder};
-use crate::source::{Choice, Statement, Token, Word};
-use crate::table;
+use crate::language::grammar::*;
+use crate::language::parser::{self, Builder};
+use crate::language::source::{Choice, Count, Statement, Token, Word};
+use crate::model::{Change, Diagram, Edge, Endpoint, Field, Relation, Role};
 
 const KEY: Choice = Choice::flag("key", "The field is the primary key, or a part of it");
 const UNIQUE: Choice = Choice::flag("unique", "Two rows cannot have the same value");

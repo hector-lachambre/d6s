@@ -7,23 +7,23 @@ mod language;
 mod rows;
 
 use super::Kind;
-use crate::delta;
 use crate::diagnostic::Result;
-use crate::geometry::{Point, Rect, Size};
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{Fonts, NAME, Style, TITLE};
+use crate::drawing::theme::Theme;
+use crate::elements::delta;
+use crate::elements::shapes::Paint;
 use crate::graph::{Numbered, Traits};
 use crate::model::{Change, Diagram, Group, Node};
-use crate::shapes::{Paint, ceil8};
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, NAME, Style, TITLE};
-use crate::theme::Theme;
 use language::GRAMMAR;
 use rows::{COMPONENT, Look, Row, Text, Widths};
 
-const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["columns"], "Choose a layout for the same data");
+const VIEW: crate::language::source::Choice<'static> =
+    crate::language::source::Choice::one_of("view", &["columns"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[&super::columns::VIEW],
+    views: &[&super::views::columns::VIEW],
     name: "layers",
     help: "What a system stands on, one layer above the other",
     page: include_str!("../../docs/kinds/layers.md"),

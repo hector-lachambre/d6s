@@ -3,7 +3,7 @@
 //! Each label tries positions along its own link, on both sides. A position is valid only when the
 //! label touches nothing: no node, no title, no frame, no link, no other label.
 
-use crate::geometry::{Point, Rect, Size, resample};
+use crate::drawing::geometry::{Point, Rect, Size, resample};
 
 /// Space between a label and its own link.
 const GAP: f64 = 9.0;
@@ -303,7 +303,7 @@ impl<'a> Space<'a> {
     fn touches_frame(&self, rect: Rect) -> bool {
         // Most labels are well inside a frame, or well outside.
         let is_near = |frame: &Rect| frame.inflate(1.0).overlaps(rect) && !inside(frame.inflate(-1.0), rect);
-        self.frames.iter().any(|frame| is_near(frame) && rect.hit_by_line(&outline(*frame)))
+        self.frames.iter().any(|frame| is_near(frame) && rect.hit_by_line(&frame.outline()))
     }
 }
 
@@ -347,17 +347,6 @@ fn distance_to(rect: Rect, point: Point) -> f64 {
 
 fn inside(bounds: Rect, rect: Rect) -> bool {
     rect.x >= bounds.x && rect.y >= bounds.y && rect.right() <= bounds.right() && rect.bottom() <= bounds.bottom()
-}
-
-pub fn outline(rect: Rect) -> [Point; 5] {
-    let (left, top, right, bottom) = (rect.x, rect.y, rect.right(), rect.bottom());
-    [
-        Point::new(left, top),
-        Point::new(right, top),
-        Point::new(right, bottom),
-        Point::new(left, bottom),
-        Point::new(left, top),
-    ]
 }
 
 #[cfg(test)]

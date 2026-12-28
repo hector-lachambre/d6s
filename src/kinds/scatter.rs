@@ -1,16 +1,17 @@
 //! Numeric coordinates stay fixed. Identical observations share a marker and a tooltip.
 use std::collections::BTreeMap;
 
-use super::scale::Scale;
-use super::{Kind, series};
+use super::Kind;
+use super::shared::scale::Scale;
+use super::shared::series;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
 use crate::model::{Diagram, NodeId};
 use crate::quantity::Quantity;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
     name: "scatter",

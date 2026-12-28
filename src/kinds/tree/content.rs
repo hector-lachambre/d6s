@@ -1,14 +1,13 @@
 //! The text of an element: how it breaks, the room it takes, and how it is written.
 
 use super::{Align, Fit, Place};
-use crate::delta;
-use crate::geometry::{Point, Rect};
-use crate::graph::Flow;
-use crate::kinds::nesting::Nesting;
-use crate::model::{Change, Node};
-use crate::shapes::{Paint, ceil8};
-use crate::svg::{Anchor, Canvas};
-use crate::text::{DESCRIPTION, Fonts, GROUP_TITLE, NAME, Style, Weight};
+use crate::drawing::geometry::{Point, Rect, ceil8};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::{DESCRIPTION, Fonts, GROUP_TITLE, NAME, Style, Weight};
+use crate::elements::delta;
+use crate::elements::shapes::Paint;
+use crate::kinds::shared::nesting::Nesting;
+use crate::model::{Change, Flow, Node};
 
 const ROOT_NAME: Style = Style { size: 24.0, weight: Weight::SemiBold, line_height: 32.0 };
 /// The names of a column are close to each other, and lighter.

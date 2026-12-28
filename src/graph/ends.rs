@@ -4,11 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::BEND_RADIUS;
 use super::render::BRIDGE;
-use crate::geometry::{Point, Rect, corner_radii, rounded};
+use crate::drawing::geometry::{Point, Rect, ceil8, corner_radii, rounded};
+use crate::drawing::svg::{Anchor, Canvas, Link};
+use crate::drawing::text::{Fonts, LABEL};
 use crate::model::{Diagram, Edge, Tip};
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, Link};
-use crate::text::{Fonts, LABEL};
 
 /// Space between a text and the border of its element, along a flat link.
 const INSET: f64 = 16.0;

@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 
 use crate::diagnostic::{Diagnostic, Result, Span, closest};
-use crate::grammar::*;
-use crate::parser::Builder;
-use crate::source::{Choice, Statement, Word, Words};
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::{Choice, Statement, Word, Words};
 
 const FROM: Choice = Choice::name("from", "main", "The branch it leaves, at its last commit");
 const TAG: Choice = Choice::text("tag", "The tag of the commit, such as the version of a release");

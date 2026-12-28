@@ -1,9 +1,10 @@
 //! The groups of an AWS diagram, as the official icon deck draws them.
 
 use super::Kind;
-use crate::grammar::*;
+use crate::drawing::svg::Stroke;
 use crate::graph::{Frames, Profile, Traits};
-use crate::model::{Frame, Role, Stroke};
+use crate::language::grammar::*;
+use crate::model::{Frame, Role};
 
 pub static KIND: Kind = Kind {
     name: "aws",
@@ -103,7 +104,7 @@ mod tests {
     #[test]
     fn every_group_icon_exists() {
         for icon in FRAMES.iter().filter_map(|frame| frame.icon) {
-            assert!(crate::icons::find(icon).is_some(), "{icon}");
+            assert!(crate::drawing::icons::find(icon).is_some(), "{icon}");
         }
     }
 }

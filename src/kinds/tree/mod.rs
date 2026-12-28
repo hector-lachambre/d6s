@@ -9,27 +9,28 @@ mod fork;
 mod right;
 
 use super::Kind;
-use super::nesting::Nesting;
-use crate::delta;
+use super::shared::nesting::Nesting;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
-use crate::graph::Flow;
-use crate::model::{Change, Diagram, NodeId, Role};
-use crate::parser::Builder;
-use crate::shapes::ceil8;
-use crate::svg::{Canvas, LINK_WIDTH, Link, MARGIN};
-use crate::text::Fonts;
-use crate::theme::Theme;
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::drawing::svg::{Canvas, LINK_WIDTH, Link, MARGIN};
+use crate::drawing::text::Fonts;
+use crate::drawing::theme::Theme;
+use crate::elements::delta;
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::model::{Change, Diagram, Flow, NodeId, Role};
 
 use content::Content;
 use fork::Piece;
 
-const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["nested", "org-chart", "file-tree"], "Choose a layout for the same data");
+const VIEW: crate::language::source::Choice<'static> = crate::language::source::Choice::one_of(
+    "view",
+    &["nested", "org-chart", "file-tree"],
+    "Choose a layout for the same data",
+);
 
 pub static KIND: Kind = Kind {
-    views: &[&super::nested::VIEW, &super::org_chart::VIEW, &super::file_tree::VIEW],
+    views: &[&super::views::nested::VIEW, &super::views::org_chart::VIEW, &super::views::file_tree::VIEW],
     name: "tree",
     help: "A hierarchy where each element has one parent",
     page: include_str!("../../../docs/kinds/tree.md"),

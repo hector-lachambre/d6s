@@ -1,16 +1,16 @@
 //! Free-form labels in a row by column matrix. Each directed link supplies one cell.
 use std::collections::BTreeMap;
 
-use super::boards::{self, Records};
+use super::shared::boards::{self, Records};
 use super::{Kind, View};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN};
+use crate::drawing::text::{Fonts, LABEL, NAME, Style};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 use crate::model::{Diagram, Endpoint, NodeId};
-use crate::source::Choice;
-use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME, Style};
-use crate::theme::Theme;
 
 const VIEW: Choice<'static> = Choice::one_of("view", &["badges"], "Choose a layout for the same data");
 
@@ -27,7 +27,7 @@ pub static KIND: Kind = Kind {
             }),
             own("row", "row tests", "A row heading", &[ICON], |b, s| boards::record(b, s, "row", &[])),
         ]],
-        link: Some((crate::parser::link, &[ICON])),
+        link: Some((crate::language::parser::link, &[ICON])),
         finish: |b| {
             let records = b.diagram.content.get_mut::<Records>();
             for axis in ["row", "column"] {

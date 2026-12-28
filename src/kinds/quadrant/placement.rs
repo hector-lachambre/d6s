@@ -3,7 +3,7 @@
 
 use super::labels::{CLUSTER_RADIUS, Label, Mark, Spot};
 use super::language::Corner;
-use crate::geometry::{Rect, Side};
+use crate::drawing::geometry::{Rect, Side};
 
 const LONGEST_LEADER: f64 = 192.0;
 /// What a place costs. A name is best level with its mark, on its side, then above or below it, then further away with a

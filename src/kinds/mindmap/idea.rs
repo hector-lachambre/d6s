@@ -1,11 +1,10 @@
 //! An idea: how its text breaks, and the run of the branch that carries it.
 
-use crate::geometry::Point;
-use crate::kinds::nesting::Nesting;
+use crate::drawing::geometry::{Point, ceil8};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::{DESCRIPTION, Fonts, NAME, Style, Weight};
+use crate::kinds::shared::nesting::Nesting;
 use crate::model::{Node, NodeId};
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas};
-use crate::text::{DESCRIPTION, Fonts, NAME, Style, Weight};
 
 /// Longest line of an explanation.
 const EXPLANATION_LIMIT: f64 = 232.0;

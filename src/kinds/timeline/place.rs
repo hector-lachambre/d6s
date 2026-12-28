@@ -2,7 +2,7 @@
 //!
 //! A text on the first level touches the line. The others stand further, at the end of a stem that nothing covers.
 
-use crate::geometry::Size;
+use crate::drawing::geometry::Size;
 
 /// Between two texts of a level, and between a text and the stem of another one.
 const GAP: f64 = 24.0;

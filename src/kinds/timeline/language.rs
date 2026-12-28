@@ -1,10 +1,10 @@
 //! Events and periods, whose dates stand where the other kinds have a name.
 
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
+use crate::language::grammar::*;
+use crate::language::parser::{self, Builder};
+use crate::language::source::{Choice, Statement, Token, Words};
 use crate::model::{Node, NodeId, Role};
-use crate::parser::{self, Builder};
-use crate::source::{Choice, Statement, Token, Words};
 use crate::time::calendar::{Date, Dates, Precision};
 
 const OPTIONS: &[Choice] = &[DESCRIPTION, ICON, HIGHLIGHT];

@@ -11,11 +11,10 @@ use super::Layout;
 use super::analysis::{backward_links, layers, parallels, returning};
 use super::families::node_links;
 use super::place::Candidate;
-use super::profile::Flow;
 use super::random::Random;
-use crate::geometry::{Point, Rect, length};
-use crate::model::{Cells, Change, Diagram, GroupId, NodeId, Phase};
-use crate::svg::MARGIN;
+use crate::drawing::geometry::{Point, Rect, length};
+use crate::drawing::svg::MARGIN;
+use crate::model::{Cells, Change, Diagram, Flow, GroupId, NodeId, Phase};
 
 const RESTARTS: usize = 16;
 const STEPS: usize = 20_000;

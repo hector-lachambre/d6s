@@ -8,12 +8,11 @@ use std::collections::{BinaryHeap, HashSet};
 
 use super::analysis::{hubs, parallels, passages};
 use super::families::node_links;
-use super::profile::Flow;
 use super::tracks::{Area, Axis, Range, TrackGrid};
 use super::trunks::Trunks;
-use crate::geometry::Side;
-use crate::model::{Diagram, Endpoint, NodeId, Role};
-use crate::shapes::keeps_own_size;
+use crate::drawing::geometry::Side;
+use crate::elements::shapes::keeps_own_size;
+use crate::model::{Diagram, Endpoint, Flow, NodeId, Role};
 
 const BEND: u32 = 40;
 const CROSSING: u32 = 160;

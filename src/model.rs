@@ -5,10 +5,12 @@ use std::fmt;
 use std::sync::Arc;
 
 use crate::diagnostic::Span;
-use crate::graph::Flow;
+use crate::drawing::svg::Stroke;
+use crate::graph::Traits;
 use crate::kinds::{Kind, Layout, Render, View};
+use crate::language::source::Count;
 use crate::quantity::Quantity;
-use crate::words::Language;
+use crate::words::{Language, Words};
 
 pub type NodeId = usize;
 pub type GroupId = usize;
@@ -22,11 +24,11 @@ pub enum LinkStyle {
     Curved,
 }
 
+/// The way a diagram is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stroke {
-    Solid,
-    Dashed,
-    Dotted,
+pub enum Flow {
+    Rightward,
+    Downward,
 }
 
 /// A preset group: its keyword, the title it takes when the author gives none, and its look.
@@ -98,6 +100,15 @@ impl Change {
 
     pub fn name(self) -> &'static str {
         Self::ALL.iter().find(|(_, change)| *change == self).map_or("", |(name, _)| name)
+    }
+
+    /// The change in the language of a diagram.
+    pub fn written(self, words: &Words) -> &'static str {
+        match self {
+            Change::Added => words.added,
+            Change::Removed => words.removed,
+            Change::Changed => words.changed,
+        }
     }
 }
 
@@ -220,25 +231,6 @@ impl End {
     pub fn with(tip: Tip) -> Self {
         Self { tip: Some(tip), ..Self::default() }
     }
-}
-
-/// How many instances of an entity take part in a relation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Count {
-    One,
-    ZeroOrOne,
-    ZeroOrMany,
-    OneOrMany,
-}
-
-impl Count {
-    pub const ALL: [(&'static str, Count); 5] = [
-        ("0..1", Count::ZeroOrOne),
-        ("0..*", Count::ZeroOrMany),
-        ("1..*", Count::OneOrMany),
-        ("1", Count::One),
-        ("*", Count::ZeroOrMany),
-    ];
 }
 
 /// The counts at both ends of a link between entities.
@@ -450,6 +442,17 @@ pub struct Diagram {
 }
 
 impl Diagram {
+    /// The icon of every element, group and message that has one, and where it is written.
+    pub fn icons_mut(&mut self) -> impl Iterator<Item = (&mut String, Span)> {
+        let nodes = self.nodes.iter_mut().map(|node| (&mut node.icon, node.span));
+        let groups = self.groups.iter_mut().map(|group| (&mut group.icon, group.span));
+        let edges = self.steps.iter_mut().filter_map(|step| match step {
+            Step::Message(edge) => Some((&mut edge.icon, edge.span)),
+            _ => None,
+        });
+        nodes.chain(groups).chain(edges).filter_map(|(icon, span)| Some((icon.as_mut()?, span)))
+    }
+
     pub fn renderer(&self) -> Option<Render> {
         match self.view.map(|v| v.layout) {
             Some(Layout::Fixed(render)) => Some(render),
@@ -458,7 +461,7 @@ impl Diagram {
         }
     }
 
-    pub fn traits(&self) -> &'static crate::graph::Traits {
+    pub fn traits(&self) -> &'static Traits {
         match self.view.map(|v| v.layout) {
             Some(Layout::Graph(traits)) => traits,
             _ => &self.kind.traits,

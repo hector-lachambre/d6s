@@ -10,9 +10,9 @@ use super::layout::{Layout, Segment, Slack, crossings};
 use super::needs::Needs;
 use super::route::Route;
 use super::tracks::{Track, TrackGrid};
-use crate::geometry::{Point, Rect, Side};
+use crate::drawing::geometry::{Point, Rect, Side};
+use crate::elements::shapes;
 use crate::model::{Diagram, Edge, Endpoint, NodeId};
-use crate::shapes;
 
 use super::BEND_RADIUS;
 use super::ends::SHAFT;

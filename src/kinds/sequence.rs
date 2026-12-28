@@ -5,15 +5,13 @@ mod language;
 use std::collections::HashMap;
 
 use super::Kind;
-use crate::delta;
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::label;
+use crate::drawing::geometry::{Point, Rect, Size, ceil8};
+use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN, OUTLINE_WIDTH, num};
+use crate::drawing::text::{DESCRIPTION, Fonts, GROUP_TITLE, LABEL, NAME, Style, Weight};
+use crate::drawing::theme::Theme;
+use crate::elements::{delta, label};
 use crate::model::{Change, Diagram, Edge, Endpoint, Node, NodeId, Operator, Step};
-use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, Link, MARGIN, OUTLINE_WIDTH, num};
-use crate::text::{DESCRIPTION, Fonts, GROUP_TITLE, LABEL, NAME, Style, Weight};
-use crate::theme::Theme;
 
 use language::GRAMMAR;
 

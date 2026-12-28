@@ -4,10 +4,10 @@ use std::f64::consts::{FRAC_1_SQRT_2, SQRT_2};
 use std::rc::Rc;
 
 use super::language::Corner;
-use crate::geometry::{Point, Rect, Side, Size, crossing, length};
+use crate::drawing::geometry::{Point, Rect, Side, Size, crossing, length};
+use crate::drawing::svg::num;
+use crate::drawing::text::{Fonts, Style, Weight};
 use crate::model::Node;
-use crate::svg::num;
-use crate::text::{Fonts, Style, Weight};
 
 const NAME: Style = Style { size: 20.0, weight: Weight::Medium, line_height: 26.0 };
 const STRONG_NAME: Style = Style { size: 21.0, weight: Weight::SemiBold, line_height: 26.0 };

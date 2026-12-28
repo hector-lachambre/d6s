@@ -20,11 +20,10 @@ mod trunks;
 
 use ends::Ends;
 use families::{Families, Kinship};
-pub use labels::outline;
 pub use lanes::{flow as lane_flow, phases_are_mixed};
 pub use layout::Frames;
 pub use needs::lay_out;
-pub use profile::{Flow, Numbered, Profile, Traits};
+pub use profile::{Numbered, Profile, Traits};
 pub use random::Random;
 pub use render::render;
 use trunks::{Hierarchy, Trunks};
@@ -33,12 +32,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Side, Size, corner_radii, rounded};
-use crate::loops::{self, Loop, Surroundings};
-use crate::model::{Cells, Diagram, Edge, Endpoint, GroupId, LinkStyle, NodeId};
-use crate::pool;
-use crate::svg::END_RUN;
-use crate::table::{SYMBOL, SYMBOL_INK};
+use crate::drawing::geometry::{Point, Rect, Side, Size, corner_radii, rounded};
+use crate::drawing::svg::END_RUN;
+use crate::elements::loops::{self, Loop, Surroundings};
+use crate::elements::pool;
+use crate::elements::table::{SYMBOL, SYMBOL_INK};
+use crate::model::{Cells, Diagram, Edge, Endpoint, Flow, GroupId, LinkStyle, NodeId};
 use layout::{Dimensioner, Layout, Slack};
 use needs::Needs;
 use route::Route;
@@ -448,7 +447,7 @@ fn hugging(layout: &Layout) -> f64 {
         };
         if along > TOGETHER { (4.0 + along / 40.0).min(18.0) } else { 0.0 }
     };
-    let sides: Vec<[Point; 5]> = layout.groups.iter().map(|group| outline(*group)).collect();
+    let sides: Vec<[Point; 5]> = layout.groups.iter().map(|group| group.outline()).collect();
     let runs = layout.links.iter().flat_map(|link| link.windows(2));
     runs.map(|run| sides.iter().flat_map(|sides| sides.windows(2)).map(|side| cost(run, side)).sum::<f64>()).sum()
 }
@@ -556,7 +555,7 @@ fn geometry(layout: &Layout, routes: &[Route], profile: &profile::Profile) -> f6
     let Size { width, height } = layout.size;
     // Past two bends, a link weaves through the drawing.
     let bends = |route: &Route| profile.bend * route.bends() as f64 + 8.0 * route.bends().saturating_sub(2) as f64;
-    let length: f64 = layout.links.iter().map(|link| crate::geometry::length(link)).sum();
+    let length: f64 = layout.links.iter().map(|link| crate::drawing::geometry::length(link)).sum();
     // The page adds its margins and its title.
     let ratio = (width + 96.0) / (height + 176.0);
     let stretch = profile::excess(ratio, profile.ratio);
@@ -603,14 +602,14 @@ fn main_path_bends(diagram: &Diagram, routes: &[Route]) -> f64 {
 }
 
 fn remoteness(link: &[Point]) -> f64 {
-    (crate::geometry::length(link) - FARTHEST).max(0.0) / 20.0
+    (crate::drawing::geometry::length(link) - FARTHEST).max(0.0) / 20.0
 }
 
 /// A link much longer than the distance it covers makes the reader go around the drawing.
 fn detour(link: &[Point]) -> f64 {
     let (from, to) = (link[0], link[link.len() - 1]);
     let direct = (from.x - to.x).abs() + (from.y - to.y).abs();
-    (crate::geometry::length(link) - 1.5 * direct - 200.0).max(0.0) / 20.0
+    (crate::drawing::geometry::length(link) - 1.5 * direct - 200.0).max(0.0) / 20.0
 }
 
 /// Beyond some width the texts get too small once the diagram fits a page.

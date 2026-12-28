@@ -5,12 +5,11 @@ use super::ribbon::{Ribbon, Run, level_seam, seam};
 use super::stack::{Extent, ports, stack};
 use super::value;
 use super::{BAR, HEADING_LIMIT, NAME_STEP, TEXT_GAP, TOTAL, TOTAL_GAP, scale};
-use crate::geometry::{Point, Rect, Side};
+use crate::drawing::geometry::{Point, Rect, Side, ceil8};
+use crate::drawing::svg::MARGIN;
+use crate::drawing::text::{Fonts, GROUP_TITLE, NAME};
 use crate::model::{Diagram, NodeId};
 use crate::quantity::Quantity;
-use crate::shapes::ceil8;
-use crate::svg::MARGIN;
-use crate::text::{Fonts, GROUP_TITLE, NAME};
 
 /// Width of the page for two stages, three, four, and what each one adds after them: a wide drawing is reduced to be read.
 const WIDTHS: [f64; 3] = [1104.0, 1344.0, 1488.0];

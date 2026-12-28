@@ -1,13 +1,13 @@
 //! Architecture: services, stores and queues, what they send to each other, and the groups they belong to.
 
 use super::Kind;
-use crate::grammar::*;
+use crate::language::grammar::*;
 
-const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["lanes", "integration"], "Choose a layout for the same data");
+const VIEW: crate::language::source::Choice<'static> =
+    crate::language::source::Choice::one_of("view", &["lanes", "integration"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[&super::lanes::VIEW, &super::integration::VIEW],
+    views: &[&super::views::lanes::VIEW, &super::views::integration::VIEW],
     name: "architecture",
     help: "Services, stores and queues, what they send to each other, the groups they belong to",
     page: include_str!("../../docs/kinds/architecture.md"),

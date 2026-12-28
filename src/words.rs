@@ -1,7 +1,5 @@
 //! The words that the drawings hold without being in their source: the dates, the headers and the legends.
 
-use crate::model::Change;
-
 /// The language of these words. The texts of the source are drawn as they are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Language {
@@ -59,9 +57,9 @@ pub struct Words {
     pub after: &'static str,
     /// When several tasks finish a schedule together.
     pub end: &'static str,
-    added: &'static str,
-    removed: &'static str,
-    changed: &'static str,
+    pub added: &'static str,
+    pub removed: &'static str,
+    pub changed: &'static str,
 }
 
 const ENGLISH: Words = Words {
@@ -189,16 +187,6 @@ impl Language {
         match self {
             Self::English => &ENGLISH,
             Self::French => &FRENCH,
-        }
-    }
-}
-
-impl Words {
-    pub fn change(&self, change: Change) -> &'static str {
-        match change {
-            Change::Added => self.added,
-            Change::Removed => self.removed,
-            Change::Changed => self.changed,
         }
     }
 }

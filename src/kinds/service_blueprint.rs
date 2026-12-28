@@ -1,8 +1,9 @@
 //! Customer actions and the work above and below the line of visibility.
-use super::stages::{self, Notation};
-use super::{Kind, boards};
-use crate::grammar::*;
-use crate::source::Choice;
+use super::Kind;
+use super::shared::boards;
+use super::shared::stages::{self, Notation};
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 
 pub static KIND: Kind = Kind {
     name: "service-blueprint",

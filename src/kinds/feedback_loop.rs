@@ -1,13 +1,13 @@
 //! Stations follow a circle. Clip each directed arc and write-back spoke to the station outlines.
 use super::Kind;
-use super::boards::{self, Records};
+use super::shared::boards::{self, Records};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, Link, MARGIN};
+use crate::drawing::text::{Fonts, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
 use crate::model::{Diagram, NodeId};
-use crate::svg::{Anchor, Canvas, Link, MARGIN};
-use crate::text::{Fonts, NAME};
-use crate::theme::Theme;
 use std::f64::consts::TAU;
 
 pub static KIND: Kind = Kind {

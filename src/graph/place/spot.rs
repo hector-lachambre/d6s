@@ -1,7 +1,6 @@
 //! The cells of the elements, as the search moves them.
 
-use crate::graph::Flow;
-use crate::model::Cells;
+use crate::model::{Cells, Flow};
 
 /// The cells a node covers, both bounds included. The origin moves freely during the search.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

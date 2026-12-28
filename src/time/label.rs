@@ -1,8 +1,8 @@
 //! The text of a task, of an event or of a period: a few lines in the styles of the diagrams proportional to time.
 
-use crate::geometry::{Point, Size};
-use crate::svg::{Anchor, Canvas};
-use crate::text::{Fonts, Style, Weight};
+use crate::drawing::geometry::{Point, Size};
+use crate::drawing::svg::{Anchor, Canvas};
+use crate::drawing::text::{Fonts, Style, Weight};
 
 pub const NAME: Style = Style { size: 18.0, weight: Weight::SemiBold, line_height: 24.0 };
 pub const DETAIL: Style = Style { size: 16.0, weight: Weight::Regular, line_height: 22.0 };

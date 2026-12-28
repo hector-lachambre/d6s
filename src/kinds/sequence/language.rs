@@ -1,10 +1,10 @@
 //! Messages, and the fragments and the sections that hold them.
 
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
+use crate::language::grammar::*;
+use crate::language::parser::{self, Builder};
+use crate::language::source::{ELSE, SECTION, Statement, Token, Word};
 use crate::model::{Edge, Operator, Role, Step};
-use crate::parser::{self, Builder};
-use crate::source::{ELSE, SECTION, Statement, Token, Word};
 
 pub const GRAMMAR: Grammar = Grammar {
     aliases: &["sequencediagram"],

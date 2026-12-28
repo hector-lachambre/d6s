@@ -1,8 +1,8 @@
 //! The curves: a ribbon that gets thinner up to each main idea, then a line of one width for each of the others.
 
 use super::idea::{EMPHASIS, Run};
-use crate::geometry::Point;
-use crate::svg::{Canvas, num};
+use crate::drawing::geometry::Point;
+use crate::drawing::svg::{Canvas, num};
 
 /// Half of the width of a main branch: where it leaves the subject, then under its name. It keeps the second one there, or its
 /// edges would go from one row of pixels to another in visible steps.

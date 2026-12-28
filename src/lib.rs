@@ -4,33 +4,15 @@
 //! owns everything that is measured: sizes, spacing, routes, labels. The same source always gives the
 //! same bytes. A composition can be kept in a lock, so that it outlives a change of wording.
 
-mod classifier;
-mod delta;
 pub mod diagnostic;
-mod diff;
-pub mod editor;
-mod geometry;
-mod grammar;
+mod drawing;
+mod elements;
 mod graph;
-mod icons;
 mod kinds;
-mod label;
-mod lock;
-mod loops;
+mod language;
 mod model;
-mod numbers;
-mod parser;
-mod phases;
-#[cfg(not(target_arch = "wasm32"))]
-mod png;
-mod pool;
+mod page;
 mod quantity;
-mod shapes;
-mod source;
-mod svg;
-mod table;
-mod text;
-mod theme;
 mod time;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
@@ -39,16 +21,20 @@ mod words;
 use std::path::Path;
 
 pub use diagnostic::{Diagnostic, Result};
-pub use diff::{Difference, Version, diff};
 #[cfg(not(target_arch = "wasm32"))]
-pub use png::to_png;
+pub use drawing::png::to_png;
+pub use language::diff::{Difference, Version, diff};
+pub use language::editor;
 
+use drawing::icons;
+use drawing::text::Fonts;
+use drawing::theme::Theme;
+use elements::delta;
+use elements::shapes::Content;
 use graph::Drawing;
 use kinds::Kind;
+use language::{lock, parser};
 use model::Diagram;
-use shapes::Content;
-use text::Fonts;
-use theme::Theme;
 
 #[derive(Debug, Clone, Default)]
 pub struct Options {
@@ -93,7 +79,9 @@ pub fn check(source: &str, base: &Path) -> Vec<Diagnostic> {
 
 fn read(source: &str, base: &Path, theme: Option<&str>) -> Result<(Diagram, Theme, Fonts)> {
     let mut diagram = parser::parse(source)?;
-    icons::embed_files(&mut diagram, base)?;
+    for (icon, span) in diagram.icons_mut().filter(|(icon, _)| icons::is_file(icon)) {
+        *icon = icons::embed(icon, base, span)?;
+    }
     let fonts = Fonts::new();
     let theme = Theme::load(theme.or(diagram.theme.as_deref()).unwrap_or("light"), base)?;
     Ok((diagram, theme, fonts))

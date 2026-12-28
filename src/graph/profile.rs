@@ -3,16 +3,9 @@
 use super::analysis::hubs;
 use super::labels::LABEL_CLEARANCE;
 use super::layout::Frames;
-use crate::geometry::Size;
+use crate::drawing::geometry::Size;
+use crate::elements::shapes::is_stretchable;
 use crate::model::{Diagram, Node, Tip};
-use crate::shapes::is_stretchable;
-
-/// The way a diagram is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Flow {
-    Rightward,
-    Downward,
-}
 
 /// What `numbered` gives a number to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

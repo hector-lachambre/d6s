@@ -1,11 +1,11 @@
 //! Two axes, the quarters they make, and items that say where they stand with the names of the axes.
 
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::geometry::Point;
-use crate::grammar::*;
+use crate::drawing::geometry::Point;
+use crate::language::grammar::*;
+use crate::language::parser::Builder;
+use crate::language::source::{Choice, Statement};
 use crate::model::{NodeId, Role};
-use crate::parser::Builder;
-use crate::source::{Choice, Statement};
 
 const FROM: Choice = Choice::text("from", "The low end of the axis");
 const TO: Choice = Choice::text("to", "The high end of the axis");

@@ -1,8 +1,7 @@
 //! What joins an element to those it holds: a stem, a line across, and an arm to each of them.
 
-use crate::geometry::Point;
-use crate::graph::Flow;
-use crate::model::NodeId;
+use crate::drawing::geometry::Point;
+use crate::model::{Flow, NodeId};
 
 /// Straight run left between a turn and the next junction.
 const RUN: f64 = 8.0;

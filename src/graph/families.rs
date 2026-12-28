@@ -4,7 +4,7 @@
 //! in the composition and sets the size of the gap between two rows or two columns.
 
 use super::analysis::backward_links;
-use crate::delta;
+use crate::elements::delta;
 use crate::model::{Diagram, Edge, Endpoint, Node, NodeId, Role};
 
 /// A neighbour shared by more elements than this says little about them.
@@ -176,7 +176,7 @@ mod tests {
     fn families_follow_the_links() {
         let source =
             "architecture \"T\"\nservice a\nservice b\nservice c\nservice d\nstore e\na -> b, c\nb, c -> d\nd -> e";
-        let diagram = crate::parser::parse(source).unwrap();
+        let diagram = crate::language::parser::parse(source).unwrap();
         let families = Families::new(&diagram);
         assert_eq!(families.between(1, 2), Kinship::Parallel);
         assert_eq!(families.between(3, 4), Kinship::Dependent);

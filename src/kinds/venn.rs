@@ -1,14 +1,14 @@
 //! Two or three sets and what they share. The circles have the same size: their areas say nothing.
 use super::Kind;
-use super::boards::{self, Record, Records};
+use super::shared::boards::{self, Record, Records};
 use crate::diagnostic::{Diagnostic, Result};
-use crate::geometry::{Point, Rect, Size};
-use crate::grammar::*;
+use crate::drawing::geometry::{Point, Rect, Size};
+use crate::drawing::svg::{Anchor, Canvas, MARGIN, num};
+use crate::drawing::text::{Fonts, LABEL, NAME};
+use crate::drawing::theme::Theme;
+use crate::language::grammar::*;
+use crate::language::source::Choice;
 use crate::model::{Diagram, NodeId};
-use crate::source::Choice;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
-use crate::text::{Fonts, LABEL, NAME};
-use crate::theme::Theme;
 
 const SETS: &[Choice] = &[HIGHLIGHT, Choice::names("sets", "a, b", "Two or three sets that share the label")];
 

@@ -3,10 +3,10 @@
 use std::ops::Range;
 
 use crate::diagnostic::{Diagnostic, Result, Span};
-use crate::grammar::*;
+use crate::language::grammar::*;
+use crate::language::parser::{self, Builder};
+use crate::language::source::{Choice, Statement, Word};
 use crate::model::{Diagram, Edge, NodeId, Role};
-use crate::parser::{self, Builder};
-use crate::source::{Choice, Statement, Word};
 use crate::time::calendar::{self, DAY, Date, Minutes, Precision};
 
 use super::schedule::{Schedule, WEEK};
