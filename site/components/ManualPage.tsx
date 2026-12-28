@@ -55,11 +55,12 @@ function Snippet({ node, children }: { node?: Element; children?: React.ReactNod
   const classes = Array.isArray(code.properties.className) ? code.properties.className : [];
   const shell = classes.includes('language-sh') || text.startsWith('d6s ');
   const prompt = classes.includes('language-prompt');
-  const label = prompt ? 'Prompt' : shell ? 'Shell' : 'd6s';
+  const grammar = classes.includes('language-ebnf');
+  const label = prompt ? 'Prompt' : shell ? 'Shell' : grammar ? 'EBNF' : 'd6s';
   return <div className="snippet">
     <div><span>{label}</span><Copy text={text} target="">Copy</Copy></div>
     <pre tabIndex={0} className={prompt ? 'prompt' : undefined}>
-      {prompt || shell ? <code>{text}</code> : <Source text={text} />}
+      {prompt || shell || grammar ? <code>{text}</code> : <Source text={text} />}
     </pre>
   </div>;
 }
