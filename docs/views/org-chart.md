@@ -1,6 +1,6 @@
 # Organisation chart
 
-Place the root at the top and each generation on its own row. Nodes can represent people, components or work items. Add a description for responsibilities or a contact.
+Place the root at the top. In wide charts, reports stack under each team lead. Indentation shows the reporting level. Nodes can represent people, components or work items. Add a description for responsibilities or a contact.
 
 Use [the tree syntax](../kinds/tree.md). Remove `view: org-chart` to see the same data in the default layout.
 

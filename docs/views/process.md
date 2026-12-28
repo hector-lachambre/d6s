@@ -1,6 +1,6 @@
 # Process steps
 
-Follow the arrows from one step or event to the next. The enclosing lane determines the row. Each step occupies one column. Use the default layout for branches, cycles and phases.
+Follow the arrows from one step or event to the next. Short workflows run from left to right with one row per owner. Long workflows run from top to bottom when a column per owner takes less space. Use the default layout for branches, cycles and phases.
 
 Use [the swimlane syntax](../kinds/swimlane.md). Remove `view: process` to see the same data in the default layout.
 

@@ -122,27 +122,59 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let steps = sequence(diagram)?;
     let columns: Vec<_> = steps.iter().enumerate().map(|(rank, step)| Column::new(rank, step, fonts)).collect();
     let widest = columns.iter().map(|column| column.width(fonts)).fold(NARROWEST_COLUMN, f64::max);
-    let count = columns.len() as f64;
+    // Balance the rows so a final step never sits alone when there is room to pair it.
+    let pitch = widest + COLUMN_GAP;
+    let capacity = (1360.0 / pitch).floor().max(1.0) as usize;
+    let count = columns.len().div_ceil(columns.len().div_ceil(capacity));
     let mut canvas = Canvas::new(theme, fonts);
-    let (width, top) = canvas.header(diagram, (widest + COLUMN_GAP) * count);
-    let has_icons = steps.iter().any(|step| step.node.icon.is_some());
-    let y = top + 38.0 + if has_icons { ICONS } else { 0.0 };
-    let center = |rank: usize| Point::new(MARGIN + (rank as f64 + 0.5) * (width - 2.0 * MARGIN) / count, y);
-    let mut bottom = y;
-    for (rank, column) in columns.iter().enumerate() {
-        let at = center(rank);
-        column.draw_icon(&mut canvas, Point::new(at.x, top + 30.0));
-        if let Some(edge) = column.step.next {
-            let next = center(rank + 1);
-            let start = Point::new(at.x + column.diameter / 2.0, y);
-            let end = Point::new(next.x - columns[rank + 1].diameter / 2.0, y);
-            canvas.link(&Link::angular(&[start, end], 0.0, edge.dashed, false));
+    let (width, top) = canvas.header(diagram, pitch * count as f64);
+    let spacing = (width - 2.0 * MARGIN) / count as f64;
+    let mut previous_y = top;
+    let mut bottom = top;
+    for (row, group) in columns.chunks(count).enumerate() {
+        let icons = group.iter().any(|column| column.step.node.icon.is_some());
+        let y = bottom + 38.0 + if icons { ICONS } else { 0.0 };
+        let center = |i: usize| Point::new(MARGIN + (i as f64 + 0.5) * spacing, y);
+        let first = row * count;
+        if first > 0 {
+            let previous = &columns[first - 1];
+            let edge = previous.step.next.expect("consecutive rows are linked");
+            let from = Point::new(center(count - 1).x + previous.diameter / 2.0, previous_y);
+            let to = Point::new(center(0).x - group[0].diameter / 2.0, y);
+            let turn = bottom - 42.0;
+            let (left, right) = (MARGIN / 2.0, width - MARGIN / 2.0);
+            let route = [
+                from,
+                Point::new(right, from.y),
+                Point::new(right, turn),
+                Point::new(left, turn),
+                Point::new(left, y),
+                to,
+            ];
+            canvas.link_in(&Link::angular(&route, 16.0, edge.dashed, false), &theme.link, 1.8);
             if let Some(label) = &edge.label {
-                let middle = Point::new((at.x + next.x) / 2.0, y - 12.0);
-                canvas.text(label, middle, LABEL, &theme.secondary, Anchor::Middle);
+                canvas.text(label, Point::new(width / 2.0, turn - 12.0), LABEL, &theme.secondary, Anchor::Middle);
             }
         }
-        bottom = bottom.max(column.draw(&mut canvas, at));
+        let icon_y = bottom + 30.0;
+        for (i, column) in group.iter().enumerate() {
+            let at = center(i);
+            column.draw_icon(&mut canvas, Point::new(at.x, icon_y));
+            if let (Some(next), Some(edge)) = (group.get(i + 1), column.step.next) {
+                let start = Point::new(at.x + column.diameter / 2.0, y);
+                let end = Point::new(center(i + 1).x - next.diameter / 2.0, y);
+                canvas.link(&Link::angular(&[start, end], 0.0, edge.dashed, false));
+                if let Some(label) = &edge.label {
+                    let middle = Point::new((at.x + center(i + 1).x) / 2.0, y - 12.0);
+                    canvas.text(label, middle, LABEL, &theme.secondary, Anchor::Middle);
+                }
+            }
+            bottom = bottom.max(column.draw(&mut canvas, at));
+        }
+        previous_y = y;
+        if first + group.len() < columns.len() {
+            bottom += 82.0;
+        }
     }
     Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN - 14.0 }))
 }
