@@ -31,24 +31,57 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         if team.iter().all(|&id| tree.children[id].is_empty()) { PEOPLE_GAP } else { TEAM_GAP }
     };
     // Parents come before their children, so widths go up the tree and places go down.
+    let before = |child| if tree.is_leaf(child) { 12.0 } else { 22.0 };
+    let mut heights = vec![card.height; diagram.nodes.len()];
     let mut widths = vec![card.width; diagram.nodes.len()];
     for (id, team) in tree.children.iter().enumerate().rev().filter(|(_, team)| !team.is_empty()) {
+        heights[id] += team.iter().map(|&child| heights[child] + before(child)).sum::<f64>();
         widths[id] = team.iter().map(|&id| widths[id]).sum::<f64>() + gap(team) * (team.len() - 1) as f64;
     }
+    // Keep small teams on one level. Stack reports when a row of leaves would dominate the page.
+    let indent = 24.0;
+    let team_width = card.width + indent * tree.levels().saturating_sub(2) as f64;
+    let pitch = team_width + PEOPLE_GAP;
+    let teams = tree.children[0].len();
+    let compact = pitch * teams as f64 - PEOPLE_GAP + team_width - card.width;
+    let stack = teams > 0 && widths[0] > 1700.0 && compact < widths[0];
     let mut canvas = Canvas::new(theme, fonts);
-    let (width, top) = canvas.header(diagram, widths[0]);
-    let pitch = card.height + LEVEL_GAP;
-    let mut middles = vec![width / 2.0; diagram.nodes.len()];
+    let (width, top) = canvas.header(diagram, if stack { compact } else { widths[0] });
+    let mut centers = vec![Point::new(width / 2.0, top + card.height / 2.0); diagram.nodes.len()];
+    let mut bottom = top;
     for (id, team) in tree.children.iter().enumerate() {
-        let mut left = middles[id] - widths[id] / 2.0;
-        for &member in team {
-            middles[member] = left + widths[member] / 2.0;
-            left += widths[member] + gap(team);
+        let center = centers[id];
+        let area = Rect::centered(center, card.width, card.height);
+        bottom = bottom.max(area.bottom());
+        if stack && id != 0 {
+            // Reserve each child's entire subtree before placing its next sibling.
+            let mut y = area.bottom();
+            let x = area.x + indent / 2.0;
+            for &child in team {
+                y += before(child);
+                centers[child] = Point::new(center.x + indent, y + card.height / 2.0);
+                let bend = Point::new(x, centers[child].y);
+                if team.last() == Some(&child) {
+                    canvas.gap(Point::new(x, area.bottom()), bend, &theme.link, 1.8);
+                }
+                canvas.gap(bend, Point::new(x + indent / 2.0, bend.y), &theme.link, 1.8);
+                y += heights[child];
+            }
+        } else {
+            let mut left = center.x - widths[id] / 2.0;
+            let spacing = gap(team);
+            for (index, &member) in team.iter().enumerate() {
+                let x = if stack {
+                    center.x + (index as f64 - (teams as f64 - 1.0) / 2.0) * pitch
+                } else {
+                    left + widths[member] / 2.0
+                };
+                centers[member] = Point::new(x, center.y + card.height + LEVEL_GAP);
+                left += widths[member] + spacing;
+            }
+            let xs: Vec<_> = team.iter().map(|&member| centers[member].x).collect();
+            draw_lines(&mut canvas, Point::new(center.x, area.bottom()), &xs);
         }
-        let area =
-            Rect::new(middles[id] - card.width / 2.0, top + tree.depths[id] as f64 * pitch, card.width, card.height);
-        let team: Vec<_> = team.iter().map(|&member| middles[member]).collect();
-        draw_lines(&mut canvas, Point::new(middles[id], area.bottom()), &team);
         let highlighted = diagram.nodes[id].highlighted;
         let fill = if highlighted {
             &theme.accent
@@ -60,8 +93,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         canvas.rect(area, 10.0, fill, Some((&theme.outline, 1.6)));
         captions[id].draw(&mut canvas, area.center(), highlighted);
     }
-    let height = top + pitch * tree.levels() as f64 - LEVEL_GAP + MARGIN;
-    Ok(canvas.finish(diagram, Size { width, height }))
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN }))
 }
 
 /// Draws the lines from the bottom of a manager to the middles of their team.

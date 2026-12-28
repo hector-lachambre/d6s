@@ -86,7 +86,17 @@ fn a_theme_only_holds_colours_that_can_be_read() {
         let without = |light: &str| {
             light.lines().filter(|line| !line.starts_with(&format!("{key} "))).collect::<Vec<_>>().join("\n")
         };
-        assert!(refused(key, without).contains("missing field"), "{key}");
+        if key == "blocked" {
+            let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
+            std::fs::write(folder.join("legacy.toml"), without(&light)).unwrap();
+            let options = Options { theme: Some("legacy.toml".to_owned()), ..Options::default() };
+            let board = "kanban \"T\"\ncolumn review { card a [state: blocked] }";
+            let legacy = compile(board, folder, &options).unwrap();
+            assert_eq!(legacy.svg, compile(board, folder, &Options::default()).unwrap().svg);
+            assert!(refused(key, |_| with(key, "\"#CCCCCC\"")).contains("hard to read: `blocked`"));
+        } else {
+            assert!(refused(key, without).contains("missing field"), "{key}");
+        }
     }
     assert!(refused("group", |light| light.replacen("groups = [", "groups = [\"blue\", ", 1)).contains("`groups` is"));
     assert!(refused("pale", |_| with("ink", "\"#CCCCCC\"")).contains("hard to read: `ink`"));

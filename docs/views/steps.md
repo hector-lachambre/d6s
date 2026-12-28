@@ -1,6 +1,6 @@
 # Numbered steps
 
-Follow a single path of steps and events. Arrows determine the order, even when the declarations are out of sequence. Labels and dashed links are optional. Use the default layout for groups, branches and cycles.
+Follow a single path of steps and events. Long paths wrap into rows, with a return arrow to the first step of the next row. Arrows determine the order, even when the declarations are out of sequence. Labels and dashed links are optional. Use the default layout for groups, branches and cycles.
 
 Use [the flowchart syntax](../kinds/flowchart.md). Remove `view: steps` to see the same data in the default layout.
 

@@ -84,3 +84,65 @@ fn wide_nested_siblings_wrap_without_losing_children() {
     let source = d6s::starter_view("tree", "nested").unwrap();
     drawn(&source.replace("Release environment", &"R".repeat(62))).unwrap();
 }
+
+#[test]
+fn wrapped_steps_keep_every_link_and_label() {
+    let mut source = String::from("flowchart \"T\" [view: steps, theme: dark]");
+    for i in 0..14 {
+        source.push_str(&format!(
+            "\nstep s{i} [icon: file, description: \"A detailed description spread over several lines\"]"
+        ));
+        if i > 0 {
+            source.push_str(&format!("\ns{} ..> s{i} \"Link {i}\"", i - 1));
+        }
+    }
+    let svg = drawn(&source).unwrap();
+    let (size, texts) = common::texts(&svg);
+    assert!(size.width() < 1500.0);
+    assert_eq!(texts.iter().filter(|t| t.content.starts_with("Link ")).count(), 13);
+    assert_eq!(svg.matches("stroke-dasharray=").count(), 13);
+    let at = |s| texts.iter().find(|t| t.content == s).unwrap().area.top();
+    assert!(at("14") > at("01"));
+}
+
+#[test]
+fn long_processes_keep_owners_in_columns_and_actions_in_order() {
+    let mut source = String::from("swimlane \"T\" [view: process]\nlane a [icon: person] {");
+    for i in 0..10 {
+        if i == 5 {
+            source.push_str("\n}\nlane b {");
+        }
+        source.push_str(&format!("\nstep s{i} [description: \"Details\"]"));
+    }
+    source.push_str("\n}");
+    for i in 1..10 {
+        source.push_str(&format!("\ns{} ..> s{i} \"Handoff {i}\"", i - 1));
+    }
+    let svg = drawn(&source).unwrap();
+    let (size, texts) = common::texts(&svg);
+    assert!(size.width() < size.height());
+    assert_eq!(svg.matches("stroke-dasharray=").count(), 9);
+    assert_eq!(texts.iter().filter(|t| t.content.starts_with("Handoff ")).count(), 9);
+    let at = |s| texts.iter().find(|t| t.content == s).unwrap().area;
+    assert!(at("S0").bottom() < at("S1").top());
+    assert!(at("S4").right() < at("S5").left());
+}
+
+#[test]
+fn wide_teams_stack_reports_without_overlapping_siblings() {
+    let mut source = String::from("tree \"T\" [view: org-chart]\nnode root {");
+    for i in 0..5 {
+        source.push_str(&format!("\nnode team{i} {{"));
+        for j in 0..4 {
+            source.push_str(&format!("\nnode n{i}x{j} {{ node m{i}x{j} [description: \"Team member\"] }}"));
+        }
+        source.push_str("\n}");
+    }
+    let svg = drawn(&format!("{source}\n}}")).unwrap();
+    let (size, texts) = common::texts(&svg);
+    assert!(size.width() < 1700.0);
+    assert_eq!(texts.iter().filter(|t| t.content == "Team member").count(), 20);
+    let at = |s| texts.iter().find(|t| t.content == s).unwrap().area;
+    assert!(at("M0x0").bottom() < at("N0x1").top());
+    assert!(at("Team0").right() < at("Team1").left());
+}

@@ -82,3 +82,45 @@ fn empty_content_is_explicit() {
     assert!(one.contains(">Support<"));
     assert_eq!(one.matches("<rect ").count(), none.matches("<rect ").count() + 1);
 }
+
+#[test]
+fn blocked_cards_keep_the_status_above_the_details() {
+    for options in ["theme: light", "theme: dark", "theme: dark, language: fr"] {
+        for highlight in ["", ", highlight"] {
+            let input = format!(
+                r#"kanban "Release" [{options}]
+column review "Final acceptance testing" [limit: 1] {{
+  card docs [state: blocked{highlight}, description: "Pending approval"]
+  card build [state: blocked]
+  card reviewnotes [state: waiting]
+  card signoff [state: done]
+}}"#
+            );
+            let svg = drawn(&input).unwrap();
+            let label = if options.contains("language: fr") { "Bloqué" } else { "Blocked" };
+            let (_, texts) = common::texts(&svg);
+            let badges: Vec<_> = texts.iter().filter(|t| t.content == label).collect();
+            assert_eq!(badges.len(), 2);
+            let reason = texts.iter().find(|t| t.content == "Pending approval").unwrap();
+            assert!(badges[0].area.bottom() < reason.area.top());
+            assert_eq!(badges[0].color, badges[1].color);
+            assert_ne!(badges[0].color, reason.color);
+            assert_eq!(svg.matches("<ellipse ").count(), 2);
+            assert!(svg.contains(">4 / 1 !<"));
+        }
+    }
+}
+
+#[test]
+fn long_column_titles_only_expand_their_own_column() {
+    let source = r#"kanban "Release"
+column review "Review and final acceptance testing" {
+  card permit [description: "Missing departure permits"]
+}"#;
+    let single = drawn(source).unwrap();
+    let pair = drawn(&format!("{source}\ncolumn done {{\n}}")).unwrap();
+    assert!(pair.contains(">Missing departure permits<"));
+    let width = |svg| common::texts(svg).0.width();
+    // The second column only adds its minimum width and the gap, rounded to the page grid.
+    assert!((width(&pair) - width(&single) - 308.0).abs() < 8.0);
+}
