@@ -261,6 +261,7 @@ fn a_blank_title_is_refused_where_it_is_written() {
         ("architecture \"T\"\nservice a \" \"", 2, "the title of `a` is empty"),
         ("architecture \"T\"\ngroup g \"\" {\nservice a\n}", 2, "the title of `g` is empty"),
         ("entities \"T\"\nentity a \"\"", 2, "the title of `a` is empty"),
+        ("quadrant \"T\"\naxis a [from: \"\", to: \"high\"]", 2, "this end of the axis has no name"),
         ("classes \"T\"", 0, "the diagram has no element"),
         ("entities \"T\"", 0, "the diagram has no element"),
     ] {
