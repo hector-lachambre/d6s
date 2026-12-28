@@ -16,6 +16,7 @@ export interface Diagnostic {
 
 export interface Drawing {
   svg: string;
+  interactive: string | null;
   canvas: string;
   theme: Theme;
   lock: string | null;

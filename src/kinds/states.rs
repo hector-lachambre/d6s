@@ -58,7 +58,7 @@ const GRAMMAR: Grammar = Grammar {
 };
 
 const STATE: Keyword = Keyword {
-    options: &[DESCRIPTION, HIGHLIGHT],
+    options: &[DESCRIPTION, HIGHLIGHT, TOOLTIP, HREF],
     ..element("state", Role::State, Icon::None, "A state that the object can be in")
 };
 

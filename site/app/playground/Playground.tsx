@@ -35,11 +35,13 @@ interface WorkspaceProps {
   samples: Sample[];
   active: DocumentState;
   compiler: Compiler;
+  explore: boolean;
+  setExplore: (enabled: boolean) => void;
   select: (sample: Sample, theme: ThemeChoice) => void;
   open: (filename: string, source: string) => void;
 }
 
-function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) {
+function Workspace({ samples, active, compiler, explore, setExplore, select, open }: WorkspaceProps) {
   const { sample, shared } = active;
   const [source, setSource] = useState(active.initial);
   const [theme, setTheme] = useState(active.theme);
@@ -56,14 +58,6 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
-
-  useEffect(() => {
-    function close(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open], :popover-open')) setExpanded(false);
-    }
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
-  }, []);
 
   const change = useCallback((text: string) => {
     setSource(text);
@@ -102,7 +96,7 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
         <Link href={doc()} aria-label="Docs" title="Documentation"><BookOpen /><span>Docs</span></Link>
         <button onClick={share} disabled={source.length > maxLength} aria-label="Copy share link"
           title="Copy a link containing the full source"><Link2 /><span>Share</span></button>
-        <Export file={filename} source={source} svg={busy || error ? undefined : drawing?.svg} notify={notify} />
+        <Export file={filename} source={source} drawing={busy || error ? undefined : drawing} notify={notify} />
       </nav>
     </header>
     <main style={{ '--width': width + '%' } as React.CSSProperties}>
@@ -110,7 +104,7 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
         onChange={change} open={open} notify={notify} copy={() => copy(source, 'Source copied')}
         error={!!error} messages={messages} retry={retry} />
       <Divider width={width} setWidth={setWidth} />
-      <Preview preview={preview} transition={original ? transition : undefined}
+      <Preview explore={explore} setExplore={setExplore} preview={preview} transition={original ? transition : undefined}
         drawing={drawing} busy={busy} error={!!error} theme={theme} setTheme={setTheme} expanded={expanded} setExpanded={setExpanded} />
     </main>
     <div role="status" className="toast">{notice}</div>
@@ -123,12 +117,13 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
 
 function Documents({ samples }: { samples: Sample[] }) {
   const [compiler] = useState(createCompiler);
+  const [explore, setExplore] = useState(true);
   useEffect(() => () => compiler.stop(), [compiler]);
 
   const { active, files, select, open } = useDocuments(samples);
   const key = active.shared ? 'shared:' + active.theme + ':' + active.initial : active.sample.file;
   return <Workspace key={key} active={active} compiler={compiler} samples={[...files, ...samples]}
-    select={select} open={open} />;
+    explore={explore} setExplore={setExplore} select={select} open={open} />;
 }
 
 // Only the browser has the URL fragment and session drafts. Hydrate the static

@@ -22,6 +22,7 @@ d6s watch tests.d6s
 
 | Option | Effect |
 | --- | --- |
+| `--interactive` | Also write an [interactive SVG](language.md#interactive-svg) for supported layouts. |
 | `--scale 3` | Render three pixels per SVG unit in the PNG. The default is two. |
 | `--theme dark` | Override the source theme. Accepts `light`, `dark` or a [theme file](language.md#themes). |
 | `--recompose` | Compute the [layout](composition.md) again instead of reusing the lock file. |

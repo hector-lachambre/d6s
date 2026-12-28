@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { chromium } from 'playwright-core';
+import { chromium, type Page } from 'playwright-core';
 
 const base = (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/';
 const root = resolve('out');
@@ -198,6 +198,8 @@ test('the exported playground edits, shares and downloads diagrams locally', asy
   await page.locator('figure a[href*="example=registration-funnel"]').first().click();
   await page.locator('.canvas img[src^="blob:"]').waitFor();
   assert.ok(page.url().endsWith('/playground/?example=registration-funnel'));
+  assert.equal(await button('Interactive preview').count(), 0);
+  assert.equal(await page.locator('iframe.interactive-preview').count(), 0);
   const src = await image.getAttribute('src');
   await replace('architecture "Test"\nservice api\napi -> missing');
   await page.locator('.diagnostics button').click();
@@ -247,6 +249,7 @@ test('the exported playground edits, shares and downloads diagrams locally', asy
   await page.press('.picker input', 'Enter');
   await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
   await ready();
+  await page.locator('iframe.interactive-preview').waitFor();
   await page.reload();
   await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
   await ready();
@@ -323,4 +326,145 @@ test('the playground retries failed downloads and preserves the last valid theme
   assert.equal(await page.locator('.diagnostics button').count(), 0);
   assert.equal(await drawing.getAttribute('data-theme'), 'light');
   assert.ok(await page.locator('.canvas img').isVisible());
+});
+
+// Click through the parent document without injecting scripts into the sandboxed SVG.
+async function selectElement(page: Page, name: string, label?: string) {
+  const target = 'a.pick[aria-label="' + name + '"]';
+  const selector = label ?? target;
+  await page.waitForFunction(selector =>
+    document.querySelector('iframe')?.contentDocument?.querySelector(selector) != null, selector);
+  const point = await page.locator('iframe.interactive-preview').evaluate((frame: HTMLIFrameElement, selector) => {
+    const box = frame.getBoundingClientRect();
+    const node = frame.contentDocument!.querySelector(selector)!.getBoundingClientRect();
+    return { x: box.x + node.x + node.width / 2, y: box.y + node.y + node.height / 2 };
+  }, selector);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(selector =>
+    document.querySelector('iframe')?.contentDocument?.querySelector(selector + ':target') != null, target);
+}
+
+test('selection preserves the contrast of highlighted shapes and change signs', async t => {
+  const { page, errors } = await openBrowser(t);
+  await page.goto(url + 'playground/?example=order-processing');
+  await page.locator('iframe.interactive-preview').waitFor();
+  for (const [name, source, label] of [
+    ['Storage', 'architecture "Test"\nstore storage "Storage" [highlight]'],
+    ['Added', 'architecture "Test" [delta]\nservice api "Added" [added]'],
+    ['Draft → Draft', 'states "Test" [delta]\nstate draft "Draft"\ndraft -> draft "Retry" [added]',
+      'a.pick[href^="#d6s-e"] > rect + path[fill="none"]'],
+  ]) {
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(source);
+    const detail = label ?? 'a[aria-label="' + name + '"] > path[fill="none"]';
+    await page.waitForFunction(selector =>
+      document.querySelector('iframe')?.contentDocument?.querySelector(selector) != null, detail);
+    const stroke = () => page.evaluate(selector =>
+      getComputedStyle(document.querySelector('iframe')!.contentDocument!.querySelector(selector)!).stroke, detail);
+    const original = await stroke();
+    await selectElement(page, name, label);
+    assert.equal(await stroke(), original, name);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('interactive previews select neighbours and export a standalone SVG without scripts', async t => {
+  const { page, errors } = await openBrowser(t);
+  await page.goto(url + 'playground/?example=order-processing');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const toggle = button('Interactive preview');
+  const preview = page.locator('iframe.interactive-preview');
+  await preview.waitFor();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+  assert.ok(!(await preview.getAttribute('sandbox'))?.includes('allow-scripts'));
+  await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.querySelector('a.pick') != null);
+  await button('Full screen').click();
+  await selectElement(page, 'API gateway');
+  await page.keyboard.press('Escape');
+  await button('Full screen').waitFor();
+  await button('Zoom in').click();
+  assert.equal(await page.textContent('.zoom-controls output'), '125%');
+  const viewport = page.locator('.interactive-viewport');
+  assert.ok(await viewport.evaluate(el => el.scrollLeft > 0 && el.scrollTop > 0));
+  const position = () => viewport.evaluate(el => [el.scrollLeft, el.scrollTop]);
+  const centre = await position();
+  await selectElement(page, 'Order service');
+  assert.deepEqual(await position(), centre);
+  await button('Zoom in').click();
+  await viewport.evaluate(el => el.scrollTo(el.scrollWidth, el.scrollHeight));
+  await button('Zoom out').click();
+  assert.deepEqual(await position(), await viewport.evaluate(el =>
+    [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]));
+  await button('Fit diagram').click();
+  assert.equal(await preview.evaluate((frame: HTMLIFrameElement) =>
+    frame.contentDocument?.querySelector(':target')?.getAttribute('aria-label')), 'Order service');
+  await button('Export').click();
+  const plain = page.waitForEvent('download');
+  await button('SVG').click();
+  const staticFile = await plain;
+  assert.equal(staticFile.suggestedFilename(), 'order-processing.svg');
+  assert.doesNotMatch(Buffer.concat(await (await staticFile.createReadStream()).toArray()).toString(), /:target|<a /);
+  await button('Export').click();
+  const download = page.waitForEvent('download');
+  await button('Interactive SVG').click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), 'order-processing.interactive.svg');
+  const svg = Buffer.concat(await (await file.createReadStream()).toArray()).toString();
+  assert.match(svg, /:target/);
+  assert.doesNotMatch(svg, /<script|\son\w+=|href="javascript:/i);
+  await toggle.click();
+  await page.locator('.canvas img[src^="blob:"]').waitFor();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(await preview.count(), 0);
+  await button('Examples').click();
+  await page.fill('.picker input', 'order-lifecycle');
+  await page.press('.picker input', 'Enter');
+  await page.waitForSelector('.editor-pane h2:has-text("order-lifecycle.d6s")');
+  await page.locator('.canvas img[src^="blob:"]').waitFor();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+  await toggle.click();
+  await selectElement(page, 'Draft');
+  // Exercise the downloaded document independently of the playground and its sandbox.
+  await page.route(url + 'interactive.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await page.goto(url + 'interactive.svg');
+  const node = (name: string) => page.locator('a.pick[aria-label="' + name + '"]');
+  const opacity = (name: string) => node(name).evaluate(element => getComputedStyle(element).opacity);
+  const clear = page.getByRole('link', { name: 'Clear selection' });
+  assert.equal(await clear.count(), 0);
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('a.pick:focus-visible').count());
+  await page.locator('a.pick:focus-visible').blur();
+  const gateway = node('API gateway');
+  await gateway.hover();
+  assert.equal(await opacity('Web shop'), '1');
+  assert.equal(await opacity('Order service'), '1');
+  assert.ok(Number(await opacity('Order events')) < 0.5);
+  await gateway.click();
+  await page.locator('a:target').waitFor();
+  assert.equal(await gateway.evaluate(element => getComputedStyle(element).outlineStyle), 'none');
+  assert.equal(await gateway.locator('rect[fill="transparent"]').evaluate(element => getComputedStyle(element).stroke), 'none');
+  await node('Order events').hover();
+  assert.ok(Number(await opacity('Order events')) < 0.5);
+  await node('Order events').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('a.pick:focus-visible').evaluate(el => getComputedStyle(el).opacity), '1');
+  await clear.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('a:target').waitFor({ state: 'detached' });
+  assert.equal(await clear.count(), 0);
+  const label = page.getByText('POST /orders', { exact: true });
+  await label.hover();
+  assert.equal(await opacity('API gateway'), '1');
+  assert.equal(await opacity('Order service'), '1');
+  assert.ok(Number(await opacity('Web shop')) < 0.5);
+  await label.click();
+  await clear.waitFor();
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await clear.count(), 0);
+  assert.equal(await opacity('Web shop'), '1');
+  await page.emulateMedia({ media: 'screen' });
+  await clear.click();
+  await page.locator('a:target').waitFor({ state: 'detached' });
+  assert.deepEqual(errors, []);
 });

@@ -55,20 +55,41 @@ pub struct Compiled {
 
 /// Compiles a source to a standalone SVG. Theme and icon files are looked up from `base`.
 pub fn compile(source: &str, base: &Path, options: &Options) -> Result<Compiled> {
-    compile_with_theme(source, base, options).map(|(drawing, _)| drawing)
+    compile_with_theme(source, base, options, false).map(|result| result.drawing)
 }
 
-// The browser also needs the resolved canvas colour, including the theme selected in the source.
-fn compile_with_theme(source: &str, base: &Path, options: &Options) -> Result<(Compiled, Theme)> {
+/// Compile both SVGs using one composition. Fixed layouts without interactive support return no second drawing.
+pub fn compile_interactive(source: &str, base: &Path, options: &Options) -> Result<(Compiled, Option<String>)> {
+    compile_with_theme(source, base, options, true).map(|result| (result.drawing, result.interactive))
+}
+
+struct Output {
+    drawing: Compiled,
+    interactive: Option<String>,
+    #[cfg(target_arch = "wasm32")]
+    theme: Theme,
+}
+
+fn compile_with_theme(source: &str, base: &Path, options: &Options, interactive: bool) -> Result<Output> {
     let (diagram, theme, fonts) = read(source, base, options.theme.as_deref())?;
-    let (svg, lock) = match diagram.renderer() {
-        Some(render) => (render(&diagram, &theme, &fonts)?, None),
+    let (svg, lock, interactive) = match diagram.renderer() {
+        Some(render) => {
+            let svg = render(&diagram, &theme, &fonts)?;
+            let extra = diagram.kind.interactive.filter(|_| interactive && diagram.view.is_none());
+            (svg, None, extra.map(|draw| draw(&diagram, &theme, &fonts)).transpose()?)
+        }
         None => {
             let Composition { contents, drawing, lock } = compose(source, &diagram, &fonts, options)?;
-            (graph::render(&diagram, &drawing, &contents, &theme, &fonts), lock)
+            let draw = |active| graph::render(&diagram, &drawing, &contents, &theme, &fonts, active);
+            (draw(false), lock, interactive.then(|| draw(true)))
         }
     };
-    Ok((Compiled { svg, warnings: warnings(&diagram), lock }, theme))
+    Ok(Output {
+        drawing: Compiled { svg, warnings: warnings(&diagram), lock },
+        interactive,
+        #[cfg(target_arch = "wasm32")]
+        theme,
+    })
 }
 
 /// What can be said about a source without composing it, which takes no time: everything but what a `grid` makes impossible

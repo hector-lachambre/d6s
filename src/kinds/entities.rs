@@ -45,7 +45,7 @@ const GRAMMAR: Grammar = Grammar {
             "entity",
             "entity customer { … }",
             "A table, with a field on each line between the braces, or only the name of an entity",
-            &[DESCRIPTION, HIGHLIGHT],
+            &[DESCRIPTION, HIGHLIGHT, TOOLTIP, HREF],
             entity,
         ),
         GROUP,

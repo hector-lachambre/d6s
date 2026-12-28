@@ -1,0 +1,15 @@
+dependency "Documentation build" [theme: dark, subtitle: "Each arrow points to an imported package"]
+
+package site "Website"
+package cli "CLI"
+package renderer "Renderer" [tooltip: "Converts parsed documents to HTML."]
+package search "Search index"
+package parser "Parser"
+external markdown "CommonMark" [href: "https://spec.commonmark.org/", tooltip: "Read the Markdown specification."]
+external tokenizer "Tokenizer"
+
+site -> renderer, search
+cli -> renderer
+renderer -> parser
+search -> parser, tokenizer
+parser -> markdown

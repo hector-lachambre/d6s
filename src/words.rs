@@ -11,6 +11,7 @@ pub enum Language {
 /// One of these for each language.
 #[derive(Debug)]
 pub struct Words {
+    pub clear_selection: &'static str,
     pub months: [&'static str; 12],
     pub short_months: [&'static str; 12],
     pub first_of_month: &'static str,
@@ -63,6 +64,7 @@ pub struct Words {
 }
 
 const ENGLISH: Words = Words {
+    clear_selection: "Clear selection",
     months: [
         "January",
         "February",
@@ -119,6 +121,7 @@ const ENGLISH: Words = Words {
 };
 
 const FRENCH: Words = Words {
+    clear_selection: "Effacer la sélection",
     months: [
         "janvier",
         "février",

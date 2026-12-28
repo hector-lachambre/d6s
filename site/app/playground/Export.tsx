@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { ChevronDown, Download, FileCode2, FileImage, FileText } from 'lucide-react';
+import { ChevronDown, Download, FileCode2, FileImage, FileText, MousePointerClick } from 'lucide-react';
+import type { Drawing } from '../../worker/protocol';
 
 async function png(svg: Blob) {
   const image = new Image();
@@ -20,24 +21,25 @@ async function png(svg: Blob) {
   }
 }
 
-export default function Export({ file, source, svg, notify }: {
+export default function Export({ file, source, drawing, notify }: {
   file: string;
   source: string;
-  svg?: string;
+  drawing?: Drawing;
   notify: (message: string) => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
 
-  async function save(extension: 'svg' | 'png' | 'd6s') {
+  async function save(extension: 'svg' | 'interactive.svg' | 'png' | 'd6s') {
     menu.current?.hidePopover();
     try {
       let blob: Blob;
       if (extension === 'd6s') {
         blob = new Blob([source], { type: 'text/plain;charset=utf-8' });
       } else {
+        const svg = extension === 'interactive.svg' ? drawing?.interactive : drawing?.svg;
         if (!svg) return;
-        const drawing = new Blob([svg], { type: 'image/svg+xml' });
-        blob = extension === 'png' ? await png(drawing) : drawing;
+        const image = new Blob([svg], { type: 'image/svg+xml' });
+        blob = extension === 'png' ? await png(image) : image;
       }
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -52,8 +54,9 @@ export default function Export({ file, source, svg, notify }: {
   return <>
     <button className="export-button" popoverTarget="export-menu" aria-label="Export"><Download /><span>Export</span><ChevronDown /></button>
     <div popover="auto" id="export-menu" ref={menu}>
-      <button disabled={!svg} onClick={() => save('svg')}><FileImage />SVG</button>
-      <button disabled={!svg} onClick={() => save('png')}><FileText />PNG</button>
+      <button disabled={!drawing} onClick={() => save('svg')}><FileImage />SVG</button>
+      {drawing?.interactive && <button onClick={() => save('interactive.svg')}><MousePointerClick />Interactive SVG</button>}
+      <button disabled={!drawing} onClick={() => save('png')}><FileText />PNG</button>
       <button onClick={() => save('d6s')}><FileCode2 />Source (.d6s)</button>
     </div>
   </>;

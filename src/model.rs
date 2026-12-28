@@ -118,6 +118,8 @@ pub struct Node {
     pub role: Role,
     pub title: String,
     pub description: Option<String>,
+    pub tooltip: Option<String>,
+    pub href: Option<String>,
     pub icon: Option<String>,
     /// An explicit `icon: none` also suppresses icons supplied by a view.
     pub icon_hidden: bool,
@@ -147,6 +149,8 @@ impl Node {
             role,
             title,
             description: None,
+            tooltip: None,
+            href: None,
             icon: None,
             icon_hidden: false,
             highlighted: false,
