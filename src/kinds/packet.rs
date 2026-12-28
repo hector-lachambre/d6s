@@ -158,7 +158,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         };
         canvas.rect(area, 0.0, fill, Some((&theme.outline, 1.5)));
         if fits {
-            let at = Point::new(center.x, center.y - 6.0 - 14.0 * lines.len().saturating_sub(1) as f64);
+            let at = Point::new(center.x, center.y - 6.0 - NAME.rise(lines.len()) / 2.0);
             let next = canvas.lines(&lines, at, NAME, ink, Anchor::Middle);
             canvas.text(&range, Point::new(center.x, next), LABEL, detail, Anchor::Middle);
         } else {

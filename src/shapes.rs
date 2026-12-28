@@ -130,7 +130,7 @@ pub fn measure(node: &Node, tightness: f64, text_limit: f64, fonts: &Fonts) -> C
     let description =
         node.description.as_deref().map(|text| fonts.wrap(text, description_style, limit)).unwrap_or_default();
     let width = fonts.widest(&name, NAME).max(fonts.widest(&description, description_style));
-    let extra = 28.0 * (name.len() - 1) as f64 + 24.0 * description.len().saturating_sub(1) as f64;
+    let extra = NAME.rise(name.len()) + description_style.rise(description.len());
     let boxed = |minimal: Size, padding: f64| Size {
         width: ceil8(minimal.width.max(width + 2.0 * padding)),
         height: ceil8(minimal.height + extra),

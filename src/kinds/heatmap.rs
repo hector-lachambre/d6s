@@ -68,7 +68,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
     for (i, col) in cols.iter().enumerate() {
         c.lines(
             col,
-            Point::new(x(i) + step / 2.0, y - 18.0 - (col.len() - 1) as f64 * LABEL.line_height),
+            Point::new(x(i) + step / 2.0, y - 18.0 - LABEL.rise(col.len())),
             LABEL,
             &t.secondary,
             Anchor::Middle,
@@ -77,13 +77,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
     for (j, (_, values)) in series.iter().enumerate() {
         let h = (rows[j].len() as f64 * NAME.line_height + 32.0).max(76.0);
         let middle = y + h / 2.0;
-        c.lines(
-            &rows[j],
-            Point::new(left - 28.0, middle + 8.0 - (rows[j].len() - 1) as f64 * 14.0),
-            NAME,
-            &t.ink,
-            Anchor::End,
-        );
+        c.centered(&rows[j], Point::new(left - 28.0, middle), NAME, &t.ink, Anchor::End);
         for (i, v) in values.iter().enumerate() {
             let ratio = if maximum.is_zero() { 0.0 } else { v.value() / maximum.value() };
             let (fill, ink) = t.heat(ratio);

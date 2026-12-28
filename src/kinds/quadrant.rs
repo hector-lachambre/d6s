@@ -207,7 +207,7 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
 
         let mut canvas = Canvas::new(theme, fonts);
         let (page, top) = canvas.header(diagram, width + 2.0 * (side - MARGIN));
-        let top = top + UNDER_TITLE + LABEL.line_height * (up.high.len() - 1) as f64;
+        let top = top + UNDER_TITLE + LABEL.rise(up.high.len());
         let plot = Plot { frame: Rect::new((page - width) / 2.0, top, width, height), corner };
         settle(&mut marks, &plot);
         let Some(labels) = placement::place(&marks, &spots, |corner| plot.room(corner)) else { continue };
@@ -251,7 +251,7 @@ fn draw_frame(canvas: &mut Canvas, plot: &Plot, names: &[Name]) {
             if corner.is_right { x + width - room / 2.0 } else { x + room / 2.0 },
             if corner.is_top { y + band / 2.0 } else { y + height - band / 2.0 },
         );
-        let first = middle.y + 7.0 - GROUP_TITLE.line_height * (lines.len() - 1) as f64 / 2.0;
+        let first = middle.y + 7.0 - GROUP_TITLE.rise(lines.len()) / 2.0;
         canvas.lines(lines, Point::new(middle.x, first), GROUP_TITLE, ink, Anchor::Middle);
     }
     canvas.rect(plot.frame, RADIUS, "none", Some((&theme.frame, FRAME_WIDTH)));

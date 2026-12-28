@@ -247,6 +247,12 @@ impl<'a> Canvas<'a> {
         format!(r#"font-size="{}" font-weight="{}"{italic}"#, num(style.size), style.weight.css())
     }
 
+    /// Writes lines whose middle is there.
+    pub fn centered(&mut self, lines: &[String], middle: Point, style: Style, color: &str, anchor: Anchor) {
+        let first = middle.y + style.drop() - style.rise(lines.len()) / 2.0;
+        self.lines(lines, Point::new(middle.x, first), style, color, anchor);
+    }
+
     /// Writes lines one under the other and returns the baseline that would come next.
     pub fn lines(&mut self, lines: &[String], mut at: Point, style: Style, color: &str, anchor: Anchor) -> f64 {
         for line in lines {
@@ -367,10 +373,10 @@ impl<'a> Canvas<'a> {
 
         let theme = self.theme;
         self.lines(&title, Point::new(MARGIN, 76.0), TITLE, &theme.ink, Anchor::Start);
-        let mut shift = TITLE.line_height * (title.len() - 1) as f64;
+        let mut shift = TITLE.rise(title.len());
         self.lines(&subtitle, Point::new(MARGIN, 112.0 + shift), SUBTITLE, &theme.secondary, Anchor::Start);
         if !subtitle.is_empty() {
-            shift += 32.0 + SUBTITLE.line_height * (subtitle.len() - 1) as f64;
+            shift += 32.0 + SUBTITLE.rise(subtitle.len());
         }
         if let Some(figure) = figure {
             let right = width - MARGIN;

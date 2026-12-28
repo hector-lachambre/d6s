@@ -289,7 +289,7 @@ fn draw(canvas: &mut Canvas, axis: &Axis, part: &Part) {
     let rule = format!("M{MARGIN} {}H{}", num(part.top), num(axis.right()));
     canvas.path(&rule, "none", Some((&theme.frame, 1.5)));
     let line = part.lanes[0].y;
-    let first = line - GROUP_TITLE.line_height * part.title.len().saturating_sub(1) as f64 / 2.0 + 7.5;
+    let first = line - GROUP_TITLE.rise(part.title.len()) / 2.0 + 7.5;
     canvas.lines(&part.title, Point::new(MARGIN, first), GROUP_TITLE, &theme.ink, Anchor::Start);
 
     for (rank, lane) in part.lanes.iter().enumerate() {

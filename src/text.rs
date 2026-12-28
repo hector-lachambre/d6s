@@ -62,6 +62,19 @@ pub struct Style {
     pub line_height: f64,
 }
 
+impl Style {
+    /// From the first baseline of a text to its last one.
+    pub fn rise(self, lines: usize) -> f64 {
+        self.line_height * lines.saturating_sub(1) as f64
+    }
+
+    /// From the middle of a line to its baseline: half the height of a capital, on whole pixels.
+    pub fn drop(self) -> f64 {
+        const CAPITAL: f64 = 0.728;
+        (self.size * CAPITAL / 2.0).floor()
+    }
+}
+
 pub const TITLE: Style = Style { size: 38.0, weight: Weight::SemiBold, line_height: 48.0 };
 pub const SUBTITLE: Style = Style { size: 20.0, weight: Weight::Regular, line_height: 28.0 };
 pub const GROUP_TITLE: Style = Style { size: 21.0, weight: Weight::SemiBold, line_height: 28.0 };
@@ -82,7 +95,7 @@ pub fn label(crowding: f64) -> Style {
 
 /// Height of a label, from the top of the capitals to the bottom of the descenders.
 pub fn label_height(lines: usize) -> f64 {
-    19.0 + LABEL.line_height * lines.saturating_sub(1) as f64
+    19.0 + LABEL.rise(lines)
 }
 
 pub struct Fonts {
