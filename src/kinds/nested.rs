@@ -1,81 +1,100 @@
 //! Measure subtrees from the leaves up, then draw the parent's frame before the children.
-use super::{View, caption::Caption, nesting::Nesting};
+use super::View;
+use super::caption::Caption;
+use super::nesting::Nesting;
 use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::svg::{Canvas, MARGIN};
 use crate::text::Fonts;
 use crate::theme::Theme;
 
 pub static VIEW: View = View::new("nested", include_str!("../../docs/views/nested.md"), render);
 
+const TEXT_LIMIT: f64 = 320.0;
+const NARROWEST: f64 = 204.0;
 const INSET: f64 = 26.0;
 const GAP: f64 = 16.0;
+/// Children wider than this together are under each other.
+const WIDEST_ROW: f64 = 1280.0;
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let tree = Nesting::new(&d.nodes);
-    let labels: Vec<_> = d.nodes.iter().map(|n| Caption::new(n, f, 320.0)).collect();
-    let mut places = vec![Rect::new(0.0, 0.0, 0.0, 0.0); labels.len()];
-    let mut stacked = vec![false; labels.len()];
-    for (i, children) in tree.children.iter().enumerate().rev() {
-        let mut w = (labels[i].width + 2.0 * INSET).max(204.0);
-        let mut h = labels[i].height + 2.0 * INSET;
+/// The size of an element with everything it holds.
+#[derive(Clone, Copy, Default)]
+struct Measure {
+    size: Size,
+    is_stacked: bool,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let tree = Nesting::new(&diagram.nodes);
+    let captions = Caption::all(diagram, fonts, TEXT_LIMIT);
+    let measures = measures(&tree, &captions);
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, measures[0].size.width);
+    // A parent comes before its children, which its frame would cover otherwise.
+    let mut areas = vec![Rect::default(); captions.len()];
+    areas[0] = Rect::new(MARGIN, top, width - 2.0 * MARGIN, measures[0].size.height);
+    for (id, children) in tree.children.iter().enumerate() {
+        let (area, caption) = (areas[id], &captions[id]);
+        let highlighted = diagram.nodes[id].highlighted;
+        let (fill, outline) = if highlighted {
+            (theme.accent.as_str(), &theme.accent)
+        } else if children.is_empty() {
+            (theme.surface.as_str(), &theme.outline)
+        } else {
+            (theme.group(tree.depths[id] % 2), &theme.outline)
+        };
+        canvas.rect(area, 14.0, fill, Some((outline, 1.8)));
+        let center = Point::new(area.x + INSET + caption.width / 2.0, area.y + INSET + caption.height / 2.0);
+        caption.draw(&mut canvas, center, highlighted);
+        let top = area.y + 2.0 * INSET + caption.height;
+        let room = Rect::new(area.x + INSET, top, area.width - 2.0 * INSET, area.bottom() - top);
+        place(children, &measures, measures[id].is_stacked, room, &mut areas);
+    }
+    Ok(canvas.finish(diagram, Size { width, height: areas[0].bottom() + MARGIN }))
+}
+
+/// Measures the elements from the last one to the first, since a child comes after its parent.
+fn measures(tree: &Nesting, captions: &[Caption]) -> Vec<Measure> {
+    let mut measures = vec![Measure::default(); captions.len()];
+    for (id, children) in tree.children.iter().enumerate().rev() {
+        let caption = &captions[id];
+        let mut size =
+            Size { width: (caption.width + 2.0 * INSET).max(NARROWEST), height: caption.height + 2.0 * INSET };
+        let sizes = || children.iter().map(|&child| measures[child].size);
+        let gaps = children.len().saturating_sub(1) as f64 * GAP;
+        let across = sizes().map(|size| size.width).sum::<f64>() + gaps;
+        let is_stacked = across > WIDEST_ROW;
         if !children.is_empty() {
-            let gaps = (children.len() - 1) as f64 * GAP;
-            let across = children.iter().map(|&id| places[id].width).sum::<f64>() + gaps;
-            stacked[i] = across > 1280.0;
-            let (inner, depth) = if stacked[i] {
+            let (width, height) = if is_stacked {
                 (
-                    children.iter().map(|&id| places[id].width).fold(0.0, f64::max),
-                    children.iter().map(|&id| places[id].height).sum::<f64>() + gaps,
+                    sizes().map(|size| size.width).fold(0.0, f64::max),
+                    sizes().map(|size| size.height).sum::<f64>() + gaps,
                 )
             } else {
-                (across, children.iter().map(|&id| places[id].height).fold(0.0, f64::max))
+                (across, sizes().map(|size| size.height).fold(0.0, f64::max))
             };
-            w = w.max(inner + 2.0 * INSET);
-            h += depth + INSET;
+            size.width = size.width.max(width + 2.0 * INSET);
+            size.height += height + INSET;
         }
-        places[i].width = w;
-        places[i].height = h;
+        measures[id] = Measure { size, is_stacked };
     }
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, places[0].width);
-    places[0].x = MARGIN;
-    places[0].y = top;
-    places[0].width = width - 2.0 * MARGIN;
-    for (i, children) in tree.children.iter().enumerate() {
-        let area = places[i];
-        let active = d.nodes[i].highlighted;
-        let fill = if active {
-            t.accent.as_str()
-        } else if children.is_empty() {
-            &t.surface
+    measures
+}
+
+/// Places the children in the room of their parent: under each other over its width, or in a row that shares what is left.
+fn place(children: &[NodeId], measures: &[Measure], is_stacked: bool, room: Rect, areas: &mut [Rect]) {
+    let taken = children.iter().map(|&child| measures[child].size.width + GAP).sum::<f64>();
+    let share = (room.width + GAP - taken) / children.len() as f64;
+    let (mut x, mut y) = (room.x, room.y);
+    for &child in children {
+        let Size { width, height } = measures[child].size;
+        let width = if is_stacked { room.width } else { width + share };
+        areas[child] = Rect::new(x, y, width, height);
+        if is_stacked {
+            y += height + GAP;
         } else {
-            t.group(tree.depths[i] % 2)
-        };
-        let pen = if active { &t.accent } else { &t.outline };
-        c.rect(area, 14.0, fill, Some((pen, 1.8)));
-        let caption = Point::new(area.x + INSET + labels[i].width / 2.0, area.y + INSET + labels[i].height / 2.0);
-        labels[i].draw(&mut c, caption, active);
-        if children.is_empty() {
-            continue;
-        }
-        let mut x = area.x + INSET;
-        let mut y = area.y + 2.0 * INSET + labels[i].height;
-        let extra = (area.width - 2.0 * INSET + GAP - children.iter().map(|&id| places[id].width + GAP).sum::<f64>())
-            / children.len() as f64;
-        for &id in children {
-            let child = &mut places[id];
-            child.x = x;
-            child.y = y;
-            if stacked[i] {
-                child.width = area.width - 2.0 * INSET;
-                y += child.height + GAP;
-            } else {
-                child.width += extra;
-                x += child.width + GAP;
-            }
+            x += width + GAP;
         }
     }
-    Ok(c.finish(d, Size { width, height: places[0].bottom() + MARGIN }))
 }
