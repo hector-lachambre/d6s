@@ -4,6 +4,10 @@ Write a short description of a photo sharing service, then compile it into an SV
 
 ![Photo sharing](../examples/photo-sharing.svg)
 
+[Open the playground](https://hector-lachambre.github.io/d6s/playground/) to try d6s in your browser. Select **Examples** and search for “Photo sharing” to follow along. Press **Ctrl+Space** in the editor for suggestions. Choose **Export** to save the source, SVG or PNG.
+
+The compiler runs locally. **Share** copies a URL containing the entire source, including comments. Anyone with the link can read it.
+
 ## Install d6s
 
 [Download the CLI](../README.md#installation) for your operating system and processor. Extract the archive and add the folder containing `d6s` (`d6s.exe` on Windows) to your `PATH`. Open a terminal and check the installation.

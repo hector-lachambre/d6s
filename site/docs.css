@@ -1,17 +1,16 @@
 .manual {
   color-scheme: dark;
-  --bg: #071223;
+  --bg: var(--site-bg);
   --panel: #0c1b31;
   --ink: #edf5ff;
   --secondary: #a9bdd6;
   --border: #203650;
   --accent: #82bbff;
   --hover: #112949;
-  --bar: 72px;
-  --gutter: clamp(24px, 4vw, 72px);
+  --bar: var(--header-height);
+  --gutter: var(--nav-gutter);
   font: 16px/1.7 Inter, sans-serif;
   color: #c9d8ea;
-  background: var(--bg);
 }
 
 :where(.manual) {
@@ -39,9 +38,8 @@ header {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
-header > div { height: var(--bar); display: flex; align-items: center; gap: 24px; font-size: 14px }
-.brand { border-left: 1px solid #3b506c; padding-left: 22px; color: var(--ink); font-size: 16px; font-weight: 600 }
-#menu { display: none }
+header > div { height: calc(var(--bar) - 1px); display: flex; align-items: center; gap: 20px; font-size: 14px }
+#menu, #sections .mobile-playground { display: none }
 #search {
   margin-left: auto;
   display: flex;
@@ -65,9 +63,9 @@ kbd { border: 1px solid #3b506c; padding: 0 6px; border-radius: 4px; margin-left
 }
 #sections, aside {
   position: sticky;
-  top: calc(var(--bar) + 1px);
+  top: var(--bar);
   align-self: start;
-  max-height: calc(100dvh - var(--bar) - 1px);
+  max-height: calc(100dvh - var(--bar));
   padding-block: 42px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -75,7 +73,7 @@ kbd { border: 1px solid #3b506c; padding: 0 6px; border-radius: 4px; margin-left
   color: var(--secondary);
   font-size: 14px;
 }
-#sections { border-right: 1px solid var(--border); height: calc(100dvh - var(--bar) - 1px); padding-right: 22px }
+#sections { border-right: 1px solid var(--border); height: calc(100dvh - var(--bar)); padding-right: 22px }
 #sections strong, aside strong { display: block; font-size: 14px; margin-bottom: 9px }
 #sections strong { padding-left: 12px }
 #sections a, summary { display: block; padding: 6px 12px; border-radius: 6px }
@@ -132,7 +130,7 @@ figcaption, .snippet > div, dialog form {
   font-size: 13px;
   color: var(--secondary);
 }
-figcaption { border-top: 1px solid var(--border) }
+figcaption { border-top: 1px solid var(--border); flex-wrap: wrap }
 figcaption :first-child, .snippet span { margin-right: auto }
 .snippet > div { border-bottom: 1px solid var(--border) }
 .snippet button, figcaption a, figcaption button { font-weight: 600; color: var(--accent) }
@@ -183,19 +181,30 @@ input { font: inherit; font-size: 16px; color: var(--ink); flex: 1; background: 
   aside { display: none }
 }
 @media (max-width: 850px) {
-  & { --bar: 62px; --gutter: 5vw }
-  header > div { gap: 14px }
-  .brand { padding-left: 14px; font-size: 15px }
+  header > div { gap: 10px }
   .layout { display: block }
   .home, #sections, #search span, kbd { display: none }
-  #menu { display: block; font-size: 20px; width: 30px }
+  #menu { display: grid; place-items: center; width: 36px; height: 40px }
+  #sections .mobile-playground { display: block; margin-bottom: 16px; color: var(--accent) }
   #search { width: 40px; padding: 0; justify-content: center }
-  #sections.open { display: block; position: fixed; left: 0; z-index: 2; background: var(--bg); width: min(84vw, 310px); padding: 24px; box-shadow: 0 0 0 100vw #01071180 }
+  #sections.open {
+    display: block;
+    position: fixed;
+    right: 0;
+    z-index: 2;
+    width: min(84vw, 310px);
+    padding: 24px;
+    background: var(--bg);
+    border-right: 0;
+    border-left: 1px solid var(--border);
+    box-shadow: 0 0 0 100vw #01071180;
+  }
   main { padding-block: 26px 52px }
   h1 { margin: 12px 0 18px }
   h1 + p { font-size: 17px }
   h2 { font-size: 25px; margin-top: 36px }
-  figcaption, .snippet > div { gap: 14px; padding-inline: 14px }
+  .snippet > div { gap: 14px; padding-inline: 14px }
+  figcaption { gap: clamp(7px, 2.4vw, 14px); padding-inline: 10px; font-size: 12px }
   pre { font-size: 14px; padding: 14px }
 }
 }

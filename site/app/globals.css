@@ -15,9 +15,71 @@
   code.source { white-space: pre-wrap; overflow-wrap: anywhere }
 }
 .notice:empty { display: none }
-body { margin: 0; background: #071223; color-scheme: dark }
+body { margin: 0 }
 body:has(dialog[open]) { overflow: hidden }
 html:has(.manual) { scroll-padding-top: 104px }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing) { scroll-behavior: smooth }
+}
+
+:root {
+  --site-bg: #071223;
+  --header-height: 72px;
+  --nav-gutter: min(5vw, 72px);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  /* Keep the browser canvas opaque while the router swaps the page snapshots. */
+  background: var(--site-bg);
+  color-scheme: dark;
+  view-transition-name: none;
+}
+header .wordmark { display: flex; flex: none; align-items: center }
+header .section-title {
+  color: #edf5ff;
+  border-left: 1px solid #354c67;
+  padding-left: 20px;
+  font: 600 16px/26px Inter, sans-serif;
+  letter-spacing: -.02em;
+}
+@media (max-width: 850px) {
+  :root { --header-height: 60px }
+  header .wordmark img { width: 50px; height: 30px }
+  header .section-title { padding-left: 12px; font-size: 15px }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(terrain) { z-index: -1 }
+  ::view-transition-group(*) {
+    animation-duration: 340ms;
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-old(.page) { animation: depart 105ms ease-in both }
+  ::view-transition-new(.page) { animation: arrive 240ms 90ms var(--ease-out) both }
+  ::view-transition-group(wordmark) { z-index: 2 }
+  ::view-transition-group(.diagram) { z-index: 1 }
+  ::view-transition-old(.diagram), ::view-transition-new(.diagram) {
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  ::view-transition-old(.diagram) { animation: depart 90ms 135ms ease-out both }
+  ::view-transition-new(.diagram) {
+    mask: linear-gradient(90deg, black 44%, transparent 56%) 0 0 / 240% 100%;
+    animation: redraw 210ms 15ms ease-in-out both;
+  }
+  @keyframes redraw { from { mask-position: 100% 0 } }
+  @keyframes depart { to { opacity: 0 } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(10px) } }
+  @supports not (view-transition-name: page) {
+    .landing .hero, .playground main { animation: arrive 190ms var(--ease-out) }
+  }
+  .manual :is(#content, aside) { animation: arrive 190ms var(--ease-out) }
+  .manual #sections.open { animation: open-menu 180ms var(--ease-out) }
+  @keyframes open-menu { from { opacity: 0; transform: translateX(14px) } }
+  :where(header, .actions, #sections, aside, .pagination, .pane-bar, figcaption) :is(a, button, summary) {
+    transition: color 140ms, background-color 140ms, border-color 140ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none }
 }

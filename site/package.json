@@ -3,12 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node prepare.mjs && next dev",
-    "build": "node prepare.mjs && next build",
-    "test": "node --test *.test.cjs",
-    "test:browser": "node --test router.test.mjs"
+    "prepare:site": "node prepare-compiler.ts && tsc -p tsconfig.worker.json && node prepare.ts",
+    "dev": "npm run prepare:site && next dev",
+    "build": "npm run prepare:site && next build",
+    "typecheck": "node prepare-compiler.ts && next typegen && tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "test": "node --test docs.test.ts film.test.ts playground.test.ts",
+    "test:browser": "node --test router.test.ts"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@lezer/highlight": "1.2.5",
+    "lucide-react": "1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -17,6 +26,12 @@
     "three": "0.188.0"
   },
   "devDependencies": {
-    "playwright-core": "1.66.1"
+    "@types/hast": "3.0.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3"
   }
 }

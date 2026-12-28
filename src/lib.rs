@@ -21,6 +21,7 @@ mod model;
 mod numbers;
 mod parser;
 mod phases;
+#[cfg(not(target_arch = "wasm32"))]
 mod png;
 mod pool;
 mod quantity;
@@ -31,12 +32,15 @@ mod table;
 mod text;
 mod theme;
 mod time;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 mod words;
 
 use std::path::Path;
 
 pub use diagnostic::{Diagnostic, Result};
 pub use diff::{Difference, Version, diff};
+#[cfg(not(target_arch = "wasm32"))]
 pub use png::to_png;
 
 use geometry::Size;
@@ -66,6 +70,11 @@ pub struct Compiled {
 
 /// Compiles a source to a standalone SVG. Theme files are looked up from `base`.
 pub fn compile(source: &str, base: &Path, options: &Options) -> Result<Compiled> {
+    compile_with_theme(source, base, options).map(|(drawing, _)| drawing)
+}
+
+// The browser also needs the resolved canvas colour, including the theme selected in the source.
+fn compile_with_theme(source: &str, base: &Path, options: &Options) -> Result<(Compiled, Theme)> {
     let (diagram, theme, fonts) = read(source, base, options.theme.as_deref())?;
     let (svg, lock) = match diagram.renderer() {
         Some(render) => (render(&diagram, &theme, &fonts)?, None),
@@ -74,7 +83,7 @@ pub fn compile(source: &str, base: &Path, options: &Options) -> Result<Compiled>
             (graph::render(&diagram, &drawing, &contents, &theme, &fonts), lock)
         }
     };
-    Ok(Compiled { svg, warnings: warnings(&diagram), lock })
+    Ok((Compiled { svg, warnings: warnings(&diagram), lock }, theme))
 }
 
 /// What can be said about a source without composing it, which takes no time: everything but what a `grid` makes impossible

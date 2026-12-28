@@ -1,10 +1,10 @@
 .landing {
+  position: relative;
+  isolation: isolate;
   font: 16px/1.55 Inter, sans-serif;
   color: var(--ink);
-  background: var(--bg);
   color-scheme: dark;
   --gutter: max(5%, (100% - 1300px)/2);
-  --header-height: 88px;
   --dot: #71acff;
   --dot-link: #5be0ff;
   --dot-primary: #d3efff;
@@ -12,7 +12,7 @@
 
 :where(.landing) {
 &[data-layout=site][data-palette=dark] {
-  --bg: #071223;
+  --bg: var(--site-bg);
   --panel: #10233d;
   --border: #263d5a;
   --blue: #78baff;
@@ -60,30 +60,58 @@ nav a { padding-block: 10px }
 .primary:hover { background: #99cfff }
 
 .hero {
-  position: relative;
-  isolation: isolate;
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, .76fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(min-content, .76fr) minmax(0, 1.35fr);
   gap: clamp(32px, 4vw, 88px);
   padding: clamp(40px, 7vh, 105px) var(--gutter) clamp(108px, 16vh, 182px);
   min-height: min(calc(100svh - var(--header-height)), 934px);
-  background: radial-gradient(ellipse 66% 55% at 15% 104%, #0c3979, transparent);
+}
+.topography {
+  --fold: 100svh;
+  --install: 200svh;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+}
+.topography::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 64% calc(.51 * var(--fold)) at 15% var(--fold), #145aca70, transparent),
+    radial-gradient(ellipse 55% 340px at 97% var(--install), #17489658, transparent),
+    radial-gradient(ellipse 56% 410px at 82% 105%, #14489d6b, transparent);
 }
 .contours {
   position: absolute;
-  inset: calc(-1 * var(--header-height)) 0 0;
+  inset: 0;
   width: 100%;
-  height: calc(100% + var(--header-height));
-  z-index: -1;
-  pointer-events: none;
-  mask-image: linear-gradient(#0006, black 23%, black 88%, transparent),
-    radial-gradient(ellipse 39% 42% at 18% 50%, transparent 32%, black);
+  height: 100%;
+}
+.contours.interactive {
+  background: var(--site-bg);
+  mask-image: radial-gradient(circle closest-side, black 68%, transparent);
+  opacity: 0;
+}
+.contours.interactive.active { opacity: 1 }
+.relief {
+  position: absolute;
+  inset: 0;
+  --intro-mask: radial-gradient(ellipse 39% calc(.39 * var(--fold)) at 19% calc(.54 * var(--fold)), transparent 40%, black);
+  mask-image: var(--intro-mask), linear-gradient(
+    #0006, black calc(.23 * var(--fold)), black calc(.86 * var(--fold)),
+    #0002 calc(var(--fold) + 96px), #0004 calc(var(--install) - 300px),
+    #000c calc(var(--install) - 36px), #0003 calc(var(--install) + 108px),
+    #0004 calc(100% - 214px), #0008 calc(100% - 88px), #0005
+  );
   mask-composite: intersect;
 }
-.contours.interactive:not(.active), .contours:has(+ .interactive.active) { opacity: 0 }
 @media (prefers-reduced-motion: no-preference) {
-  .contours { transition: opacity .16s ease }
+  .topography { view-transition-name: terrain }
+  .contours.interactive { transition: opacity .1s ease-out }
 }
 h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -.058em; max-width: 8ch }
 .intro p {
@@ -119,10 +147,18 @@ h1 { font-size: clamp(56px, 6.65vw, 98px); line-height: 1.015; letter-spacing: -
   display: flow-root;
   border-radius: 15px 15px 0 0;
   padding-inline: clamp(6px, 1vw, 20px);
-  background: radial-gradient(circle, #294263a1 .9px, transparent 1px) center / 21px 21px;
+  background: #08182d radial-gradient(circle, #294263a1 .9px, transparent 1px) center / 21px 21px;
 }
-.stage .diagram-viewport #drawing { background: none; margin-block: clamp(15px, 2.5vh, 34px) }
-.demo .diagram-viewport #drawing { max-height: max(280px, 100svh - 306px) }
+/* Match the exported SVG bounds so the nodes stay aligned as the editor opens. */
+.demo .diagram-viewport {
+  width: 100%;
+  aspect-ratio: 1296 / 776;
+  align-content: center;
+  margin-block: clamp(7px, 1.4vh, 24px);
+  max-height: max(280px, 100svh - 288px);
+}
+.stage .diagram-viewport #drawing { background: none; margin-block: 0 }
+.demo .diagram-viewport #drawing { max-height: inherit }
 #drawing { font-weight: 600; fill: var(--ink) }
 #drawing .diagram-title { font-size: 30px; letter-spacing: -.03em }
 .legend { font-size: 20px; fill: var(--secondary) }
@@ -297,7 +333,7 @@ pre { padding: 26px; overflow: auto; tab-size: 2 }
 }
 
 #examples, #install { padding-block: clamp(60px, 6vw, 96px) }
-#examples { background: #0a192d; border-block: 1px solid #1b3250 }
+#install { padding-inline: var(--gutter) }
 .section-head { margin-bottom: 38px; gap: 16px; flex-wrap: wrap }
 h2 { font-size: clamp(34px, 3.8vw, 54px); line-height: 1.1; letter-spacing: -.05em }
 h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.04em; margin-bottom: 24px }
@@ -337,6 +373,7 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; letter-spacing: -.04
 #kind { display: none }
 figure {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
   border-radius: 15px;
@@ -352,6 +389,7 @@ figure {
   border-radius: 7px;
   padding: 6px 10px;
   font-size: 14px;
+  min-width: 0;
   max-width: 46%;
 }
 @media (max-width: 620px) {
@@ -362,16 +400,17 @@ figure {
 .switch button { width: auto; padding-inline: 14px; height: 34px; font-size: 14px; font-weight: 600; border-radius: 7px }
 .switch [aria-pressed=true] { color: var(--ink); background: #244364 }
 figure .viewport, figure pre { min-width: 0; width: 100%; height: 100%; min-height: 0; contain: size }
-figure .viewport { overflow: auto; color-scheme: light }
-#zoom { display: flex; width: 100%; height: 100%; cursor: zoom-in; background: white }
+figure .viewport { overflow: auto; background: #101925 }
+figure .viewport[data-theme=light] { color-scheme: light; background: white }
+#zoom { display: flex; width: 100%; height: 100%; cursor: zoom-in; background: inherit }
 #zoom:focus-visible { outline-offset: -3px }
 #zoom img { width: 100%; height: 100%; padding: 16px; object-fit: contain }
 #zoom[aria-pressed=true] { width: max-content; min-width: 100%; height: auto; min-height: 100%; cursor: zoom-out }
 #zoom[aria-pressed=true] img { width: auto; height: auto; min-width: 100%; padding: 0 }
 figure pre { background: var(--bg) }
 figure pre:focus-visible { outline-offset: -3px }
-figcaption { border-top: 1px solid var(--border); padding-block: 13px }
-#filename { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+figcaption { border-top: 1px solid var(--border); padding-block: 13px; column-gap: 18px }
+#filename { margin-right: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 
 .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8% }
 .steps p { color: var(--secondary); margin-bottom: 20px }
@@ -399,14 +438,15 @@ footer a:first-child { margin-right: auto }
   .section-head { margin-bottom: 28px }
   .kinds button { min-height: 34px; padding-block: 6px; font-size: 14px }
   .hero { padding-block: 24px 66px }
-  .demo .diagram-viewport #drawing { max-height: max(278px, 100svh - 276px) }
+  .demo .diagram-viewport { max-height: max(278px, 100svh - 258px) }
 }
 @media (max-width: 940px) {
-  & { --header-height: 74px }
   nav { gap: 19px; font-size: 14px }
   .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 40px 4% 78px; gap: 44px; min-height: 0 }
   .intro { text-align: center }
-  .contours { mask-image: linear-gradient(#0004, #0002 27%, black 53%, black 92%, transparent) }
+  .relief {
+    --intro-mask: linear-gradient(#0007, #0002 calc(.27 * var(--fold)), black calc(.53 * var(--fold)));
+  }
   .demo { width: min(100%, 710px) }
   h1 { font-size: min(10vw, 78px); max-width: none }
   .intro p { font-size: 18px; max-width: 49ch; margin: 20px auto 24px; text-wrap: balance }
@@ -446,8 +486,6 @@ footer a:first-child { margin-right: auto }
   .score { margin-inline: auto }
 }
 @media (max-width: 580px) {
-  & { --header-height: 65px }
-  header img { width: 53px; height: auto }
   .download { display: none }
   .hero { gap: 36px; padding: 36px 3% 78px }
   .intro p { font-size: 16px; max-width: 35ch; margin: 16px auto 22px }
@@ -455,6 +493,7 @@ footer a:first-child { margin-right: auto }
   .demo .output { border-radius: 12px }
   .diagram-viewport { border-radius: 11px 11px 0 0 }
   .toolbar, figcaption { padding: 10px 12px; gap: 3px }
+  figcaption { column-gap: 14px }
   .switch button { padding: 0 10px }
   #zoom img { padding: 2px }
   .source .bar { padding: 8px; gap: 2px; font-size: 13px }
@@ -469,7 +508,7 @@ footer a:first-child { margin-right: auto }
 @media (max-width: 370px) {
   .actions a svg { display: none }
   h2 { font-size: 30px }
-  .toolbar { padding-inline: 6px }
+  .toolbar { padding-inline: 6px; gap: 1px }
   .switch button { padding-inline: 6px }
   footer a:first-child { display: none }
 }
