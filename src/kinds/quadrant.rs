@@ -127,7 +127,7 @@ impl Plot {
 /// A mark for each place, with the items that have the same numbers.
 fn marks(diagram: &Diagram) -> Vec<Mark<'_>> {
     let mut places: Vec<(Point, Vec<_>)> = Vec::new();
-    for &(id, score) in &diagram.quadrant.items {
+    for &(id, score) in &diagram.content.get::<Quadrant>().items {
         let item = &diagram.nodes[id];
         match places.iter_mut().find(|(other, _)| *other == score) {
             Some((_, items)) => items.push(item),
@@ -172,7 +172,7 @@ struct Name {
 }
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let Quadrant { axes, quarters, items } = &diagram.quadrant;
+    let Quadrant { axes, quarters, items } = diagram.content.get();
     let (across, up) = (Ends::new(&axes[0], SIDE_LIMIT, fonts), Ends::new(&axes[1], END_LIMIT, fonts));
     let name = |&(id, corner): &(usize, Corner)| {
         let node = &diagram.nodes[id];

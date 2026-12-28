@@ -29,7 +29,7 @@ pub const GRAMMAR: Grammar = Grammar {
         ("grid", "write the items in the order you want to see them"),
     ],
     finish: |builder| {
-        if builder.diagram.values.is_empty() {
+        if builder.diagram.content.get_mut::<Values>().0.is_empty() {
             return Err(
                 Diagnostic::at(builder.header, "the chart has no items").help("add `item storage [value: 12.5]`")
             );
@@ -47,8 +47,17 @@ pub(super) fn item(builder: &mut Builder, mut statement: Statement, value: Choic
         return Err(Diagnostic::at(node.span, format!("`{}` has no value", node.name))
             .help(format!("add `{}` to its options", value.example())));
     };
-    builder.diagram.values.push(Quantity::parse(&number, span)?);
+    let value = Quantity::parse(&number, span)?;
+    builder.diagram.content.get_mut::<Values>().0.push(value);
     Ok(())
+}
+
+/// One quantity for each element, in the order of the source.
+#[derive(Debug, Clone, Default)]
+pub struct Values(Vec<Quantity>);
+
+pub fn values(diagram: &Diagram) -> &[Quantity] {
+    &diagram.content.get::<Values>().0
 }
 
 pub struct Row {
@@ -62,7 +71,7 @@ impl Row {
         diagram
             .nodes
             .iter()
-            .zip(&diagram.values)
+            .zip(values(diagram))
             .map(|(node, &value)| Self {
                 name: fonts.wrap(&node.title, NAME, 280.0),
                 value,

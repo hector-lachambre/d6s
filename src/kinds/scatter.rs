@@ -33,7 +33,7 @@ pub static KIND: Kind = Kind {
         ]],
         link: None,
         finish: |b| {
-            let table = &b.diagram.table;
+            let table = b.diagram.content.get_mut::<series::Table>();
             if table.axes.len() != 2 {
                 return Err(
                     Diagnostic::at(b.header, "a scatter plot needs two axes").help("declare the horizontal axis first")
@@ -52,7 +52,7 @@ pub static KIND: Kind = Kind {
 };
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = &d.table;
+    let series::Table { axes, series } = d.content.get();
     let scale = |i: usize| Scale::new(d, series.iter().map(|(_, v)| v[i]).max().unwrap());
     let (sx, sy) = (scale(0), scale(1));
     let xlabel = &d.nodes[axes[0]].title;

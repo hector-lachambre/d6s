@@ -52,13 +52,13 @@ fn field(builder: &mut Builder, mut statement: Statement) -> Result<()> {
     let width = number.parse::<usize>().ok().filter(|n| (1..=64).contains(n)).ok_or_else(|| {
         Diagnostic::at(span, "a field occupies 1 to 64 whole bits").help("use a positive integer such as `bits: 8`")
     })?;
-    builder.diagram.packet.widths.push(width);
+    builder.diagram.content.get_mut::<Packet>().widths.push(width);
     Ok(())
 }
 
 fn finish(builder: &mut Builder) -> Result<()> {
     let diagram = &mut builder.diagram;
-    let packet = &mut diagram.packet;
+    let packet = diagram.content.get_mut::<Packet>();
     packet.row = builder.header_options.text(ROW.name).map_or(32, |s| s.parse().expect("checked row size"));
     if packet.widths.is_empty() {
         return Err(Diagnostic::at(builder.header, "the packet has no fields")
@@ -87,7 +87,7 @@ fn finish(builder: &mut Builder) -> Result<()> {
 const HEIGHT: f64 = 104.0;
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let Packet { row, widths } = &diagram.packet;
+    let Packet { row, widths } = diagram.content.get();
     let count = widths.iter().sum::<usize>() / row;
     let margin = 32.0 + fonts.width(&((count - 1) * row).to_string(), LABEL);
     let mut canvas = Canvas::new(theme, fonts);

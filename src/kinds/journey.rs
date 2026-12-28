@@ -1,10 +1,9 @@
 //! Actions, touchpoints and sentiment over time.
-use super::{
-    Kind, boards,
-    stages::{self, Layout},
-};
+use super::stages::{self, Notation};
+use super::{Kind, boards};
 use crate::grammar::*;
 use crate::source::Choice;
+
 pub static KIND: Kind = Kind {
     name: "journey",
     help: "Actions, touchpoints and sentiment over time",
@@ -24,9 +23,9 @@ pub static KIND: Kind = Kind {
             |b, s| boards::record(b, s, "stage", &["action", "touchpoint", "feeling"]),
         )]],
         link: None,
-        finish: stages::validate,
+        finish: |b| stages::finish(b, Notation::Journey),
         ..Grammar::GRAPH
     },
-    render: Some(|d, t, f| stages::render(d, t, f, Layout::Journey)),
+    render: Some(stages::render),
     ..Kind::GRAPH
 };

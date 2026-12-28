@@ -20,7 +20,7 @@ pub const GRAMMAR: Grammar = Grammar {
     ],
     check_place,
     check_link,
-    check,
+    check: |diagram| check(diagram),
     ..Grammar::GRAPH
 };
 

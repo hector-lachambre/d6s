@@ -129,6 +129,8 @@ pub enum Layout {
 #[derive(Debug)]
 pub struct View {
     pub name: &'static str,
+    /// Words that people write for it as if it were a kind.
+    pub aliases: &'static [&'static str],
     pub page: &'static str,
     pub check: fn(&Diagram) -> Result<()>,
     pub layout: Layout,
@@ -136,7 +138,7 @@ pub struct View {
 
 impl View {
     const fn new(name: &'static str, page: &'static str, render: Render) -> Self {
-        Self { name, page, check: |_| Ok(()), layout: Layout::Fixed(render) }
+        Self { name, aliases: &[], page, check: |_| Ok(()), layout: Layout::Fixed(render) }
     }
 
     pub fn is_fixed(&self) -> bool {
@@ -185,15 +187,9 @@ impl Kind {
     /// The kind that the author asks for, or what to write instead.
     pub fn find(word: &str) -> Result<&'static Kind> {
         Kind::named(word).ok_or_else(|| {
-            let view = match word {
-                "dp-security-matrix" | "access" => "badges",
-                "it-state" => "lanes",
-                "high-level" => "columns",
-                "dp-integration" => "integration",
-                "requirement-traceability" | "requirements" => "table",
-                other => other,
-            };
-            if let Some(parent) = ALL.into_iter().find(|k| k.view(view).is_some()) {
+            let mut views = ALL.into_iter().flat_map(|kind| kind.views.iter().map(move |view| (kind, view)));
+            if let Some((parent, view)) = views.find(|(_, view)| view.name == word || view.aliases.contains(&word)) {
+                let view = view.name;
                 return Diagnostic::new(format!("use the `{view}` view of `{}` for `{word}`", parent.name)).help(
                     format!(
                         "write `{} \"Title\" [view: {view}]` or run `d6s new {} example.d6s --view {view}`",
@@ -334,10 +330,8 @@ mod tests {
         for (path, content) in files {
             let code = content.split("#[cfg(test)]").next().unwrap();
             assert!(!code.contains("kind.name =="), "{path} compares the name of a kind");
-            // The content of a diagram is described in the model, and each kind has its own.
-            let is_free = path.ends_with("model.rs");
             let named = modules.iter().find(|module| code.contains(*module));
-            assert!(is_free || named.is_none(), "{path} uses {}", named.unwrap());
+            assert!(named.is_none(), "{path} uses {}", named.unwrap());
         }
     }
 }

@@ -100,7 +100,7 @@ fn axes(builder: &Builder) -> Result<[&str; 2]> {
 }
 
 fn axis(builder: &mut Builder, mut statement: Statement) -> Result<()> {
-    if builder.diagram.quadrant.axes.len() == 2 {
+    if builder.diagram.content.get_mut::<Quadrant>().axes.len() == 2 {
         return Err(Diagnostic::at(statement.span, "a quadrant has two axes, and this is another one")
             .help("remove it, or say it in the `description` of the items"));
     }
@@ -129,7 +129,7 @@ fn axis(builder: &mut Builder, mut statement: Statement) -> Result<()> {
                 .help(format!("add `{}: \"…\"`", missing.name)));
         }
     };
-    builder.diagram.quadrant.axes.push(ends);
+    builder.diagram.content.get_mut::<Quadrant>().axes.push(ends);
     Ok(())
 }
 
@@ -142,7 +142,7 @@ fn quarter(builder: &mut Builder, mut statement: Statement) -> Result<()> {
             .help("add `at: top-left`, `top-right`, `bottom-left` or `bottom-right`"));
     };
     let corner = Corner { is_right: place.ends_with("right"), is_top: place.starts_with("top") };
-    let quarters = &mut builder.diagram.quadrant.quarters;
+    let quarters = &mut builder.diagram.content.get_mut::<Quadrant>().quarters;
     if let Some((other, _)) = quarters.iter().find(|(_, other)| *other == corner) {
         let line = builder.diagram.nodes[*other].span.line;
         return Err(Diagnostic::at(span, format!("line {line} already names the quarter `{place}`"))
@@ -165,7 +165,7 @@ fn item(builder: &mut Builder, mut statement: Statement) -> Result<()> {
         if score <= HIGHEST { Ok(score) } else { Err(out_of_range(axis, span)) }
     };
     let score = Point::new(score(&across)?, score(&up)?);
-    builder.diagram.quadrant.items.push((id, score));
+    builder.diagram.content.get_mut::<Quadrant>().items.push((id, score));
     Ok(())
 }
 

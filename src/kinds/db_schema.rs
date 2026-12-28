@@ -1,19 +1,19 @@
 //! Physical tables. References end at individual column rows, including self-references.
-use super::{
-    Kind,
-    boards::{self, Record},
-};
+use std::collections::{BTreeMap, BTreeSet};
+
+use super::Kind;
+use super::boards::{self, Record, Records};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::source::Choice;
 use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
-use std::collections::{BTreeMap, BTreeSet};
 
 const INDEX: &[Choice] = &[Choice::names("columns", "first, second", "Ordered column identifiers")];
+
 pub static KIND: Kind = Kind {
     name: "db-schema",
     help: "SQL tables, column constraints, indexes and column-level foreign keys",
@@ -43,223 +43,340 @@ pub static KIND: Kind = Kind {
             }),
         ]],
         link: None,
-        finish: |b| {
-            for child in ["column", "index"] {
-                boards::validate(b, "table", child)?;
-            }
-            schema(&b.diagram).map(|_| ())
-        },
+        finish: |b| boards::resolve(&mut b.diagram, Schema::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
     ..Kind::GRAPH
 };
-struct Table<'a> {
-    record: &'a Record,
-    columns: Vec<&'a Record>,
-    indexes: Vec<String>,
-}
-struct Schema<'a> {
-    tables: Vec<Table<'a>>,
-    links: Vec<(usize, usize)>,
+
+struct Schema {
+    tables: Vec<Table>,
+    references: Vec<Reference>,
 }
 
-fn schema(d: &Diagram) -> Result<Schema<'_>> {
-    let mut tables = Vec::new();
-    let mut links = Vec::new();
-    let mut names = BTreeSet::new();
-    for record in boards::named(d, "table") {
-        let table = &d.nodes[record.id];
-        if !names.insert(&table.title) {
-            return Err(Diagnostic::at(table.span, "duplicate table name").help("qualify the name with its schema"));
+struct Table {
+    node: NodeId,
+    columns: Vec<Column>,
+    /// Each index as it is written: its name, then its columns.
+    indexes: Vec<String>,
+}
+
+struct Column {
+    node: NodeId,
+    kind: String,
+    constraints: String,
+    cascades: bool,
+}
+
+/// A foreign key: its column, and the one it holds the value of.
+struct Reference {
+    from: NodeId,
+    to: NodeId,
+    cascades: bool,
+}
+
+impl Schema {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        for child in ["column", "index"] {
+            records.check_nesting(diagram, "table", child)?;
         }
-        let columns: Vec<_> = boards::children(d, record).filter(|r| r.word == "column").collect();
+        let mut names = BTreeSet::new();
+        let mut tables = Vec::new();
+        let mut references = Vec::new();
+        for record in records.named("table") {
+            let node = &diagram.nodes[record.id];
+            if !names.insert(&node.title) {
+                return Err(Diagnostic::at(node.span, "duplicate table name").help("qualify the name with its schema"));
+            }
+            let (table, keys) = Table::read(diagram, records, record)?;
+            tables.push(table);
+            references.extend(keys);
+        }
+        Ok(Self { tables, references })
+    }
+}
+
+impl Table {
+    /// The table and its foreign keys.
+    fn read(diagram: &Diagram, records: &Records, table: &Record) -> Result<(Self, Vec<Reference>)> {
+        let span = diagram.nodes[table.id].span;
+        let held = |word: &'static str| records.children(diagram, table).filter(move |record| record.word == word);
+        let columns: Vec<_> = held("column").collect();
         if columns.is_empty() {
-            return Err(Diagnostic::at(table.span, "a table needs a column").help("add a column with a SQL type"));
+            return Err(Diagnostic::at(span, "a table needs a column").help("add a column with a SQL type"));
         }
-        let mut physical = BTreeSet::new();
-        let mut key = false;
-        for r in &columns {
-            let node = &d.nodes[r.id];
-            if !physical.insert(&node.title) {
+        let mut names = BTreeSet::new();
+        let mut has_key = false;
+        let mut references = Vec::new();
+        for column in &columns {
+            let node = &diagram.nodes[column.id];
+            if !names.insert(&node.title) {
                 return Err(Diagnostic::at(node.span, "duplicate column name")
                     .help("use distinct column names inside this table"));
             }
-            if r.options.has("key") {
-                if key || r.options.has("null") {
-                    return Err(Diagnostic::at(node.span, "expected a single non-null primary key")
-                        .help("use one primary key column per table"));
-                }
-                key = true;
+            if column.options.has("key") && (has_key || column.options.has("null")) {
+                return Err(Diagnostic::at(node.span, "expected a single non-null primary key")
+                    .help("use one primary key column per table"));
             }
-            if let Some(target) = boards::reference(d, r, "ref", "column")? {
-                if target.id == r.id || !(target.options.has("key") || target.options.has("unique")) {
-                    return Err(Diagnostic::at(
-                        node.span,
-                        "a foreign key must reference another primary or unique column",
-                    )
-                    .help("choose a key column"));
-                }
-                if !target.text("type").eq_ignore_ascii_case(&r.text("type")) {
-                    return Err(Diagnostic::at(node.span, "foreign key types differ")
-                        .help("use the same SQL type at both ends"));
-                }
-                links.push((r.id, target.id));
-            } else if r.options.has("cascade") {
-                return Err(
-                    Diagnostic::at(node.span, "cascade needs a foreign key").help("declare a reference with `ref`")
-                );
-            }
+            has_key |= column.options.has("key");
+            references.extend(Reference::read(diagram, records, column)?);
         }
+        let mut names = BTreeSet::new();
         let mut indexes = Vec::new();
-        let mut index_names = BTreeSet::new();
-        for index in boards::children(d, record).filter(|r| r.word == "index") {
-            let node = &d.nodes[index.id];
-            if !index_names.insert(&node.title) {
+        for index in held("index") {
+            let node = &diagram.nodes[index.id];
+            if !names.insert(&node.title) {
                 return Err(Diagnostic::at(node.span, "duplicate index name").help("name each index separately"));
             }
-            let mut fields = Vec::new();
-            for (name, span) in index.options.names("columns", INDEX) {
-                let field = columns.iter().find(|r| d.nodes[r.id].name == name).ok_or_else(|| {
-                    Diagnostic::at(span, "index columns must belong to this table")
-                        .help("use a local column identifier")
-                })?;
-                let title = d.nodes[field.id].title.as_str();
-                if fields.contains(&title) {
-                    return Err(Diagnostic::at(span, "repeated index column").help("name each column once"));
-                }
-                fields.push(title);
+            indexes.push(format!("{} ({})", node.title, index_columns(diagram, index, &columns)?.join(", ")));
+        }
+        let columns = columns.into_iter().map(Column::read).collect();
+        Ok((Self { node: table.id, columns, indexes }, references))
+    }
+}
+
+/// The names of the columns of an index, in its order.
+fn index_columns<'a>(diagram: &'a Diagram, index: &Record, columns: &[&Record]) -> Result<Vec<&'a str>> {
+    let mut titles = Vec::new();
+    for (name, span) in index.options.names("columns", INDEX) {
+        let named = columns.iter().map(|column| &diagram.nodes[column.id]).find(|node| node.name == name);
+        let column = named.ok_or_else(|| {
+            Diagnostic::at(span, "index columns must belong to this table").help("use a local column identifier")
+        })?;
+        if titles.contains(&column.title.as_str()) {
+            return Err(Diagnostic::at(span, "repeated index column").help("name each column once"));
+        }
+        titles.push(column.title.as_str());
+    }
+    Ok(titles)
+}
+
+impl Reference {
+    fn read(diagram: &Diagram, records: &Records, column: &Record) -> Result<Option<Self>> {
+        let span = diagram.nodes[column.id].span;
+        let cascades = column.options.has("cascade");
+        let Some(target) = records.reference(diagram, column, "ref", "column")? else {
+            if cascades {
+                return Err(Diagnostic::at(span, "cascade needs a foreign key").help("declare a reference with `ref`"));
             }
-            indexes.push(format!("{} ({})", d.nodes[index.id].title, fields.join(", ")));
-        }
-        tables.push(Table { record, columns, indexes });
-    }
-    Ok(Schema { tables, links })
-}
-
-fn constraints(r: &Record) -> String {
-    [("key", "PK"), ("unique", "UQ"), ("ref", "FK"), ("cascade", "CASCADE"), ("null", "NULL")]
-        .into_iter()
-        .filter_map(|(k, text)| r.options.has(k).then_some(text))
-        .collect::<Vec<_>>()
-        .join(" · ")
-}
-
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let Schema { tables, links } = schema(d)?;
-    let mut name = 94.0_f64;
-    let mut sql = 94.0_f64;
-    let mut flags = 66.0_f64;
-    let mut w = 0.0_f64;
-    let mut owner = vec![0; d.nodes.len()];
-    let mut degree = vec![0usize; d.nodes.len()];
-    for &(i, j) in &links {
-        degree[i] += 1;
-        degree[j] += 1;
-    }
-    const PORT_STEP: f64 = 36.0;
-    let row = degree.iter().max().copied().unwrap_or(0).saturating_sub(1) as f64 * PORT_STEP + 46.0;
-    for (i, table) in tables.iter().enumerate() {
-        w = w.max(f.width(&d.nodes[table.record.id].title, NAME) + 52.0).max(f.widest(&table.indexes, LABEL) + 52.0);
-        for r in &table.columns {
-            owner[r.id] = i % 2;
-            name = name.max(f.width(&d.nodes[r.id].title, LABEL));
-            sql = sql.max(f.width(&r.text("type"), LABEL));
-            flags = flags.max(f.width(&constraints(r), LABEL));
-        }
-    }
-    w = w.max(name + sql + flags + 106.0);
-    let mut spaces = [0.0_f64; 3];
-    for &(i, j) in &links {
-        spaces[owner[i] + owner[j]] += 26.0;
-    }
-    for size in &mut spaces {
-        if *size > 0.0 {
-            *size += 62.0;
-        }
-    }
-    let two = tables.len() > 1;
-    if two {
-        spaces[1] = spaces[1].max(64.0);
-    }
-    let content = spaces.iter().sum::<f64>() + if two { 2.0 * w } else { w };
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, content);
-    let left = (width - content) / 2.0 + spaces[0];
-    let x = |col: usize| left + col as f64 * (w + spaces[1]);
-    let mut y = [top; 2];
-    let mut ports = BTreeMap::new();
-    for (i, table) in tables.iter().enumerate() {
-        let side = i % 2;
-        let origin = x(side);
-        let start = y[side];
-        let h = 72.0
-            + row * table.columns.len() as f64
-            + if table.indexes.is_empty() { 10.0 } else { 64.0 + 30.0 * table.indexes.len() as f64 };
-        c.rect(Rect::new(origin, start, w, h), 10.0, &t.surface, Some((&t.outline, 1.8)));
-        c.rect(Rect::new(origin + 1.0, start + 1.0, w - 2.0, 58.0), 9.0, &t.shape, None);
-        c.text(&d.nodes[table.record.id].title, Point::new(origin + 22.0, start + 38.0), NAME, &t.ink, Anchor::Start);
-        let mut cursor = start + 68.0;
-        for r in &table.columns {
-            let at = cursor + row / 2.0;
-            ports.insert(r.id, at);
-            c.text(&d.nodes[r.id].title, Point::new(origin + 22.0, at + 6.0), LABEL, &t.ink, Anchor::Start);
-            c.text(&r.text("type"), Point::new(origin + name + 48.0, at + 6.0), LABEL, &t.secondary, Anchor::Start);
-            c.text(
-                &constraints(r),
-                Point::new(origin + w - 22.0, at + 6.0),
-                LABEL,
-                if r.options.has("cascade") { &t.accent } else { &t.secondary },
-                Anchor::End,
-            );
-            cursor += row;
-        }
-        if !table.indexes.is_empty() {
-            c.gap(Point::new(origin, cursor + 6.0), Point::new(origin + w, cursor + 6.0), &t.frame, 1.5);
-            c.text(d.language.words().indexes, Point::new(origin + 22.0, cursor + 38.0), LABEL, &t.ink, Anchor::Start);
-            c.lines(&table.indexes, Point::new(origin + 22.0, cursor + 68.0), LABEL, &t.secondary, Anchor::Start);
-        }
-        y[side] += h + 42.0;
-    }
-    let mut lanes = [left - 42.0, left + w + 44.0, x(1) + w + 42.0];
-    let mut taken = vec![0; d.nodes.len()];
-    let mut routes = Vec::new();
-    let mut inner = Vec::new();
-    for (i, j) in links {
-        let side = owner[i] + owner[j];
-        let lane = lanes[side];
-        lanes[side] += if side == 0 { -26.0 } else { 26.0 };
-        let mut port = |id: usize| {
-            let x = x(owner[id]) + if lane > x(owner[id]) { w } else { 0.0 };
-            let y = ports[&id] + (taken[id] as f64 - (degree[id] - 1) as f64 / 2.0) * PORT_STEP;
-            taken[id] += 1;
-            Point::new(x, y)
+            return Ok(None);
         };
-        let ends = [port(i), port(j)];
-        if side == 1 {
-            for (end, point) in ends.iter().enumerate() {
-                inner.push((point.y, routes.len(), end));
+        if target.id == column.id || !(target.options.has("key") || target.options.has("unique")) {
+            return Err(Diagnostic::at(span, "a foreign key must reference another primary or unique column")
+                .help("choose a key column"));
+        }
+        if !target.text("type").eq_ignore_ascii_case(&column.text("type")) {
+            return Err(Diagnostic::at(span, "foreign key types differ").help("use the same SQL type at both ends"));
+        }
+        Ok(Some(Self { from: column.id, to: target.id, cascades }))
+    }
+}
+
+impl Column {
+    fn read(record: &Record) -> Self {
+        let signs = [("key", "PK"), ("unique", "UQ"), ("ref", "FK"), ("cascade", "CASCADE"), ("null", "NULL")];
+        let written = signs.into_iter().filter(|(option, _)| record.options.has(option)).map(|(_, sign)| sign);
+        Self {
+            node: record.id,
+            kind: record.text("type"),
+            constraints: written.collect::<Vec<_>>().join(" · "),
+            cascades: record.options.has("cascade"),
+        }
+    }
+}
+
+/// Between two references on the same side of a column.
+const PORT_STEP: f64 = 36.0;
+/// Two references that arrive closer than this between the tables would look like one.
+const CLOSEST_PORTS: f64 = 12.0;
+/// Between the vertical parts of two references.
+const LANE_STEP: f64 = 26.0;
+const LANES_PADDING: f64 = 62.0;
+const NARROWEST_GAP: f64 = 64.0;
+/// Between a table and its texts, and between the columns of texts.
+const PADDING: f64 = 22.0;
+const TEXT_GAP: f64 = 26.0;
+/// From the top of a table to its first column.
+const TITLE: f64 = 68.0;
+const TABLE_GAP: f64 = 42.0;
+
+/// Tables alternate between two banks. References run on the left of the first bank, between both or on the right of the
+/// second one: the sum of the banks they join says where.
+struct Banks {
+    /// The bank of each column.
+    bank: Vec<usize>,
+    /// How many references touch each column.
+    degree: Vec<usize>,
+    /// Widths of the names of the columns, and of the whole table.
+    name: f64,
+    table: f64,
+    /// Height of a column.
+    row: f64,
+    /// Room for the references: on the left, between the banks, on the right.
+    spaces: [f64; 3],
+}
+
+impl Banks {
+    fn new(diagram: &Diagram, schema: &Schema, fonts: &Fonts) -> Self {
+        let mut bank = vec![0; diagram.nodes.len()];
+        let mut degree = vec![0_usize; diagram.nodes.len()];
+        let (mut name, mut kind, mut constraints, mut table) = (94.0_f64, 94.0_f64, 66.0_f64, 0.0_f64);
+        for (i, content) in schema.tables.iter().enumerate() {
+            let title = fonts.width(&diagram.nodes[content.node].title, NAME);
+            table = table.max(title.max(fonts.widest(&content.indexes, LABEL)) + 52.0);
+            for column in &content.columns {
+                bank[column.node] = i % 2;
+                name = name.max(fonts.width(&diagram.nodes[column.node].title, LABEL));
+                kind = kind.max(fonts.width(&column.kind, LABEL));
+                constraints = constraints.max(fonts.width(&column.constraints, LABEL));
             }
         }
-        routes.push((i, lane, ends));
-    }
-    // Ports on one bank start 36 px apart. A conflict within 12 px
-    // can therefore involve just one port on each bank.
-    inner.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| routes[a.1].2[a.2].x.total_cmp(&routes[b.1].2[b.2].x)));
-    for pair in inner.windows(2) {
-        let (y, a, i) = pair[0];
-        let (z, b, j) = pair[1];
-        if z - y < 12.0 {
-            let mid = (y + z) / 2.0;
-            let offset = if a == b { 0.0 } else { 6.0 };
-            routes[a].2[i].y = mid - offset;
-            routes[b].2[j].y = mid + offset;
+        let mut spaces = [0.0_f64; 3];
+        for reference in &schema.references {
+            degree[reference.from] += 1;
+            degree[reference.to] += 1;
+            spaces[bank[reference.from] + bank[reference.to]] += LANE_STEP;
+        }
+        for space in spaces.iter_mut().filter(|space| **space > 0.0) {
+            *space += LANES_PADDING;
+        }
+        if schema.tables.len() > 1 {
+            spaces[1] = spaces[1].max(NARROWEST_GAP);
+        }
+        let busiest = degree.iter().max().copied().unwrap_or(0);
+        Self {
+            bank,
+            degree,
+            name,
+            table: table.max(name + kind + constraints + 106.0),
+            row: busiest.saturating_sub(1) as f64 * PORT_STEP + 46.0,
+            spaces,
         }
     }
-    for (i, lane, [a, b]) in routes {
-        let path = if a.y == b.y { vec![a, b] } else { vec![a, Point::new(lane, a.y), Point::new(lane, b.y), b] };
-        let ink = if d.records[i].options.has("cascade") { &t.accent } else { &t.link };
-        c.link_in(&Link::angular(&path, 10.0, false, false), ink, 2.6);
+
+    fn width(&self, tables: usize) -> f64 {
+        self.spaces.iter().sum::<f64>() + self.table * tables.min(2) as f64
     }
-    Ok(c.finish(d, Size { width, height: y[0].max(y[1]) - 42.0 + MARGIN }))
+
+    fn height(&self, table: &Table) -> f64 {
+        let indexes = if table.indexes.is_empty() { 10.0 } else { 64.0 + 30.0 * table.indexes.len() as f64 };
+        TITLE + 4.0 + self.row * table.columns.len() as f64 + indexes
+    }
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let schema: &Schema = diagram.content.get();
+    let banks = Banks::new(diagram, schema, fonts);
+    let content = banks.width(schema.tables.len());
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, content);
+    let first = (width - content) / 2.0 + banks.spaces[0];
+    let lefts = [first, first + banks.table + banks.spaces[1]];
+    let mut bottoms = [top; 2];
+    // The middle of each column.
+    let mut middles = BTreeMap::new();
+    for (i, table) in schema.tables.iter().enumerate() {
+        let bank = i % 2;
+        let area = Rect::new(lefts[bank], bottoms[bank], banks.table, banks.height(table));
+        for (rank, column) in table.columns.iter().enumerate() {
+            middles.insert(column.node, area.y + TITLE + (rank as f64 + 0.5) * banks.row);
+        }
+        draw_table(&mut canvas, diagram, table, area, &banks);
+        bottoms[bank] += area.height + TABLE_GAP;
+    }
+    for route in routes(schema, &banks, lefts, &middles) {
+        let ink = if route.cascades { &theme.accent } else { &theme.link };
+        canvas.link_in(&Link::angular(&route.points(), 10.0, false, false), ink, 2.6);
+    }
+    let height = bottoms[0].max(bottoms[1]) - TABLE_GAP + MARGIN;
+    Ok(canvas.finish(diagram, Size { width, height }))
+}
+
+fn draw_table(canvas: &mut Canvas, diagram: &Diagram, table: &Table, area: Rect, banks: &Banks) {
+    let theme = canvas.theme;
+    let left = area.x + PADDING;
+    canvas.rect(area, 10.0, &theme.surface, Some((&theme.outline, 1.8)));
+    canvas.rect(Rect::new(area.x + 1.0, area.y + 1.0, area.width - 2.0, 58.0), 9.0, &theme.shape, None);
+    let title = &diagram.nodes[table.node].title;
+    canvas.text(title, Point::new(left, area.y + 38.0), NAME, &theme.ink, Anchor::Start);
+    for (rank, column) in table.columns.iter().enumerate() {
+        let y = area.y + TITLE + (rank as f64 + 0.5) * banks.row + LABEL.drop();
+        let name = &diagram.nodes[column.node].title;
+        canvas.text(name, Point::new(left, y), LABEL, &theme.ink, Anchor::Start);
+        let kind = Point::new(left + banks.name + TEXT_GAP, y);
+        canvas.text(&column.kind, kind, LABEL, &theme.secondary, Anchor::Start);
+        let ink = if column.cascades { &theme.accent } else { &theme.secondary };
+        canvas.text(&column.constraints, Point::new(area.right() - PADDING, y), LABEL, ink, Anchor::End);
+    }
+    if !table.indexes.is_empty() {
+        let top = area.y + TITLE + table.columns.len() as f64 * banks.row;
+        canvas.gap(Point::new(area.x, top + 6.0), Point::new(area.right(), top + 6.0), &theme.frame, 1.5);
+        let title = diagram.language.words().indexes;
+        canvas.text(title, Point::new(left, top + 38.0), LABEL, &theme.ink, Anchor::Start);
+        canvas.lines(&table.indexes, Point::new(left, top + 68.0), LABEL, &theme.secondary, Anchor::Start);
+    }
+}
+
+/// The way of a reference: its two ends, and the vertical line that joins them.
+struct Route {
+    ends: [Point; 2],
+    lane: f64,
+    cascades: bool,
+}
+
+impl Route {
+    fn points(&self) -> Vec<Point> {
+        let [from, to] = self.ends;
+        if from.y == to.y {
+            return vec![from, to];
+        }
+        vec![from, Point::new(self.lane, from.y), Point::new(self.lane, to.y), to]
+    }
+}
+
+fn routes(schema: &Schema, banks: &Banks, lefts: [f64; 2], middles: &BTreeMap<NodeId, f64>) -> Vec<Route> {
+    // The next free line on the left of both banks, between them and on their right.
+    let mut lanes = [lefts[0] - 42.0, lefts[0] + banks.table + 44.0, lefts[1] + banks.table + 42.0];
+    let mut taken = vec![0; banks.degree.len()];
+    let mut routes = Vec::new();
+    let mut between = Vec::new();
+    for (rank, reference) in schema.references.iter().enumerate() {
+        let side = banks.bank[reference.from] + banks.bank[reference.to];
+        let lane = lanes[side];
+        lanes[side] += if side == 0 { -LANE_STEP } else { LANE_STEP };
+        let ends = [reference.from, reference.to].map(|column| {
+            let left = lefts[banks.bank[column]];
+            let x = if lane > left { left + banks.table } else { left };
+            let port = taken[column] as f64 - (banks.degree[column] - 1) as f64 / 2.0;
+            taken[column] += 1;
+            Point::new(x, middles[&column] + port * PORT_STEP)
+        });
+        if side == 1 {
+            between.extend([(rank, 0), (rank, 1)]);
+        }
+        routes.push(Route { ends, lane, cascades: reference.cascades });
+    }
+    separate(&mut routes, between);
+    routes
+}
+
+/// Moves apart the ends that face each other between the banks. The ports of a bank are far from each other, so a conflict
+/// involves a single port on each side.
+fn separate(routes: &mut [Route], mut ends: Vec<(usize, usize)>) {
+    let at = |routes: &[Route], (route, end): (usize, usize)| routes[route].ends[end];
+    ends.sort_by(|&a, &b| {
+        let (a, b) = (at(routes, a), at(routes, b));
+        a.y.total_cmp(&b.y).then_with(|| a.x.total_cmp(&b.x))
+    });
+    let heights: Vec<_> = ends.iter().map(|&end| at(routes, end).y).collect();
+    for (pair, heights) in ends.windows(2).zip(heights.windows(2)) {
+        if heights[1] - heights[0] < CLOSEST_PORTS {
+            let middle = (heights[0] + heights[1]) / 2.0;
+            // Both ends of the same reference meet on a straight line.
+            let offset = if pair[0].0 == pair[1].0 { 0.0 } else { CLOSEST_PORTS / 2.0 };
+            routes[pair[0].0].ends[pair[0].1].y = middle - offset;
+            routes[pair[1].0].ends[pair[1].1].y = middle + offset;
+        }
+    }
 }

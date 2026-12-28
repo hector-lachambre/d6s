@@ -35,7 +35,7 @@ pub static KIND: Kind = Kind {
         ]],
         link: None,
         finish: |builder| {
-            let radar = &builder.diagram.table;
+            let radar = builder.diagram.content.get_mut::<series::Table>();
             if !(3..=5).contains(&radar.axes.len()) {
                 return Err(Diagnostic::at(builder.header, "a radar chart needs 3 to 5 axes")
                     .help("declare each one with `axis speed`"));
@@ -58,7 +58,7 @@ fn polygon(points: &[Point]) -> String {
 }
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = &diagram.table;
+    let series::Table { axes, series } = diagram.content.get();
     let labels: Vec<_> = axes.iter().map(|&id| fonts.wrap(&diagram.nodes[id].title, NAME, 168.0)).collect();
     let names: Vec<_> = series.iter().map(|(id, _)| fonts.wrap(&diagram.nodes[*id].title, LABEL, 120.0)).collect();
     let values: Vec<Vec<_>> =

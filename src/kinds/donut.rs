@@ -20,7 +20,7 @@ pub static KIND: Kind = Kind {
     grammar: Grammar {
         aliases: &["donutchart", "doughnut", "doughnutchart", "pie", "piechart"],
         check: |diagram| {
-            if diagram.values.iter().all(|value| value.is_zero()) {
+            if chart::values(diagram).iter().all(|value| value.is_zero()) {
                 return Err(Diagnostic::at(diagram.nodes[0].span, "the total is zero")
                     .help("give at least one item a positive value, or use a `bar` chart"));
             }
@@ -67,7 +67,7 @@ const COLUMN_GAP: f64 = 40.0;
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let words = diagram.language.words();
     let rows = chart::Row::all(diagram, fonts);
-    let total: Quantity = diagram.values.iter().copied().sum();
+    let total: Quantity = chart::values(diagram).iter().copied().sum();
     let sum = total.write(words);
     let unit = diagram.unit.as_deref().unwrap_or(words.total);
     let labels: Vec<_> = rows.iter().map(|row| row.value.write(words)).collect();

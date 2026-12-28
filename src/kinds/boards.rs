@@ -1,10 +1,13 @@
-//! Named records in source order. A block binds its children to a single column.
+//! Elements with options of their own, such as the cards of a board. The source is read into records, which the kind turns
+//! once into the content it draws.
+
 use crate::diagnostic::{Diagnostic, Result};
 use crate::grammar::Icon;
 use crate::model::{Diagram, NodeId, Role};
 use crate::parser::Builder;
 use crate::source::{Options, Statement};
 
+/// An element, the word that declares it and its options.
 #[derive(Debug, Clone)]
 pub struct Record {
     pub id: NodeId,
@@ -13,38 +16,103 @@ pub struct Record {
 }
 
 impl Record {
+    /// The text of an option, empty when it is missing.
     pub fn text(&self, key: &str) -> String {
         self.options.text(key).unwrap_or_default()
     }
-    pub fn required(&self, d: &Diagram, key: &str) -> Result<String> {
-        self.options.text(key).filter(|text| !text.trim().is_empty()).ok_or_else(|| {
-            let n = &d.nodes[self.id];
-            let choice = d.kind.grammar.keyword(self.word).unwrap().options.iter().find(|c| c.name == key).unwrap();
-            Diagnostic::at(n.span, format!("`{}` needs `{key}`", n.name)).help(format!("add `{}`", choice.example()))
+}
+
+/// Every element of the source, in its order: the rank of a record is the identifier of its node.
+#[derive(Debug, Clone, Default)]
+pub struct Records(Vec<Record>);
+
+impl Records {
+    pub fn get(&self, id: NodeId) -> &Record {
+        &self.0[id]
+    }
+
+    pub fn named(&self, word: &str) -> Vec<&Record> {
+        self.0.iter().filter(|record| record.word == word).collect()
+    }
+
+    pub fn ids(&self, word: &str) -> Vec<NodeId> {
+        self.0.iter().filter(|record| record.word == word).map(|record| record.id).collect()
+    }
+
+    pub fn children(&self, diagram: &Diagram, parent: &Record) -> impl Iterator<Item = &Record> {
+        self.0.iter().filter(move |record| diagram.nodes[record.id].holder == Some(parent.id))
+    }
+
+    /// The record that an option names, wherever it is declared.
+    pub fn reference(&self, diagram: &Diagram, record: &Record, key: &str, target: &str) -> Result<Option<&Record>> {
+        let Some((name, span)) = record.options.value(key) else { return Ok(None) };
+        let named = |candidate: &&Record| candidate.word == target && diagram.nodes[candidate.id].name == name;
+        self.0.iter().find(named).map(Some).ok_or_else(|| {
+            Diagnostic::at(span, format!("the reference `{name}` needs a `{target}` declaration"))
+                .help(format!("declare `{target} {name}` or change the reference"))
         })
+    }
+
+    /// Checks that there is a parent, and that each child stands in one.
+    pub fn check_nesting(&self, diagram: &Diagram, parent: &str, child: &str) -> Result<()> {
+        for record in self.named(child) {
+            let node = &diagram.nodes[record.id];
+            if node.holder.is_none() {
+                return Err(Diagnostic::at(node.span, format!("a {child} belongs in a {parent}"))
+                    .help(format!("move it into a `{parent}` block")));
+            }
+        }
+        if self.named(parent).is_empty() {
+            return Err(Diagnostic::new(format!("this diagram needs a {parent}"))
+                .help(format!("add `{parent} first {{ ... }}`")));
+        }
+        Ok(())
     }
 }
 
-pub fn record(b: &mut Builder, mut s: Statement, word: &'static str, required: &[&str]) -> Result<()> {
-    let id = b.element(word, Role::Item, Icon::None, &mut s)?;
-    s.end()?;
-    let item = Record { id, word, options: s.options };
-    for k in required {
-        item.required(&b.diagram, k)?;
-    }
-    b.diagram.records.push(item);
+/// Turns the records into the content of the kind.
+pub fn resolve<T: Send + Sync + 'static>(
+    diagram: &mut Diagram,
+    read: impl FnOnce(&Diagram, &Records) -> Result<T>,
+) -> Result<()> {
+    let records = std::mem::take(diagram.content.get_mut::<Records>());
+    let content = read(diagram, &records)?;
+    diagram.content.set(content);
     Ok(())
 }
 
+/// Reads an element whose `required` options cannot be blank.
+pub fn record(
+    builder: &mut Builder,
+    mut statement: Statement,
+    word: &'static str,
+    required: &[&'static str],
+) -> Result<()> {
+    let id = builder.element(word, Role::Item, Icon::None, &mut statement)?;
+    statement.end()?;
+    let options = statement.options;
+    let is_blank = |key: &&&str| options.text(key).is_none_or(|text| text.trim().is_empty());
+    if let Some(key) = required.iter().find(is_blank) {
+        let choices = builder.grammar.keyword(word).map_or(&[][..], |keyword| keyword.options);
+        let example = choices.iter().find(|choice| choice.name == *key).map(|choice| choice.example());
+        let node = &builder.diagram.nodes[id];
+        return Err(Diagnostic::at(node.span, format!("`{}` needs `{key}`", node.name))
+            .help(format!("add `{}`", example.unwrap_or_else(|| (*key).to_owned()))));
+    }
+    builder.diagram.content.get_mut::<Records>().0.push(Record { id, word, options });
+    Ok(())
+}
+
+/// Reads an element that holds others between its braces.
 pub fn column(
-    b: &mut Builder,
-    mut s: Statement,
+    builder: &mut Builder,
+    mut statement: Statement,
     word: &'static str,
     children: &[&str],
-    required: &[&str],
+    required: &[&'static str],
 ) -> Result<()> {
-    let block = s.block.take().ok_or_else(|| {
-        Diagnostic::at(s.span, format!("the contents of a {word} go between braces"))
+    let block = statement.block.take().ok_or_else(|| {
+        Diagnostic::at(statement.span, format!("the contents of a {word} go between braces"))
             .help("add a block after the title")
     })?;
     for child in &block {
@@ -53,47 +121,11 @@ pub fn column(
                 .help(format!("use {}", children.join(" or "))));
         }
     }
-    let id = b.diagram.nodes.len();
-    record(b, s, word, required)?;
-    b.inside_block(|b| b.read(block))?;
-    for child in &mut b.diagram.nodes[id + 1..] {
+    let id = builder.diagram.nodes.len();
+    record(builder, statement, word, required)?;
+    builder.inside_block(|builder| builder.read(block))?;
+    for child in &mut builder.diagram.nodes[id + 1..] {
         child.holder = Some(id);
     }
     Ok(())
-}
-
-pub fn validate(b: &Builder, parent: &str, child: &str) -> Result<()> {
-    let d = &b.diagram;
-    for r in &d.records {
-        if r.word == child && d.nodes[r.id].holder.is_none() {
-            return Err(Diagnostic::at(d.nodes[r.id].span, format!("a {child} belongs in a {parent}"))
-                .help(format!("move it into a `{parent}` block")));
-        }
-    }
-    if !d.records.iter().any(|r| r.word == parent) {
-        return Err(Diagnostic::at(b.header, format!("this diagram needs a {parent}"))
-            .help(format!("add `{parent} first {{ ... }}`")));
-    }
-    Ok(())
-}
-
-pub fn named<'a>(d: &'a Diagram, word: &str) -> Vec<&'a Record> {
-    d.records.iter().filter(|r| r.word == word).collect()
-}
-
-pub fn children<'a>(d: &'a Diagram, parent: &Record) -> impl Iterator<Item = &'a Record> {
-    d.records.iter().filter(move |r| d.nodes[r.id].holder == Some(parent.id))
-}
-
-/// Resolve a typed reference without relying on declaration order.
-pub fn reference<'a>(d: &'a Diagram, r: &Record, key: &str, target: &str) -> Result<Option<&'a Record>> {
-    let Some((name, span)) = r.options.value(key) else { return Ok(None) };
-    d.records
-        .iter()
-        .find(|candidate| candidate.word == target && d.nodes[candidate.id].name == name)
-        .map(Some)
-        .ok_or_else(|| {
-            Diagnostic::at(span, format!("the reference `{name}` needs a `{target}` declaration"))
-                .help(format!("declare `{target} {name}` or change the reference"))
-        })
 }

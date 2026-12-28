@@ -1,10 +1,9 @@
 //! Commands, domain events and the read models they update.
-use super::{
-    Kind, boards,
-    stages::{self, Layout},
-};
+use super::stages::{self, Notation};
+use super::{Kind, boards};
 use crate::grammar::*;
 use crate::source::Choice;
+
 pub static KIND: Kind = Kind {
     name: "event-modeling",
     help: "Commands, domain events and the read models they update",
@@ -24,9 +23,9 @@ pub static KIND: Kind = Kind {
             |b, s| boards::record(b, s, "stage", &["command", "event", "view"]),
         )]],
         link: None,
-        finish: stages::validate,
+        finish: |b| stages::finish(b, Notation::Events),
         ..Grammar::GRAPH
     },
-    render: Some(|d, t, f| stages::render(d, t, f, Layout::Events)),
+    render: Some(stages::render),
     ..Kind::GRAPH
 };

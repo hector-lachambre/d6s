@@ -8,7 +8,7 @@ mod place;
 use super::Kind;
 use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
-use crate::model::{Diagram, Node, Role, Section};
+use crate::model::{Diagram, Node, Role};
 use crate::shapes::ceil8;
 use crate::svg::{Anchor, Canvas, MARGIN, num};
 use crate::text::{Fonts, GROUP_TITLE};
@@ -18,7 +18,7 @@ use crate::time::calendar::{self, Common, Dates, Precision};
 use crate::time::label::{DETAIL, Label, NAME, Tone};
 use crate::time::scale::{self, CLOSE, Mark, Scale};
 use crate::words::Words;
-use language::GRAMMAR;
+use language::{GRAMMAR, Section, Sections};
 use place::{Item, Place};
 
 pub static KIND: Kind = Kind {
@@ -143,17 +143,18 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
 /// Places everything between the margins of a drawing of this `width`, from `top` down. Nothing when a text has no
 /// place, which cannot be when the scale keeps some room on the right of each entry.
 fn lay_out(diagram: &Diagram, (width, top): (f64, f64), has_room: bool, fonts: &Fonts) -> Option<(Axis, Vec<Part>)> {
-    let entries = || diagram.sections.iter().flat_map(|section| &section.entries);
-    let dates: Vec<Dates> = entries().map(|entry| entry.1).collect();
+    let sections: &Sections = diagram.content.get();
+    let dates: Vec<Dates> = sections.entries().map(|entry| entry.1).collect();
     let writer = Writer { common: Common::of(&dates, diagram.language), words: diagram.language.words(), fonts };
-    let titles: Vec<Vec<String>> = (diagram.sections.iter())
+    let titles: Vec<Vec<String>> = (sections.0.iter())
         .map(|section| {
             section.title.as_ref().map(|title| fonts.wrap(title, GROUP_TITLE, TITLE_LIMIT)).unwrap_or_default()
         })
         .collect();
     let column = titles.iter().map(|lines| fonts.widest(lines, GROUP_TITLE)).fold(0.0, f64::max);
     let left = if column > 0.0 { (MARGIN + column + TITLE_GAP).ceil() } else { MARGIN };
-    let marks: Vec<Mark> = entries()
+    let marks: Vec<Mark> = sections
+        .entries()
         .map(|&(node, dates)| {
             let node = &diagram.nodes[node];
             let room = if has_room { writer.label(node, dates, true).size.width } else { 0.0 };
@@ -165,7 +166,7 @@ fn lay_out(diagram: &Diagram, (width, top): (f64, f64), has_room: bool, fonts: &
 
     let mut y = top + axis.height();
     let mut parts = Vec::new();
-    for (section, title) in diagram.sections.iter().zip(titles) {
+    for (section, title) in sections.0.iter().zip(titles) {
         let part = part(diagram, section, title, (&axis, y), &writer, has_room)?;
         y = part.bottom;
         parts.push(part);

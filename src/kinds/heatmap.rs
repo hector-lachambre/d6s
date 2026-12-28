@@ -28,7 +28,7 @@ pub static KIND: Kind = Kind {
         ]],
         link: None,
         finish: |b| {
-            let table = &b.diagram.table;
+            let table = b.diagram.content.get_mut::<series::Table>();
             if table.axes.is_empty() || table.series.is_empty() {
                 return Err(Diagnostic::at(b.header, "a heatmap needs columns and rows")
                     .help("add `column mon` and `row morning [mon: 40]`"));
@@ -42,7 +42,7 @@ pub static KIND: Kind = Kind {
 };
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = &d.table;
+    let series::Table { axes, series } = d.content.get();
     let cols: Vec<_> = axes.iter().map(|&id| f.wrap(&d.nodes[id].title, LABEL, 128.0)).collect();
     let rows: Vec<_> = series.iter().map(|(id, _)| f.wrap(&d.nodes[*id].title, NAME, 220.0)).collect();
     let maximum = series.iter().flat_map(|(_, v)| v).max().copied().unwrap();

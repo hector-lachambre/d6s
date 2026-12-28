@@ -36,24 +36,27 @@ pub static KIND: Kind = Kind {
         ]],
         link: None,
         finish: |b| {
+            // A pyramid of levels has no value: the drawing finds none.
+            b.diagram.content.get_mut::<chart::Values>();
             let d = &b.diagram;
+            let values = chart::values(d);
             if d.nodes.len() < 2 {
                 return Err(Diagnostic::at(b.header, "a pyramid needs two or more levels or stages")
                     .help("write one `level` per tier, or one `stage` per count"));
             }
-            if d.values.is_empty() {
+            if values.is_empty() {
                 return Ok(());
             }
-            if d.nodes.len() != d.values.len() {
+            if d.nodes.len() != values.len() {
                 return Err(Diagnostic::at(b.header, "levels and stages cannot mix")
                     .help("choose levels for a hierarchy or stages for a funnel"));
             }
-            if d.values[0].is_zero() {
+            if values[0].is_zero() {
                 return Err(
                     Diagnostic::at(d.nodes[0].span, "the first stage must be positive").help("give the initial count")
                 );
             }
-            if let Some(i) = d.values.windows(2).position(|pair| pair[1] > pair[0]) {
+            if let Some(i) = values.windows(2).position(|pair| pair[1] > pair[0]) {
                 return Err(Diagnostic::at(d.nodes[i + 1].span, "the funnel widens here")
                     .help("each count must be at most the preceding count"));
             }
@@ -66,7 +69,7 @@ pub static KIND: Kind = Kind {
 };
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    if !d.values.is_empty() {
+    if !chart::values(d).is_empty() {
         return funnel(d, t, f);
     }
 
@@ -155,15 +158,12 @@ fn tier(cx: f64, top: f64, slope: f64, a: f64, b: f64) -> String {
 }
 
 fn funnel(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
+    let values = chart::values(d);
     let names: Vec<_> = d.nodes.iter().map(|n| f.wrap(&n.title, NAME, 264.0)).collect();
     let max = names.iter().map(|n| f.widest(n, NAME)).fold(0.0, f64::max);
-    let labels: Vec<_> = d
-        .values
-        .iter()
-        .map(|v| format!("{} · {}", d.written(*v), v.percentage(d.values[0], d.language.words())))
-        .collect();
-    let inline =
-        d.values.iter().all(|v| f.width(&d.written(*v), NAME) + 32.0 <= 600.0 * v.value() / d.values[0].value());
+    let labels: Vec<_> =
+        values.iter().map(|v| format!("{} · {}", d.written(*v), v.percentage(values[0], d.language.words()))).collect();
+    let inline = values.iter().all(|v| f.width(&d.written(*v), NAME) + 32.0 <= 600.0 * v.value() / values[0].value());
     let details = f.widest(&labels, LABEL);
     let mut c = Canvas::new(t, f);
     let (width, top) = c.header(d, 700.0 + max.max(details));
@@ -173,7 +173,7 @@ fn funnel(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         let y = top + i as f64 * h;
         let fill = if node.highlighted { &t.accent } else { t.group(1 + 2 * i / (d.nodes.len() - 1)) };
         let ink = if node.highlighted { &t.accent } else { &t.ink };
-        let a = 300.0 * d.values[i].value() / d.values[0].value();
+        let a = 300.0 * values[i].value() / values[0].value();
         if a > 0.0 {
             c.rect(Rect::new(cx - a, y, 2.0 * a, h - 8.0), 5.0, fill, None);
             // Preserve the measured width, but distinguish subpixel counts from zero.
@@ -184,7 +184,7 @@ fn funnel(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         let middle = y + (h - 8.0) / 2.0;
         if inline {
             c.text(
-                &d.written(d.values[i]),
+                &d.written(values[i]),
                 Point::new(cx, middle + 8.0),
                 NAME,
                 if node.highlighted { &t.on_accent } else { &t.ink },
@@ -197,7 +197,7 @@ fn funnel(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         let next = c.lines(&names[i], Point::new(left, baseline), NAME, ink, Anchor::Start);
         if inline {
             c.text(
-                &d.values[i].percentage(d.values[0], d.language.words()),
+                &values[i].percentage(values[0], d.language.words()),
                 Point::new(left, next),
                 LABEL,
                 &t.secondary,
