@@ -6,8 +6,8 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashSet};
 
+use super::analysis::{hubs, parallels, passages};
 use super::families::node_links;
-use super::place::{hubs, parallels, passages};
 use super::profile::Flow;
 use super::tracks::{Area, Axis, Range, TrackGrid};
 use super::trunks::Trunks;

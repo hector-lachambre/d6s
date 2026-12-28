@@ -5,17 +5,17 @@
 
 use std::collections::HashMap;
 
+use super::analysis::hubs;
 use super::bands::Bands;
-use super::ends::Ends;
-use super::families::{Families, Kinship, weighted_median};
+use super::families::{Kinship, weighted_median};
 use super::labels::BESIDE;
-use super::place::hubs;
+use super::needs::Needs;
 use super::profile::Flow;
 use super::route::Route;
 use super::tracks::{Area, Axis, Range, Track, TrackGrid};
-use super::trunks::{Hierarchy, Trunks};
+use super::trunks::Trunks;
 use crate::geometry::{Point, Rect, Side, Size, crossing};
-use crate::model::{Diagram, Endpoint, NodeId, Role};
+use crate::model::{Diagram, Endpoint, Role};
 use crate::shapes;
 
 /// Between two rows of a hierarchy, when a trunk or the texts of a link stand there, when a link goes through, or nothing.
@@ -83,62 +83,6 @@ impl Frames {
 
     fn step(self, height: usize) -> f64 {
         self.step * height as f64
-    }
-}
-
-/// What the elements need, measured with the real font.
-#[derive(Debug, Clone)]
-pub struct Needs {
-    pub nodes: Vec<Size>,
-    /// Whether a node keeps its own size inside its cell. The others share the size of their row and column.
-    pub own_size: Vec<bool>,
-    /// The empty part of each node, above what it shows.
-    pub headrooms: Vec<f64>,
-    pub labels: Vec<Option<Size>>,
-    /// For each link, whether its label is the sign of a change without a text.
-    pub bare_signs: Vec<bool>,
-    /// The same labels on two lines, for the ones that can stand so beside an upright link.
-    pub narrow_labels: Vec<Option<Size>>,
-    /// The transitions of a state to itself: the state, and the size of the label.
-    pub loops: Vec<(NodeId, Size)>,
-    /// Whether a link is the outcome of a decision: its label is read before the link is followed.
-    pub conditions: Vec<bool>,
-    pub group_titles: Vec<Size>,
-    /// The least room for the name of each phase: across the page, and down it.
-    pub phase_titles: Vec<Size>,
-    /// Levels of groups nested in each group.
-    pub group_heights: Vec<usize>,
-    pub families: Families,
-    /// For each link, the groups that hold neither of its ends.
-    pub foreign_groups: Vec<Vec<usize>>,
-    /// For each link, the groups that hold only one of its ends.
-    pub entered_groups: Vec<Vec<usize>>,
-    /// Pairs of groups that play the same part, and take the same size.
-    pub alike_groups: Vec<(usize, usize)>,
-    pub frames: Frames,
-    /// Room for the titles of the lanes: its width when they are stacked, its height when they stand side by side.
-    pub lane_header: Size,
-    /// Share of the usual spacing. A large diagram is tighter, so that its texts stay readable on a page.
-    pub spacing: f64,
-    /// Length of the symbol at both ends of a link, 0 for a plain arrow.
-    pub symbol: f64,
-    /// Smallest space between two elements that a link goes across, 0 for none.
-    pub shortest_link: f64,
-    /// Space between the last link on a side and the corner of the element.
-    pub corner: f64,
-    /// Space to leave between two labels when there is room, side by side and one above the other.
-    pub between_labels: Size,
-    /// Whether two links between the same elements have their labels on both sides of the pair, even in a narrow group.
-    pub outer_labels: bool,
-    pub trunks: Trunks,
-    pub hierarchy: Hierarchy,
-    /// The texts at both ends of the links.
-    pub ends: Ends,
-}
-
-impl Needs {
-    fn widest_label(&self) -> f64 {
-        self.labels.iter().flatten().map(|label| label.width).fold(0.0, f64::max)
     }
 }
 
