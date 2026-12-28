@@ -3,7 +3,7 @@ use super::{Kind, series};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::svg::{Anchor, Canvas, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -41,66 +41,78 @@ pub static KIND: Kind = Kind {
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = d.content.get();
-    let cols: Vec<_> = axes.iter().map(|&id| f.wrap(&d.nodes[id].title, LABEL, 128.0)).collect();
-    let rows: Vec<_> = series.iter().map(|(id, _)| f.wrap(&d.nodes[*id].title, NAME, 220.0)).collect();
-    let maximum = series.iter().flat_map(|(_, v)| v).max().copied().unwrap();
+const COLUMN_LIMIT: f64 = 128.0;
+const ROW_LIMIT: f64 = 220.0;
+const NARROWEST_CONTENT: f64 = 920.0;
+const LOWEST_ROW: f64 = 76.0;
+/// Between the name of a row and its cells.
+const ROW_GAP: f64 = 28.0;
+/// Between a cell and the edges of its row and of its column.
+const INSET: f64 = 3.0;
+/// The legend: its height, and its shades.
+const LEGEND: f64 = 50.0;
+const SHADES: u8 = 12;
+const SHADE_WIDTH: f64 = 16.0;
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let series::Table { axes, series } = diagram.content.get();
+    let words = diagram.language.words();
+    let title = |id: NodeId| &diagram.nodes[id].title;
+    let columns: Vec<_> = axes.iter().map(|&id| fonts.wrap(title(id), LABEL, COLUMN_LIMIT)).collect();
+    let rows: Vec<_> = series.iter().map(|(id, _)| fonts.wrap(title(*id), NAME, ROW_LIMIT)).collect();
     let labels: Vec<Vec<_>> =
-        series.iter().map(|(_, v)| v.iter().map(|q| q.write(d.language.words())).collect()).collect();
-    let gutter = rows.iter().map(|r| f.widest(r, NAME)).fold(0.0, f64::max) + 28.0;
-    let col_width =
-        cols.iter().map(|c| f.widest(c, LABEL)).chain(labels.iter().map(|l| f.widest(l, NAME))).fold(80.0, f64::max)
-            + 32.0;
-    let header = cols.iter().map(Vec::len).max().unwrap() as f64 * LABEL.line_height + 16.0;
-    let unit = d.unit.as_deref().unwrap_or("");
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(
-        d,
-        (gutter + col_width * axes.len() as f64)
-            .max(920.0)
-            .max(f.width(unit, LABEL) + f.width(&maximum.write(d.language.words()), LABEL) + 320.0),
-    );
+        series.iter().map(|(_, values)| values.iter().map(|value| value.write(words)).collect()).collect();
+    let maximum = *series.iter().flat_map(|(_, values)| values).max().expect("a heatmap has values");
+    let gutter = rows.iter().map(|lines| fonts.widest(lines, NAME)).fold(0.0, f64::max) + ROW_GAP;
+    let widest_column = columns.iter().map(|lines| fonts.widest(lines, LABEL));
+    let widest_label = labels.iter().map(|row| fonts.widest(row, NAME));
+    let column = widest_column.chain(widest_label).fold(80.0, f64::max) + 32.0;
+    let unit = diagram.unit.as_deref().unwrap_or("");
+    let legend = fonts.width(unit, LABEL) + fonts.width(&maximum.write(words), LABEL) + 320.0;
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let content = (gutter + column * axes.len() as f64).max(NARROWEST_CONTENT).max(legend);
+    let (width, top) = canvas.header(diagram, content);
     let left = MARGIN + gutter;
     let step = (width - left - MARGIN) / axes.len() as f64;
-    let x = |i: usize| left + i as f64 * step;
-    let mut y = top + header;
-    for (i, col) in cols.iter().enumerate() {
-        c.lines(
-            col,
-            Point::new(x(i) + step / 2.0, y - 18.0 - LABEL.rise(col.len())),
-            LABEL,
-            &t.secondary,
-            Anchor::Middle,
-        );
+    let middle = |column: usize| left + (column as f64 * step) + step / 2.0;
+    let mut y = top + columns.iter().map(Vec::len).max().unwrap_or(0) as f64 * LABEL.line_height + 16.0;
+    for (i, lines) in columns.iter().enumerate() {
+        let first = Point::new(middle(i), y - 18.0 - LABEL.rise(lines.len()));
+        canvas.lines(lines, first, LABEL, &theme.secondary, Anchor::Middle);
     }
-    for (j, (_, values)) in series.iter().enumerate() {
-        let h = (rows[j].len() as f64 * NAME.line_height + 32.0).max(76.0);
-        let middle = y + h / 2.0;
-        c.centered(&rows[j], Point::new(left - 28.0, middle), NAME, &t.ink, Anchor::End);
-        for (i, v) in values.iter().enumerate() {
-            let ratio = if maximum.is_zero() { 0.0 } else { v.value() / maximum.value() };
-            let (fill, ink) = t.heat(ratio);
-            c.rect(Rect::new(x(i) + 3.0, y + 3.0, step - 6.0, h - 6.0), 4.0, &fill, None);
-            c.text(&labels[j][i], Point::new(x(i) + step / 2.0, middle + 8.0), NAME, ink, Anchor::Middle);
+    for ((name, labels), (_, values)) in rows.iter().zip(&labels).zip(series) {
+        let height = (name.len() as f64 * NAME.line_height + 32.0).max(LOWEST_ROW);
+        let center = y + height / 2.0;
+        canvas.centered(name, Point::new(left - ROW_GAP, center), NAME, &theme.ink, Anchor::End);
+        for (i, (value, label)) in values.iter().zip(labels).enumerate() {
+            let ratio = if maximum.is_zero() { 0.0 } else { value.value() / maximum.value() };
+            let (fill, ink) = theme.heat(ratio);
+            let cell = Rect::new(left + i as f64 * step, y, step, height).inflate(-INSET);
+            canvas.rect(cell, 4.0, &fill, None);
+            canvas.text(label, Point::new(middle(i), center + NAME.drop()), NAME, ink, Anchor::Middle);
         }
-        y += h;
-    }
-    if maximum.is_zero() && !unit.is_empty() {
-        c.text(unit, Point::new(MARGIN, y + 46.0), LABEL, &t.secondary, Anchor::Start);
+        y += height;
     }
     if !maximum.is_zero() {
-        let label = d.written(maximum);
-        let end = width - MARGIN;
-        let start = end - f.width(&label, LABEL) - 208.0;
-        for i in 0..12 {
-            c.rect(Rect::new(start + i as f64 * 16.0, y + 32.0, 15.0, 16.0), 1.0, &t.heat(i as f64 / 11.0).0, None);
-        }
-        c.text("0", Point::new(start - 16.0, y + 46.0), LABEL, &t.secondary, Anchor::End);
-        c.text(&label, Point::new(end, y + 46.0), LABEL, &t.secondary, Anchor::End);
+        draw_legend(&mut canvas, &diagram.written(maximum), Point::new(width - MARGIN, y));
+        y += LEGEND;
+    } else if !unit.is_empty() {
+        canvas.text(unit, Point::new(MARGIN, y + 46.0), LABEL, &theme.secondary, Anchor::Start);
+        y += LEGEND;
     }
-    if !maximum.is_zero() || !unit.is_empty() {
-        y += 50.0;
+    Ok(canvas.finish(diagram, Size { width, height: y + MARGIN }))
+}
+
+/// Draws the scale of the colors, from zero to the largest value, on the left of this corner.
+fn draw_legend(canvas: &mut Canvas, largest: &str, corner: Point) {
+    let theme = canvas.theme;
+    let start = corner.x - canvas.fonts.width(largest, LABEL) - 208.0;
+    for i in 0..SHADES {
+        let area = Rect::new(start + f64::from(i) * SHADE_WIDTH, corner.y + 32.0, SHADE_WIDTH - 1.0, 16.0);
+        canvas.rect(area, 1.0, &theme.heat(f64::from(i) / f64::from(SHADES - 1)).0, None);
     }
-    Ok(c.finish(d, Size { width, height: y + MARGIN }))
+    let y = corner.y + 46.0;
+    canvas.text("0", Point::new(start - 16.0, y), LABEL, &theme.secondary, Anchor::End);
+    canvas.text(largest, Point::new(corner.x, y), LABEL, &theme.secondary, Anchor::End);
 }

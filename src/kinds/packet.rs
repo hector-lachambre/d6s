@@ -4,7 +4,7 @@ use super::Kind;
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::{Diagram, Role};
+use crate::model::{Diagram, Node, Role};
 use crate::parser::Builder;
 use crate::source::{Choice, Statement};
 use crate::svg::{Anchor, Canvas, MARGIN};
@@ -84,94 +84,137 @@ fn finish(builder: &mut Builder) -> Result<()> {
     Ok(())
 }
 
-const HEIGHT: f64 = 104.0;
+const ROW_HEIGHT: f64 = 104.0;
+const NARROWEST_ROW: f64 = 1024.0;
+/// From the top of the content to the first row, for the ruler.
+const RULER: f64 = 44.0;
+/// Between a field and its texts.
+const PADDING: f64 = 24.0;
+
+/// A field and the bits it takes.
+struct Field<'a> {
+    node: &'a Node,
+    start: usize,
+    bits: usize,
+    /// Its bits, as they are written.
+    range: String,
+}
+
+impl<'a> Field<'a> {
+    fn all(diagram: &'a Diagram, widths: &[usize]) -> Vec<Self> {
+        let mut start = 0;
+        let fields = diagram.nodes.iter().zip(widths).map(|(node, &bits)| {
+            let end = start + bits;
+            let range = if bits == 1 { format!("{start} / 1b") } else { format!("{start}–{} / {bits}b", end - 1) };
+            Field { node, start: std::mem::replace(&mut start, end), bits, range }
+        });
+        fields.collect()
+    }
+}
+
+/// The rows on the page.
+struct Table {
+    /// Bits per row.
+    row: usize,
+    left: f64,
+    top: f64,
+    /// Width of a bit.
+    step: f64,
+    /// Where the names of the fields too narrow for them start, after their ranges.
+    indent: f64,
+}
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let Packet { row, widths } = diagram.content.get();
     let count = widths.iter().sum::<usize>() / row;
-    let margin = 32.0 + fonts.width(&((count - 1) * row).to_string(), LABEL);
+    let fields = Field::all(diagram, widths);
+    let gutter = 32.0 + fonts.width(&((count - 1) * row).to_string(), LABEL);
+    let indent = fields.iter().map(|field| fonts.width(&field.range, LABEL)).fold(0.0, f64::max) + 32.0;
+    let name_width = |node: &Node| fonts.widest(&fonts.wrap(&node.title, LABEL, NARROWEST_ROW - indent), LABEL);
+    let content = diagram.nodes.iter().map(|node| name_width(node) + indent).fold(NARROWEST_ROW, f64::max);
+
     let mut canvas = Canvas::new(theme, fonts);
-    // Keep a separate column for the ranges of fields too narrow for a label.
-    let mut offset = 0;
-    let fields: Vec<_> = widths
-        .iter()
-        .map(|&bits| {
-            let start = offset;
-            offset += bits;
-            let range = if bits == 1 { format!("{start} / 1b") } else { format!("{start}–{} / {bits}b", offset - 1) };
-            (start, bits, range)
-        })
-        .collect();
-    let indent = fields.iter().map(|(_, _, range)| fonts.width(range, LABEL)).fold(0.0, f64::max) + 32.0;
-    let required = diagram
-        .nodes
-        .iter()
-        .map(|n| fonts.widest(&fonts.wrap(&n.title, LABEL, 1024.0 - indent), LABEL) + indent)
-        .fold(1024.0, f64::max);
-    let (width, top) = canvas.header(diagram, margin + required);
-    let left = MARGIN + margin;
-    let step = (width - MARGIN - left) / *row as f64;
-    let y = top + 44.0;
-    let stride = (*row / 8).min(4);
-    for bit in 0..=*row {
-        let x = left + bit as f64 * step;
-        let major = bit % stride == 0;
-        let byte = bit % 8 == 0;
-        let tick = if byte {
-            16.0
-        } else if major {
-            12.0
-        } else {
-            6.0
-        };
-        canvas.gap(Point::new(x, y - tick), Point::new(x, y), &theme.outline, 1.5);
-        if major {
-            canvas.text(
-                &bit.to_string(),
-                Point::new(x, y - 24.0),
-                LABEL,
-                if byte { &theme.ink } else { &theme.secondary },
-                Anchor::Middle,
-            );
+    let (width, top) = canvas.header(diagram, gutter + content);
+    let left = MARGIN + gutter;
+    let table = Table { row: *row, left, top: top + RULER, step: (width - MARGIN - left) / *row as f64, indent };
+    table.draw_ruler(&mut canvas);
+    let mut bottom = table.top + count as f64 * ROW_HEIGHT + 16.0;
+    for field in &fields {
+        if !table.draw_field(&mut canvas, field) {
+            bottom = table.draw_below(&mut canvas, field, bottom + 24.0);
         }
     }
-    let mut below = y + count as f64 * HEIGHT + 16.0;
-    for (node, (offset, bits, range)) in diagram.nodes.iter().zip(fields) {
-        let col = offset % row;
-        let area = Rect::new(left + col as f64 * step, y + (offset / row) as f64 * HEIGHT, bits as f64 * step, HEIGHT);
-        let center = area.center();
-        if col == 0 {
-            canvas.text(
-                &offset.to_string(),
-                Point::new(left - 24.0, center.y + 6.0),
-                LABEL,
-                &theme.secondary,
-                Anchor::End,
-            );
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN - 16.0 }))
+}
+
+impl Table {
+    fn width(&self) -> f64 {
+        self.step * self.row as f64
+    }
+
+    /// Draws a mark for each bit, longer and with a number at the start of a byte or of half of one.
+    fn draw_ruler(&self, canvas: &mut Canvas) {
+        let theme = canvas.theme;
+        let stride = (self.row / 8).min(4);
+        for bit in 0..=self.row {
+            let x = self.left + bit as f64 * self.step;
+            let (length, ink) = if bit.is_multiple_of(8) {
+                (16.0, Some(&theme.ink))
+            } else if bit.is_multiple_of(stride) {
+                (12.0, Some(&theme.secondary))
+            } else {
+                (6.0, None)
+            };
+            canvas.gap(Point::new(x, self.top - length), Point::new(x, self.top), &theme.outline, 1.5);
+            if let Some(ink) = ink {
+                canvas.text(&bit.to_string(), Point::new(x, self.top - 24.0), LABEL, ink, Anchor::Middle);
+            }
         }
-        let lines = fonts.wrap(&node.title, NAME, area.width - 24.0);
-        let fits = lines.len() <= 2 && fonts.widest(&lines, NAME).max(fonts.width(&range, LABEL)) + 24.0 <= area.width;
-        let (fill, ink, detail) = if node.highlighted {
+    }
+
+    /// Draws a field, and whether its texts fit in it. One too narrow for them has its first bit instead.
+    fn draw_field(&self, canvas: &mut Canvas, field: &Field) -> bool {
+        let (theme, fonts) = (canvas.theme, canvas.fonts);
+        let (row, column) = (field.start / self.row, field.start % self.row);
+        let area = Rect::new(
+            self.left + column as f64 * self.step,
+            self.top + row as f64 * ROW_HEIGHT,
+            field.bits as f64 * self.step,
+            ROW_HEIGHT,
+        );
+        let center = area.center();
+        let first = field.start.to_string();
+        let baseline = center.y + LABEL.drop();
+        if column == 0 {
+            let at = Point::new(self.left - 24.0, baseline);
+            canvas.text(&first, at, LABEL, &theme.secondary, Anchor::End);
+        }
+        let (fill, ink, detail) = if field.node.highlighted {
             (theme.accent.as_str(), &theme.on_accent, &theme.on_accent_secondary)
         } else {
-            (theme.group((offset / row) % 2 + 1), &theme.ink, &theme.secondary)
+            (theme.group(row % 2 + 1), &theme.ink, &theme.secondary)
         };
         canvas.rect(area, 0.0, fill, Some((&theme.outline, 1.5)));
-        if fits {
-            let at = Point::new(center.x, center.y - 6.0 - NAME.rise(lines.len()) / 2.0);
-            let next = canvas.lines(&lines, at, NAME, ink, Anchor::Middle);
-            canvas.text(&range, Point::new(center.x, next), LABEL, detail, Anchor::Middle);
-        } else {
-            // Repeat the starting offset in the field only when it fits.
-            let first = offset.to_string();
+        let lines = fonts.wrap(&field.node.title, NAME, area.width - PADDING);
+        let widest = fonts.widest(&lines, NAME).max(fonts.width(&field.range, LABEL));
+        if lines.len() > 2 || widest + PADDING > area.width {
             if area.width >= fonts.width(&first, LABEL) + 6.0 {
-                canvas.text(&first, Point::new(center.x, center.y + 6.0), LABEL, ink, Anchor::Middle);
+                canvas.text(&first, Point::new(center.x, baseline), LABEL, ink, Anchor::Middle);
             }
-            let lines = fonts.wrap(&node.title, LABEL, width - MARGIN - left - indent);
-            let color = if node.highlighted { &theme.accent } else { &theme.ink };
-            canvas.text(&range, Point::new(left, below + 24.0), LABEL, color, Anchor::Start);
-            below = canvas.lines(&lines, Point::new(left + indent, below + 24.0), LABEL, color, Anchor::Start);
+            return false;
         }
+        let top = Point::new(center.x, center.y - 6.0 - NAME.rise(lines.len()) / 2.0);
+        let next = canvas.lines(&lines, top, NAME, ink, Anchor::Middle);
+        canvas.text(&field.range, Point::new(center.x, next), LABEL, detail, Anchor::Middle);
+        true
     }
-    Ok(canvas.finish(diagram, Size { width, height: below + MARGIN - 16.0 }))
+
+    /// Draws the texts of a field under the rows, from `y` down, and returns the next line.
+    fn draw_below(&self, canvas: &mut Canvas, field: &Field, y: f64) -> f64 {
+        let theme = canvas.theme;
+        let ink = if field.node.highlighted { &theme.accent } else { &theme.ink };
+        let lines = canvas.fonts.wrap(&field.node.title, LABEL, self.width() - self.indent);
+        canvas.text(&field.range, Point::new(self.left, y), LABEL, ink, Anchor::Start);
+        canvas.lines(&lines, Point::new(self.left + self.indent, y), LABEL, ink, Anchor::Start)
+    }
 }

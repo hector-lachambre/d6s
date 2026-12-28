@@ -1,13 +1,14 @@
-//! Profiles compared on the same axes. The table keeps overlapping and zero scores readable.
+//! Profiles compared on the same axes, beside the table of their scores.
 
 use std::f64::consts::TAU;
 
-use super::{Kind, series};
+use super::Kind;
+use super::series::{self, Pen};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
 use crate::model::Diagram;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
+use crate::svg::{Anchor, Canvas, MARGIN, num, polyline};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
@@ -52,119 +53,187 @@ pub static KIND: Kind = Kind {
     ..Kind::GRAPH
 };
 
-fn polygon(points: &[Point]) -> String {
-    let pairs: Vec<_> = points.iter().map(|p| format!("{} {}", num(p.x), num(p.y))).collect();
-    format!("M{}Z", pairs.join("L"))
+const AXIS_LIMIT: f64 = 168.0;
+const NAME_LIMIT: f64 = 120.0;
+const SMALLEST_RADIUS: f64 = 214.0;
+/// Between the end of an axis and its name.
+const AXIS_GAP: f64 = 24.0;
+const NARROWEST_COLUMN: f64 = 62.0;
+const COLUMN_GAP: f64 = 32.0;
+const ROW_PADDING: f64 = 32.0;
+const RANGE: &str = "0–100";
+const PATTERNS: [(f64, f64); 4] = [(12.0, 8.0), (2.0, 7.0), (22.0, 7.0), (6.0, 5.0)];
+
+/// The axes around their center.
+struct Web {
+    /// The name of each axis, and the way it goes for a length of one.
+    labels: Vec<Vec<String>>,
+    directions: Vec<Point>,
+    radius: f64,
+    center: Point,
+}
+
+/// The scores under the name of each series, which keep overlapping and zero ones readable.
+struct Scores {
+    names: Vec<Vec<String>>,
+    values: Vec<Vec<String>>,
+    /// Width of the names of the axes, then of each series.
+    heading: f64,
+    columns: Vec<f64>,
+    /// Height of the names of the series, then of each axis.
+    header: f64,
+    rows: Vec<f64>,
 }
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = diagram.content.get();
-    let labels: Vec<_> = axes.iter().map(|&id| fonts.wrap(&diagram.nodes[id].title, NAME, 168.0)).collect();
-    let names: Vec<_> = series.iter().map(|(id, _)| fonts.wrap(&diagram.nodes[*id].title, LABEL, 120.0)).collect();
-    let values: Vec<Vec<_>> =
-        series.iter().map(|(_, scores)| scores.iter().map(|s| s.write(diagram.language.words())).collect()).collect();
-    let widest = labels.iter().map(|lines| fonts.widest(lines, NAME)).fold(0.0, f64::max);
-    let tallest = labels.iter().map(|l| l.len()).max().unwrap() as f64 * NAME.line_height;
-    let radius = 214.0_f64.max(tallest * 1.5);
-    let directions: Vec<_> = (0..axes.len())
-        .map(|i| {
-            let (sin, cos) = (TAU * i as f64 / axes.len() as f64).sin_cos();
-            Point::new(sin, -cos)
-        })
-        .collect();
-    let side = directions
-        .iter()
-        .zip(&labels)
-        .map(|(d, label)| d.x.abs() * radius + 24.0 + fonts.widest(label, NAME))
-        .fold(0.0, f64::max);
-    let below = directions.iter().map(|d| d.y * radius).fold(0.0, f64::max);
-    let plot_height = radius + below + 2.0 * (24.0 + tallest);
-    let cols: Vec<_> = names
-        .iter()
-        .zip(&values)
-        .map(|(name, scores)| 32.0 + fonts.widest(name, LABEL).max(fonts.widest(scores, NAME)).max(62.0))
-        .collect();
-    let header = 44.0 + names.iter().map(|lines| lines.len()).max().unwrap() as f64 * LABEL.line_height;
-    let heading = widest.max(fonts.width("0–100", LABEL)) + 24.0;
-    let table_width = heading + cols.iter().sum::<f64>();
-    let rows: Vec<_> = labels.iter().map(|lines| lines.len() as f64 * NAME.line_height + 32.0).collect();
-    let table_height = header + rows.iter().sum::<f64>();
-    let height = table_height.max(plot_height);
-    let mut canvas = Canvas::new(theme, fonts);
-    let (width, top) = canvas.header(diagram, 2.0 * side + 32.0 + table_width);
-    let center = Point::new(MARGIN + side, top + height / 2.0 + (radius - below) / 2.0);
-    let point = |i: usize, score: f64| {
-        Point::new(
-            center.x + directions[i].x * radius * score / 100.0,
-            center.y + directions[i].y * radius * score / 100.0,
-        )
-    };
-    for level in 1..=5 {
-        let points: Vec<_> = (0..axes.len()).map(|i| point(i, f64::from(level * 20))).collect();
-        let stroke = if level == 5 { &theme.outline } else { &theme.frame };
-        canvas.path(&polygon(&points), "none", Some((stroke, 1.5)));
-    }
-    for (i, d) in directions.iter().enumerate() {
-        let tip = point(i, 100.0);
-        canvas.gap(center, tip, &theme.frame, 1.5);
-        let h = labels[i].len() as f64 * NAME.line_height;
-        let (anchor, x, y) = if d.x.abs() < 0.01 {
-            (Anchor::Middle, tip.x, if d.y < 0.0 { tip.y - 24.0 - h } else { tip.y + 24.0 })
-        } else {
-            let y = if d.y > 0.4 { tip.y + 16.0 } else { tip.y - h / 2.0 };
-            (if d.x < 0.0 { Anchor::End } else { Anchor::Start }, tip.x + d.x.signum() * 20.0, y)
-        };
-        canvas.lines(&labels[i], Point::new(x, y + 21.0), NAME, &theme.ink, anchor);
-    }
+    let table: &series::Table = diagram.content.get();
+    let mut web = Web::new(diagram, table, fonts);
+    let scores = Scores::new(diagram, table, &web.labels, fonts);
+    let side = web.side(fonts);
+    let below = web.directions.iter().map(|way| way.y * web.radius).fold(0.0, f64::max);
+    let plot = web.radius + below + 2.0 * (AXIS_GAP + web.tallest());
+    let height = scores.height().max(plot);
 
-    // Repeat the line pattern in each column header, so colour is never the only key.
-    let left = width - MARGIN - table_width;
-    let table_top = top + (height - table_height) / 2.0;
-    let mut y = table_top + header;
-    canvas.text("0–100", Point::new(left, y - 20.0), LABEL, &theme.secondary, Anchor::Start);
-    let mut centers = Vec::new();
-    for (label, &row) in labels.iter().zip(&rows) {
-        canvas.gap(Point::new(left, y), Point::new(width - MARGIN, y), &theme.frame, 1.0);
-        centers.push(y + row / 2.0);
-        canvas.lines(label, Point::new(left, y + 38.0), NAME, &theme.ink, Anchor::Start);
-        y += row;
-    }
-    let highlighted = |i: usize| diagram.nodes[series[i].0].highlighted;
-    let mut order: Vec<_> = (0..series.len()).collect();
-    order.sort_by_key(|&i| highlighted(i));
-    for (rank, i) in order.into_iter().enumerate() {
-        let focus = highlighted(i);
-        let color = if focus {
-            &theme.accent
-        } else if rank % 2 == 0 {
-            &theme.ink
-        } else {
-            &theme.secondary
-        };
-        let points: Vec<_> = series[i].1.iter().enumerate().map(|(index, score)| point(index, score.value())).collect();
-        let data = polygon(&points);
-        let x = left + heading + cols[..i].iter().sum::<f64>() + cols[i] / 2.0;
-        let key = format!("M{} {}h48", num(x - 24.0), num(table_top + 6.0));
-        let marked = focus || series.len() == 1;
-        if marked {
-            canvas.veil(&data, (color, 0.12), None, &diagram.nodes[series[i].0].title);
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, 2.0 * side + 32.0 + scores.width());
+    web.center = Point::new(MARGIN + side, top + height / 2.0 + (web.radius - below) / 2.0);
+    web.draw(&mut canvas);
+    let corner = Point::new(width - MARGIN - scores.width(), top + (height - scores.height()) / 2.0);
+    scores.draw_axes(&mut canvas, &web.labels, corner);
+    for (rank, i) in table.drawing_order(diagram).into_iter().enumerate() {
+        let (id, profile) = &table.series[i];
+        let node = &diagram.nodes[*id];
+        let pen = Pen::new(theme, rank, node.highlighted, PATTERNS);
+        let points: Vec<_> = profile.iter().enumerate().map(|(axis, score)| web.at(axis, score.value())).collect();
+        let outline = format!("{}Z", polyline(&points));
+        let key = Point::new(scores.column(i, corner.x), corner.y + 6.0);
+        let is_marked = node.highlighted || table.series.len() == 1;
+        if is_marked {
+            canvas.veil(&outline, (pen.ink, 0.12), None, &node.title);
         }
-        for path in [&data, &key] {
-            if focus || rank == 0 {
-                canvas.path(path, "none", Some((color, if focus { 5.0 } else { 3.0 })));
-            } else {
-                canvas.dashes(path, color, 3.0, [(12.0, 8.0), (2.0, 7.0), (22.0, 7.0), (6.0, 5.0)][rank - 1]);
+        // The line pattern is repeated above the scores.
+        let sample = format!("M{} {}h48", num(key.x - 24.0), num(key.y));
+        for path in [&outline, &sample] {
+            pen.stroke(&mut canvas, path, if node.highlighted { 5.0 } else { 3.0 });
+        }
+        if is_marked {
+            for point in points.into_iter().chain([key]) {
+                canvas.ellipse(Rect::centered(point, 14.0, 14.0), pen.ink);
             }
         }
-        if marked {
-            for p in points.into_iter().chain([Point::new(x, table_top + 6.0)]) {
-                canvas.ellipse(Rect::centered(p, 14.0, 14.0), color);
-            }
-        }
-        canvas.lines(&names[i], Point::new(x, table_top + 38.0), LABEL, color, Anchor::Middle);
-        for (score, &y) in values[i].iter().zip(&centers) {
-            canvas.text(score, Point::new(x, y + 8.0), NAME, color, Anchor::Middle);
-        }
+        scores.draw_column(&mut canvas, i, Point::new(key.x, corner.y), pen.ink);
     }
     Ok(canvas.finish(diagram, Size { width, height: top + height + MARGIN }))
+}
+
+impl Web {
+    fn new(diagram: &Diagram, table: &series::Table, fonts: &Fonts) -> Self {
+        let labels = table.axes.iter().map(|&axis| fonts.wrap(&diagram.nodes[axis].title, NAME, AXIS_LIMIT));
+        let count = table.axes.len();
+        let directions = (0..count).map(|axis| {
+            let (sin, cos) = (TAU * axis as f64 / count as f64).sin_cos();
+            Point::new(sin, -cos)
+        });
+        let mut web =
+            Self { labels: labels.collect(), directions: directions.collect(), radius: 0.0, center: Point::default() };
+        web.radius = SMALLEST_RADIUS.max(web.tallest() * 1.5);
+        web
+    }
+
+    /// Height of the longest name of an axis.
+    fn tallest(&self) -> f64 {
+        self.labels.iter().map(Vec::len).max().unwrap_or(0) as f64 * NAME.line_height
+    }
+
+    /// Room on each side of the center, names included.
+    fn side(&self, fonts: &Fonts) -> f64 {
+        let axes = self.directions.iter().zip(&self.labels);
+        axes.map(|(way, label)| way.x.abs() * self.radius + AXIS_GAP + fonts.widest(label, NAME)).fold(0.0, f64::max)
+    }
+
+    fn at(&self, axis: usize, score: f64) -> Point {
+        let way = self.directions[axis];
+        Point::new(
+            self.center.x + way.x * self.radius * score / 100.0,
+            self.center.y + way.y * self.radius * score / 100.0,
+        )
+    }
+
+    fn draw(&self, canvas: &mut Canvas) {
+        let theme = canvas.theme;
+        for level in 1..=5 {
+            let points: Vec<_> = (0..self.directions.len()).map(|axis| self.at(axis, f64::from(level * 20))).collect();
+            let ink = if level == 5 { &theme.outline } else { &theme.frame };
+            canvas.path(&format!("{}Z", polyline(&points)), "none", Some((ink, 1.5)));
+        }
+        for (axis, (way, label)) in self.directions.iter().zip(&self.labels).enumerate() {
+            let tip = self.at(axis, 100.0);
+            canvas.gap(self.center, tip, &theme.frame, 1.5);
+            let height = label.len() as f64 * NAME.line_height;
+            let (anchor, x, top) = if way.x.abs() < 0.01 {
+                let top = if way.y < 0.0 { tip.y - AXIS_GAP - height } else { tip.y + AXIS_GAP };
+                (Anchor::Middle, tip.x, top)
+            } else {
+                let top = if way.y > 0.4 { tip.y + 16.0 } else { tip.y - height / 2.0 };
+                (if way.x < 0.0 { Anchor::End } else { Anchor::Start }, tip.x + way.x.signum() * 20.0, top)
+            };
+            canvas.lines(label, Point::new(x, top + 21.0), NAME, &theme.ink, anchor);
+        }
+    }
+}
+
+impl Scores {
+    fn new(diagram: &Diagram, table: &series::Table, axes: &[Vec<String>], fonts: &Fonts) -> Self {
+        let words = diagram.language.words();
+        let names: Vec<_> =
+            table.series.iter().map(|(id, _)| fonts.wrap(&diagram.nodes[*id].title, LABEL, NAME_LIMIT)).collect();
+        let values: Vec<Vec<_>> =
+            table.series.iter().map(|(_, profile)| profile.iter().map(|score| score.write(words)).collect()).collect();
+        let columns = names.iter().zip(&values).map(|(name, scores)| {
+            COLUMN_GAP + fonts.widest(name, LABEL).max(fonts.widest(scores, NAME)).max(NARROWEST_COLUMN)
+        });
+        let widest = axes.iter().map(|lines| fonts.widest(lines, NAME)).fold(0.0, f64::max);
+        let lines = names.iter().map(Vec::len).max().unwrap_or(0);
+        Self {
+            heading: widest.max(fonts.width(RANGE, LABEL)) + 24.0,
+            columns: columns.collect(),
+            header: 44.0 + lines as f64 * LABEL.line_height,
+            rows: axes.iter().map(|lines| lines.len() as f64 * NAME.line_height + ROW_PADDING).collect(),
+            names,
+            values,
+        }
+    }
+
+    fn width(&self) -> f64 {
+        self.heading + self.columns.iter().sum::<f64>()
+    }
+
+    fn height(&self) -> f64 {
+        self.header + self.rows.iter().sum::<f64>()
+    }
+
+    /// The middle of the scores of a series.
+    fn column(&self, series: usize, left: f64) -> f64 {
+        left + self.heading + self.columns[..series].iter().sum::<f64>() + self.columns[series] / 2.0
+    }
+
+    fn draw_axes(&self, canvas: &mut Canvas, axes: &[Vec<String>], corner: Point) {
+        let theme = canvas.theme;
+        let mut y = corner.y + self.header;
+        canvas.text(RANGE, Point::new(corner.x, y - 20.0), LABEL, &theme.secondary, Anchor::Start);
+        for (axis, &row) in axes.iter().zip(&self.rows) {
+            canvas.gap(Point::new(corner.x, y), Point::new(corner.x + self.width(), y), &theme.frame, 1.0);
+            canvas.lines(axis, Point::new(corner.x, y + 38.0), NAME, &theme.ink, Anchor::Start);
+            y += row;
+        }
+    }
+
+    fn draw_column(&self, canvas: &mut Canvas, series: usize, top: Point, ink: &str) {
+        canvas.lines(&self.names[series], Point::new(top.x, top.y + 38.0), LABEL, ink, Anchor::Middle);
+        let mut y = top.y + self.header;
+        for (score, &row) in self.values[series].iter().zip(&self.rows) {
+            canvas.text(score, Point::new(top.x, y + row / 2.0 + NAME.drop()), NAME, ink, Anchor::Middle);
+            y += row;
+        }
+    }
 }
