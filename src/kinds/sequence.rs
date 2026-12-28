@@ -130,7 +130,7 @@ impl Labels {
 
     /// Height of the lines above the last one.
     fn extra(&self, label: &Label) -> f64 {
-        self.style.line_height * label.lines.len().saturating_sub(1) as f64
+        self.style.rise(label.lines.len())
     }
 }
 

@@ -76,9 +76,8 @@ impl Row {
     }
 
     pub fn label(&self, canvas: &mut Canvas, at: Point) {
-        let baseline = at.y + 8.0 - NAME.line_height * self.name.len().saturating_sub(1) as f64 / 2.0;
         let theme = canvas.theme;
         let color = if self.highlighted { &theme.accent } else { &theme.ink };
-        canvas.lines(&self.name, Point::new(at.x, baseline), NAME, color, Anchor::Start);
+        canvas.centered(&self.name, at, NAME, color, Anchor::Start);
     }
 }

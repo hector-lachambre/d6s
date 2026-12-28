@@ -50,10 +50,9 @@ impl Subject {
 
     /// Each line, with its baseline from the middle of the ellipse.
     fn lines(&self) -> impl Iterator<Item = (&String, Style, f64)> {
-        let first = DROP
-            - NAME.line_height * (self.name.len() - 1) as f64 / 2.0
-            - DESCRIPTION.line_height * self.description.len() as f64 / 2.0;
-        let below = first + NAME.line_height * (self.name.len() - 1) as f64 + DESCRIPTION.line_height;
+        let first =
+            DROP - NAME.rise(self.name.len()) / 2.0 - DESCRIPTION.line_height * self.description.len() as f64 / 2.0;
+        let below = first + NAME.rise(self.name.len()) + DESCRIPTION.line_height;
         let name = self.name.iter().enumerate().map(move |(row, line)| (line, NAME, first, row));
         let description = self.description.iter().enumerate().map(move |(row, line)| (line, DESCRIPTION, below, row));
         name.chain(description).map(|(line, style, first, row)| (line, style, first + style.line_height * row as f64))

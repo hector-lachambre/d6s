@@ -413,7 +413,7 @@ fn text(canvas: &mut Canvas, node: &Node, rect: Rect, content: &Content, paint: 
     let size = if is_frameless(node) || roomy { 40.0 } else { 32.0 };
     // From the first baseline: up to the top of what is visible, then down to its bottom.
     let above = if node.icon.is_some() { ICON_LIFT + size * (1.0 - ICON_INSET) } else { CAP_HEIGHT };
-    let names = NAME.line_height * (content.name.len() - 1) as f64;
+    let names = NAME.rise(content.name.len());
     let texts = match content.description.len() {
         0 => 0.0,
         lines => DESCRIPTION_DROP + content.description_style.line_height * (lines - 1) as f64,

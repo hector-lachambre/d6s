@@ -117,13 +117,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
     let mut y = top + stages.iter().map(|r| labels[r.id].len()).max().unwrap() as f64 * NAME.line_height + 20.0;
     for (i, stage) in stages.iter().enumerate() {
         let l = &labels[stage.id];
-        c.lines(
-            l,
-            Point::new(left(i), y - 20.0 - (l.len() - 1) as f64 * NAME.line_height),
-            NAME,
-            &t.secondary,
-            Anchor::Start,
-        );
+        c.lines(l, Point::new(left(i), y - 20.0 - NAME.rise(l.len())), NAME, &t.secondary, Anchor::Start);
     }
     for path in paths {
         let name = &labels[path.id];
@@ -136,13 +130,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         let active = d.nodes[path.id].highlighted;
         let ink = if active { &t.accent } else { &t.ink };
         let mid = y + h / 2.0;
-        c.lines(
-            name,
-            Point::new(MARGIN, mid + 8.0 - (name.len() - 1) as f64 * NAME.line_height / 2.0),
-            NAME,
-            ink,
-            Anchor::Start,
-        );
+        c.centered(name, Point::new(MARGIN, mid), NAME, ink, Anchor::Start);
         for (i, cell) in path.cells.iter().enumerate() {
             let x = left(i);
             let area = Rect::new(x, y, step - 48.0, h);
@@ -174,7 +162,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
                     );
                     y + 64.0
                 } else {
-                    mid + 8.0 - (lines.len() - 1) as f64 * NAME.line_height / 2.0
+                    mid + 8.0 - NAME.rise(lines.len()) / 2.0
                 };
                 c.lines(lines, Point::new(x + 19.0, top), NAME, &t.ink, Anchor::Start);
             } else {

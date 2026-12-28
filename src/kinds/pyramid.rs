@@ -193,7 +193,7 @@ fn funnel(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
         }
         c.gap(Point::new(cx + a + 10.0, middle), Point::new(cx + 362.0, middle), &t.outline, 1.5);
         let left = cx + 380.0;
-        let baseline = middle + 8.0 - (names[i].len() - 1) as f64 * 14.0 - 14.0;
+        let baseline = middle + NAME.drop() - NAME.rise(names[i].len()) / 2.0 - 14.0;
         let next = c.lines(&names[i], Point::new(left, baseline), NAME, ink, Anchor::Start);
         if inline {
             c.text(
