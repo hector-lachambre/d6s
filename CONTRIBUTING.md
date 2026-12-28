@@ -40,10 +40,10 @@ The visual direction and its reference drawings are in [design/](design/tokens.m
 ## Website
 
 The Next.js App Router generates the homepage, playground and documentation as a static site.
-Use Node.js 24 and the Rust toolchain from the repository root.
+Use Node.js 24 or later (the workflow has 26) and the Rust toolchain from the repository root.
 
 ```sh
-cargo install wasm-bindgen-cli --locked --version 0.2.130
+cargo install wasm-bindgen-cli --locked --version "$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' Cargo.toml)"
 npm ci --prefix site --ignore-scripts
 npm run dev --prefix site
 ```
