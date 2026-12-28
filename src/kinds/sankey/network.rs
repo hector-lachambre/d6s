@@ -50,6 +50,32 @@ impl Network {
         Self { stages, quantities, node_count, flows }
     }
 
+    /// Splits keep the source colour. When several sources merge, the
+    /// outgoing quantities cannot be attributed to any one of them.
+    pub fn origins(&self) -> Vec<Option<usize>> {
+        let mut incoming = vec![Vec::new(); self.node_count];
+        let mut outgoing = vec![false; self.node_count];
+        for flow in &self.flows {
+            let end = *flow.way.last().expect("a flow has two ends");
+            incoming[end].push(flow.way[0]);
+            outgoing[flow.way[0]] = true;
+        }
+        let mut origins = vec![None; self.node_count];
+        let mut next = 0;
+        for &node in self.stages.iter().flatten().filter(|&&id| self.is_node(id)) {
+            let mut parents = incoming[node].iter().map(|&parent| origins[parent]);
+            origins[node] = match parents.next() {
+                Some(first) if parents.all(|id| id == first) => first,
+                _ if !outgoing[node] => None,
+                _ => {
+                    next += 1;
+                    Some(next - 1)
+                }
+            };
+        }
+        origins
+    }
+
     /// The same one, with as few crossings as possible.
     pub fn ordered(mut self) -> Self {
         self.stages = order::best(&self);

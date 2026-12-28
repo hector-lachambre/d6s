@@ -20,6 +20,11 @@ pub const HIGHLIGHT: Choice = Choice::flag("highlight", "The one thing the reade
 pub const REF: Choice =
     Choice::name("ref", "customer", "Makes the field a foreign key to this entity, and draws the relation");
 
+pub const TARGET_WIDTH: Choice = Choice::number(
+    "target-width",
+    "800",
+    "Display width in CSS pixels. Prefer layouts that keep link labels readable at this width",
+);
 pub const SUBTITLE: Choice = Choice::text("subtitle", "A line under the title of the diagram");
 /// The language of the words that the drawing adds: dates, headers and legends.
 pub const LANGUAGE: Choice = Choice::one_of(
@@ -27,6 +32,8 @@ pub const LANGUAGE: Choice = Choice::one_of(
     Language::CODES,
     "The language of the words that the drawing adds: dates, headers and legends. `en` by default",
 );
+pub const COLOURED: Choice =
+    Choice::flag("coloured", "Use the theme’s colour palette for main branches or flow origins");
 pub const THEME: Choice = Choice {
     name: "theme",
     value: Value::WordOrText("dark"),

@@ -57,7 +57,7 @@ impl Curve {
     }
 }
 
-pub fn draw_main(canvas: &mut Canvas, fork: Fork, run: Run, is_highlighted: bool) {
+pub fn draw_main(canvas: &mut Canvas, fork: Fork, run: Run, is_highlighted: bool, color: &str) {
     let theme = canvas.theme;
     let Curve([start, leaving, arriving, _]) = Curve::main(fork, Point::new(run.from, run.y));
     // On a slope, both edges move along the branch so that it keeps its width.
@@ -79,7 +79,7 @@ pub fn draw_main(canvas: &mut Canvas, fork: Fork, run: Run, is_highlighted: bool
         at(start.y, ROOT),
         at(start.y, ROOT),
     );
-    canvas.path(&ribbon, &theme.link, None);
+    canvas.path(&ribbon, color, None);
     if is_highlighted {
         let half = NAME + EMPHASIS / 2.0;
         let (top, bottom) = (at(run.y, -half), at(run.y, half));
@@ -89,7 +89,7 @@ pub fn draw_main(canvas: &mut Canvas, fork: Fork, run: Run, is_highlighted: bool
 }
 
 /// The branch of an idea that another one holds.
-pub fn draw(canvas: &mut Canvas, fork: Fork, run: Run, width: f64, is_highlighted: bool) {
+pub fn draw(canvas: &mut Canvas, fork: Fork, run: Run, width: f64, is_highlighted: bool, color: &str) {
     let theme = canvas.theme;
     let Curve([start, leaving, arriving, _]) = Curve::new(fork, Point::new(run.from, run.y), HANDLES);
     let [x, y, from, to, level] = [start.x, start.y, run.from, run.to, run.y].map(num);
@@ -97,10 +97,10 @@ pub fn draw(canvas: &mut Canvas, fork: Fork, run: Run, width: f64, is_highlighte
     let bend = if y == level { "" } else { &bend };
     let mut line = |data: String, color: &str, width: f64| canvas.path(&data, "none", Some((color, width)));
     if is_highlighted {
-        line(format!("M{x} {y}{bend}H{from}"), &theme.link, width);
+        line(format!("M{x} {y}{bend}H{from}"), color, width);
         line(format!("M{from} {level}H{to}"), &theme.accent, width + EMPHASIS);
     } else {
-        line(format!("M{x} {y}{bend}H{to}"), &theme.link, width);
+        line(format!("M{x} {y}{bend}H{to}"), color, width);
     }
 }
 

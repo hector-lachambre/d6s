@@ -79,11 +79,24 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let body = draw_headings(&mut canvas, &layout, width, top);
     layout.tops.iter_mut().for_each(|top| *top += body);
     let (ribbons, seams) = layout.ribbons();
-    draw_flows(&mut canvas, diagram, &ribbons, &seams);
+    let colors: Vec<_> = if !diagram.coloured || theme.palette.is_empty() {
+        Vec::new()
+    } else {
+        network
+            .origins()
+            .into_iter()
+            .map(|rank| rank.and_then(|id| theme.category(id)).unwrap_or(&theme.symbol))
+            .collect()
+    };
+    draw_flows(&mut canvas, diagram, &ribbons, &seams, &colors);
     draw_values(&mut canvas, &layout, &ribbons);
     for (stage, items) in network.stages.iter().enumerate() {
         for &node in items.iter().filter(|&&item| network.is_node(item)) {
-            let fill = if diagram.nodes[node].highlighted { &theme.accent } else { &theme.symbol };
+            let fill = if diagram.nodes[node].highlighted {
+                &theme.accent
+            } else {
+                colors.get(node).copied().unwrap_or(&theme.symbol)
+            };
             canvas.rect(layout.bar(node, stage), 0.0, fill, None);
         }
     }
@@ -110,7 +123,7 @@ fn draw_headings(canvas: &mut Canvas, layout: &Layout, width: f64, top: f64) -> 
 }
 
 /// Draws the ribbons, the thinnest ones last, then the lines between those that run side by side.
-fn draw_flows(canvas: &mut Canvas, diagram: &Diagram, ribbons: &[Ribbon], seams: &[(String, f64)]) {
+fn draw_flows(canvas: &mut Canvas, diagram: &Diagram, ribbons: &[Ribbon], seams: &[(String, f64)], colors: &[&str]) {
     let theme = canvas.theme;
     let mut order: Vec<_> = diagram.edges().zip(ribbons).collect();
     let joins_highlight = |edge: &crate::model::Edge| {
@@ -122,7 +135,18 @@ fn draw_flows(canvas: &mut Canvas, diagram: &Diagram, ribbons: &[Ribbon], seams:
         thinness(first.height).total_cmp(&thinness(second.height)).then(joins_highlight(a).cmp(&joins_highlight(b)))
     });
     for (edge, ribbon) in order {
+        let (from, to) = network::ends(edge);
         let paint = match (joins_highlight(edge), ribbon.height) {
+            (false, height) if !colors.is_empty() => {
+                let opacity = if height >= THIN {
+                    0.38
+                } else if height >= HAIR {
+                    0.75
+                } else {
+                    1.0
+                };
+                (colors[from], opacity)
+            }
             (true, THIN..) => (&*theme.accent, 0.3),
             (true, HAIR..) => (&*theme.accent, 0.72),
             (true, _) => (&*theme.accent, 1.0),
@@ -130,7 +154,6 @@ fn draw_flows(canvas: &mut Canvas, diagram: &Diagram, ribbons: &[Ribbon], seams:
             (false, HAIR..) => (&*theme.link, 0.68),
             (false, _) => (&*theme.link, 1.0),
         };
-        let (from, to) = network::ends(edge);
         let [from, to] = [from, to].map(|node| &diagram.nodes[node].title);
         let title = format!("{from} → {to}: {}", network::quantity(edge).write(diagram.language.words()));
         // A thin band would vanish where it is steep. A line is as wide everywhere.

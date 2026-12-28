@@ -426,7 +426,11 @@ pub struct Diagram {
     pub delta: bool,
     pub title: String,
     pub subtitle: Option<String>,
+    /// Intended display width in CSS pixels, when the author specifies one.
+    pub target_width: Option<u32>,
     pub theme: Option<String>,
+    /// Use the theme's category colours in addition to the highlight.
+    pub coloured: bool,
     pub language: Language,
     /// The unit of its quantities, written after each of them.
     pub unit: Option<String>,
@@ -446,6 +450,26 @@ pub struct Diagram {
 }
 
 impl Diagram {
+    /// Every node in link order with its outgoing edge. Report the first
+    /// conflicting link, or no location for a cycle or disconnected chain.
+    pub fn chain(&self) -> Result<Vec<(NodeId, Option<&Edge>)>, Option<Span>> {
+        let mut next = vec![None; self.nodes.len()];
+        let mut has_previous = vec![false; self.nodes.len()];
+        for edge in self.edges() {
+            let (Endpoint::Node(from), Endpoint::Node(to)) = (edge.from, edge.to) else { return Err(None) };
+            if edge.both_ways || has_previous[to] || next[from].is_some() {
+                return Err(Some(edge.span));
+            }
+            has_previous[to] = true;
+            next[from] = Some((to, edge));
+        }
+        let first = has_previous.iter().position(|&has_previous| !has_previous).ok_or(None)?;
+        // Each element has at most one link in, so the way from the first one never comes back.
+        let path = std::iter::successors(Some(first), |&id| next[id].map(|(id, _)| id));
+        let order: Vec<_> = path.map(|id| (id, next[id].map(|(_, edge)| edge))).collect();
+        (order.len() == self.nodes.len()).then_some(order).ok_or(None)
+    }
+
     /// The icon of every element, group and message that has one, and where it is written.
     pub fn icons_mut(&mut self) -> impl Iterator<Item = (&mut String, Span)> {
         let nodes = self.nodes.iter_mut().map(|node| (&mut node.icon, node.span));

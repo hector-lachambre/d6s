@@ -52,3 +52,10 @@ The order of the lines does not impose anything, there is no `grid`, and no lock
 
 All the heights of a drawing share one scale. A flow too small for it is drawn one pixel high, with a warning. A quantity that comes
 back to where it started is an error: a second node shows its return.
+
+## Optional colours
+
+Use `sankey "Monthly cloud costs" [coloured]` to colour flows by origin. A split keeps the source colour.
+When different origins merge, outgoing flows start a new colour because the quantities no longer identify
+each source’s share. A mixed destination with no outgoing flow uses a neutral bar.
+A highlighted node and its incoming and outgoing flows keep the accent colour.

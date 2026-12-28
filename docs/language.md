@@ -51,6 +51,7 @@ api ..> events
 | `subtitle: "…"` | A line under the title |
 | `language: fr` | The language of the words that the drawing adds: dates, headers and legends. `en` by default |
 | `theme: dark`, `theme: "path.toml"` | The colours, `light` by default |
+| `coloured` | Use the theme’s colours for [mind map branches](kinds/mindmap.md) and [Sankey flows](kinds/sankey.md) |
 | `links: curved` | Curves instead of right angles |
 | `direction: down`, `direction: right` | The way a [tree](kinds/tree.md) is read, chosen by the compiler without it |
 | `legend-dashed: "…"`, `legend-highlight: "…"` | What the dashed links or the highlight mean |
@@ -164,6 +165,10 @@ no such option.
 ## Themes
 
 A theme is a TOML file with the keys of [themes/light.toml](../themes/light.toml). A text colour under a contrast of 4.5:1 is refused.
+
+By default, branches and flows use the theme’s neutral colours. Add `coloured` to the diagram header to
+use the optional `palette` array from the theme. Both built-in themes supply six colours. The list repeats
+when exhausted. A custom theme with no palette or an empty list keeps the neutral colours.
 
 ## Formal grammar
 

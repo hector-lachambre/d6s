@@ -477,3 +477,33 @@ seeds! {
 fn the_same_source_gives_the_same_bytes() {
     (0..10).for_each(|seed| assert_eq!(svg(&random_sankey(seed)), svg(&random_sankey(seed))));
 }
+
+#[test]
+fn a_split_keeps_its_colour_until_origins_mix() {
+    let source = "sankey \"Supply\" [coloured]\nnode a\nnode b\nnode left\nnode right\nnode mix\nnode end\na -> left 2\na -> right 1\nb -> mix 1\nleft -> mix 2\nright -> mix 1\nmix -> end 4";
+    let drawing = svg(source);
+    let colors: Vec<_> = drawing
+        .lines()
+        .filter(|line| line.starts_with("<rect ") && line.contains("width=\"16\""))
+        .map(|line| line.split("fill=\"").nth(1).unwrap().split('"').next().unwrap())
+        .collect();
+    assert_eq!(colors.len(), 6);
+    assert_ne!(colors[0], colors[1]);
+    assert_eq!(colors[2], colors[3]);
+    assert!(colors[..2].contains(&colors[2]));
+    assert!(!colors[..2].contains(&colors[4]));
+    assert_eq!(colors[4], colors[5]);
+}
+
+#[test]
+fn coloured_flows_preserve_highlights() {
+    let source = "sankey \"Costs\"\nnode a [highlight]\nnode b\nnode target\na -> target 1\nb -> target 2";
+    let plain = svg(source);
+    let colored = svg(&source.replace("\"Costs\"", "\"Costs\" [coloured]"));
+    let fill = |drawing: &str, from: &str| {
+        let path = drawing.lines().find(|line| line.contains(&format!("<title>{from} →"))).unwrap();
+        path.split("fill=\"").nth(1).unwrap().split('"').next().unwrap().to_owned()
+    };
+    assert_eq!(fill(&plain, "A"), fill(&colored, "A"));
+    assert_ne!(fill(&plain, "B"), fill(&colored, "B"));
+}

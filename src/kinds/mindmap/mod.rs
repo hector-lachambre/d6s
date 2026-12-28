@@ -31,7 +31,7 @@ pub static KIND: Kind = Kind {
 };
 
 const GRAMMAR: Grammar = Grammar {
-    options: &[SUBTITLE, LANGUAGE, THEME],
+    options: &[SUBTITLE, LANGUAGE, THEME, COLOURED],
     keywords: &[&[Keyword {
         options: &[DESCRIPTION, HIGHLIGHT],
         ..element("idea", Role::Step, Icon::None, "An idea. Those that come from it stand between its braces")
@@ -66,11 +66,17 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
 
     let mut canvas = Canvas::new(theme, fonts);
     let has_highlight = diagram.nodes.iter().any(|node| node.highlighted);
+    // Ideas are in source order. Each main idea starts a new branch, followed by all its descendants.
+    let mut colors = theme.palette.iter().cycle();
+    let mut color = theme.link.as_str();
     for ((id, idea), (&fork, &run)) in ideas.iter().enumerate().zip(page.forks.iter().zip(&page.runs)) {
         if nesting.depths[id] == 0 {
-            branch::draw_main(&mut canvas, fork, run, idea.node.highlighted);
+            if diagram.coloured {
+                color = colors.next().unwrap_or(&theme.link);
+            }
+            branch::draw_main(&mut canvas, fork, run, idea.node.highlighted, color);
         } else {
-            branch::draw(&mut canvas, fork, run, idea.stroke, idea.node.highlighted);
+            branch::draw(&mut canvas, fork, run, idea.stroke, idea.node.highlighted, color);
         }
     }
     subject.draw(&mut canvas, page.center, !has_highlight);

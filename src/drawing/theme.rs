@@ -25,6 +25,9 @@ pub struct Theme {
     pub secondary: String,
     pub symbol: String,
     pub link: String,
+    /// Optional colours for branches and flows. An empty palette keeps the theme monochrome.
+    #[serde(default)]
+    pub palette: Vec<String>,
     pub lifeline: String,
     pub accent: String,
     pub on_accent: String,
@@ -65,6 +68,10 @@ impl Theme {
         }
         theme.validate(name)?;
         Ok(theme)
+    }
+
+    pub fn category(&self, rank: usize) -> Option<&str> {
+        self.palette.get(rank % self.palette.len().max(1)).map(String::as_str)
     }
 
     pub fn group(&self, depth: usize) -> &str {

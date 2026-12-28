@@ -184,3 +184,34 @@ fn a_lifeline_goes_through_the_sections() {
         last.split('M').skip(1).map(|dash| dash.split([' ', 'v']).nth(1).unwrap().parse().unwrap()).collect();
     assert!(dashes.windows(2).all(|pair| pair[1] - pair[0] == 12.0), "{dashes:?}");
 }
+
+#[test]
+fn long_exchanges_repeat_the_names_below_the_last_message() {
+    let short = compiled(&"a -> b \"read\"\n".repeat(4)).svg;
+    assert_eq!(short.matches(">A</text>").count(), 1);
+    let long = compiled(&"a -> b \"read\"\n".repeat(18)).svg;
+    let (_, texts) = common::texts(&long);
+    let top = |text: &common::Text| text.area.top();
+    let messages: Vec<_> = texts.iter().filter(|t| t.content == "read").map(top).collect();
+    assert_eq!(messages.len(), 18);
+    assert!(messages[1] - messages[0] < 64.0);
+    for participant in ["A", "B"] {
+        let names: Vec<_> = texts.iter().filter(|t| t.content == participant).map(top).collect();
+        assert_eq!(names.len(), 2);
+        assert!(names[0] < messages[0] && names[1] > messages[17]);
+    }
+}
+
+#[test]
+fn density_only_changes_the_spacing_between_messages() {
+    let height = |mode: &str| {
+        let header = START.replace("\"T\"", &format!("\"T\" [density: {mode}]"));
+        let source = header + &"a -> b \"read\"\n".repeat(4);
+        let svg = common::drawn(&source).unwrap();
+        let (size, text) = common::texts(&svg);
+        assert_eq!(text.iter().filter(|t| t.content == "read").count(), 4);
+        size.height()
+    };
+    assert_eq!(height("auto"), height("normal"));
+    assert!(height("compact") < height("normal") && height("normal") < height("spacious"));
+}
