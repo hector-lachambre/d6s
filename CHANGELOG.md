@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.20.0](https://github.com/hector-lachambre/d6s/compare/v0.19.0...v0.20.0) (2026-12-28)
+
+### Features
+
+* take an SVG file as an icon ([#48](https://github.com/hector-lachambre/d6s/issues/48)) ([bec85fa](https://github.com/hector-lachambre/d6s/commit/bec85fa82a4e1cd48737b9ab08b3249ff86e913f))
+
 ## [0.19.0](https://github.com/hector-lachambre/d6s/compare/v0.18.1...v0.19.0) (2026-12-28)
 
 ### Features
