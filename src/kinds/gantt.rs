@@ -125,7 +125,7 @@ fn lay_out(
     let (mut rows, mut titles) = (Vec::new(), Vec::new());
     let mut y = top;
     for (task, slot) in schedule.slots.iter().enumerate() {
-        if let Some((title, tasks)) = diagram.plan.section_at(task) {
+        if let Some((title, tasks)) = diagram.content.get::<Plan>().section_at(task) {
             let content = Content { name: title, dates: writer.span(&schedule.slots[tasks]), ..Content::default() };
             let label = content.label(scale.right - scale.left, fonts);
             let height = label.size.height + 2.0 * TITLE_PADDING;
@@ -133,7 +133,7 @@ fn lay_out(
             titles.push(Title { label, area });
             y += height;
         }
-        let node = &diagram.nodes[diagram.plan.tasks[task].node];
+        let node = &diagram.nodes[diagram.content.get::<Plan>().tasks[task].node];
         let area = if slot.is_milestone() {
             Rect::centered(Point::new(scale.x(slot.start), 0.0), 2.0 * DIAMOND, 2.0 * DIAMOND)
         } else {
@@ -245,7 +245,7 @@ impl<'a> Writer<'a> {
 
     /// The name of a task, with its section when another task has the same one.
     fn name(&self, task: usize) -> String {
-        let plan = &self.diagram.plan;
+        let plan: &Plan = self.diagram.content.get();
         let title = |task: usize| &self.diagram.nodes[plan.tasks[task].node].title;
         let is_shared = (0..plan.tasks.len()).any(|other| other != task && title(other) == title(task));
         let section = plan.sections.iter().rev().find(|(_, first)| *first <= task).filter(|_| is_shared);
@@ -255,7 +255,7 @@ impl<'a> Writer<'a> {
 
 /// What the schedule ends with: the row to see first, a milestone, the only task that finishes last, or the whole of it.
 fn last<'a>(diagram: &'a Diagram, schedule: &Schedule) -> &'a str {
-    let tasks = diagram.plan.tasks.iter().zip(&schedule.slots);
+    let tasks = diagram.content.get::<Plan>().tasks.iter().zip(&schedule.slots);
     let tasks: Vec<(&Node, &Slot)> = tasks
         .filter(|(_, slot)| slot.finish == schedule.end())
         .map(|(task, slot)| (&diagram.nodes[task.node], slot))

@@ -409,7 +409,7 @@ enum Side {
 }
 
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let history = &diagram.history;
+    let history: &History = diagram.content.get();
     let turns = history.turns();
     let lanes = assign_lanes(history, &turns);
     let texts = Texts::new(history);

@@ -126,8 +126,8 @@ pub struct Grammar {
     pub check_place: fn(&str, &str, Option<&Group>, Span) -> Result<()>,
     pub check_link: fn(&Diagram, &Edge) -> Result<()>,
     pub check_grid: fn(&Diagram, Span) -> Result<()>,
-    /// Checks the whole diagram, once each of its links is right.
-    pub check: fn(&Diagram) -> Result<()>,
+    /// Checks the whole diagram, once each of its links is right, and keeps what its drawing needs.
+    pub check: fn(&mut Diagram) -> Result<()>,
     /// Completes the diagram at the end of the source, before its links are looked up.
     pub finish: fn(&mut Builder) -> Result<()>,
 }

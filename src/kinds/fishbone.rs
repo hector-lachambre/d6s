@@ -1,9 +1,10 @@
 //! Alternate categories on either side of the spine. Each pair gets a separate column.
-use super::{Kind, boards};
+use super::Kind;
+use super::boards::{self, Records};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, Node, NodeId};
 use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -27,85 +28,155 @@ pub static KIND: Kind = Kind {
             }),
         ]],
         link: None,
-        finish: |b| {
-            boards::validate(b, "category", "cause")?;
-            let d = &b.diagram;
-            if boards::named(d, "effect").len() != 1 {
-                return Err(
-                    Diagnostic::at(b.header, "a fishbone needs exactly one effect").help("add a single `effect`")
-                );
-            }
-            for category in boards::named(d, "category") {
-                if boards::children(d, category).next().is_none() {
-                    return Err(Diagnostic::at(d.nodes[category.id].span, "a category needs a cause")
-                        .help("write a `cause` inside the braces"));
-                }
-            }
-            Ok(())
-        },
+        finish: |b| boards::resolve(&mut b.diagram, Fishbone::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let categories = boards::named(d, "category");
-    let effect = &d.nodes[boards::named(d, "effect")[0].id];
-    let outcome = f.wrap(&effect.title, NAME, 180.0);
-    let box_w = f.widest(&outcome, NAME) + 52.0;
-    let box_h = outcome.len() as f64 * NAME.line_height + 48.0;
-    let title = |r: &boards::Record| &d.nodes[r.id].title;
-    let tag = categories.iter().map(|r| f.width(title(r), NAME)).fold(116.0, f64::max) + 40.0;
-    let mut inset = tag / 2.0;
-    let mut reach = 136.0_f64;
-    let mut groups = Vec::new();
-    for category in &categories {
-        let mut h = 12.0;
-        let mut causes = Vec::new();
-        for r in boards::children(d, category) {
-            let lines = f.wrap(title(r), LABEL, 188.0);
-            // Leave room for the sloping bone across the full height of the text.
-            let clearance = 42.0 + LABEL.rise(lines.len()) / (2.0 * 3.0_f64.sqrt());
-            inset = inset.max(f.widest(&lines, LABEL) + clearance + 10.0);
-            let block = lines.len() as f64 * LABEL.line_height + 24.0;
-            causes.push((lines, h + block / 2.0, clearance));
-            h += block;
-        }
-        reach = reach.max(h + 16.0);
-        groups.push((causes, h + 16.0));
+struct Fishbone {
+    effect: NodeId,
+    categories: Vec<Category>,
+}
+
+struct Category {
+    node: NodeId,
+    causes: Vec<NodeId>,
+}
+
+impl Fishbone {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        records.check_nesting(diagram, "category", "cause")?;
+        let &[effect] = records.ids("effect").as_slice() else {
+            return Err(Diagnostic::new("a fishbone needs exactly one effect").help("add a single `effect`"));
+        };
+        let categories = records.named("category").into_iter().map(|category| {
+            let causes: Vec<_> = records.children(diagram, category).map(|cause| cause.id).collect();
+            if causes.is_empty() {
+                return Err(Diagnostic::at(diagram.nodes[category.id].span, "a category needs a cause")
+                    .help("write a `cause` inside the braces"));
+            }
+            Ok(Category { node: category.id, causes })
+        });
+        Ok(Self { effect, categories: categories.collect::<Result<_>>()? })
     }
-    let run = reach / 3.0_f64.sqrt();
-    let pitch = inset + run.max(tag / 2.0) + 26.0;
-    let span = pitch * categories.len().div_ceil(2) as f64 + 26.0;
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, span + box_w);
-    let left = (width - span - box_w) / 2.0;
-    let y = top + (reach + 60.0).max(box_h / 2.0);
-    let end = left + span;
-    c.link(&Link::angular(&[Point::new(left, y), Point::new(end, y)], 0.0, false, false));
-    for (i, (causes, h)) in groups.iter().enumerate() {
-        let node = &d.nodes[categories[i].id];
-        let sign = if i % 2 == 0 { -1.0 } else { 1.0 };
-        let outer = left + pitch * (i / 2) as f64 + inset;
-        let point = |u: f64| Point::new(outer + u * run, y + sign * (1.0 - u) * reach);
-        let color = if node.highlighted { &t.accent } else { &t.link };
-        c.gap(point(0.0), point(1.0), color, if node.highlighted { 4.0 } else { 2.5 });
-        if node.highlighted || i % 2 == 0 {
-            c.ellipse(Rect::centered(point(1.0), 11.0, 11.0), color);
+}
+
+const CAUSE_LIMIT: f64 = 188.0;
+const EFFECT_LIMIT: f64 = 180.0;
+const NARROWEST_TAG: f64 = 116.0;
+const TAG_HEIGHT: f64 = 56.0;
+const SHORTEST_BONE: f64 = 136.0;
+/// Between a bone and the text of a cause, and the part of it that the line leaves empty beside the text.
+const TWIG: f64 = 42.0;
+const TWIG_GAP: f64 = 12.0;
+/// Between two pairs of categories.
+const PAIR_GAP: f64 = 26.0;
+
+/// Horizontal run of a bone for one unit of height: it makes 60 degrees with the spine.
+fn slope() -> f64 {
+    1.0 / 3.0_f64.sqrt()
+}
+
+/// A category with the places of its causes, from its tag to the spine.
+struct Bone<'a> {
+    node: &'a Node,
+    causes: Vec<Cause>,
+    length: f64,
+}
+
+struct Cause {
+    lines: Vec<String>,
+    /// The middle of its text, from the tag.
+    at: f64,
+    /// From the end of its text to the bone.
+    clearance: f64,
+}
+
+impl<'a> Bone<'a> {
+    fn new(category: &Category, diagram: &'a Diagram, fonts: &Fonts) -> Self {
+        let mut length = 12.0;
+        let causes = category.causes.iter().map(|&cause| {
+            let lines = fonts.wrap(&diagram.nodes[cause].title, LABEL, CAUSE_LIMIT);
+            let height = lines.len() as f64 * LABEL.line_height + 24.0;
+            let at = length + height / 2.0;
+            length += height;
+            // The bone slopes along the whole height of the text.
+            let clearance = TWIG + LABEL.rise(lines.len()) * slope() / 2.0;
+            Cause { lines, at, clearance }
+        });
+        Self { node: &diagram.nodes[category.node], causes: causes.collect(), length: length + 16.0 }
+    }
+
+    /// How far its causes go on the left of its tag.
+    fn overhang(&self, fonts: &Fonts) -> f64 {
+        let reach = |cause: &Cause| fonts.widest(&cause.lines, LABEL) + cause.clearance + 10.0;
+        self.causes.iter().map(reach).fold(0.0, f64::max)
+    }
+
+    /// Draws the bone from its tag to the spine.
+    fn draw(&self, canvas: &mut Canvas, (tag, joint): (Point, Point), tag_width: f64, is_above: bool) {
+        let theme = canvas.theme;
+        let highlighted = self.node.highlighted;
+        let color = if highlighted { &theme.accent } else { &theme.link };
+        canvas.gap(tag, joint, color, if highlighted { 4.0 } else { 2.5 });
+        // The bone below shares this joint. Its dot would hide the one of a highlighted category.
+        if highlighted || is_above {
+            canvas.ellipse(Rect::centered(joint, 11.0, 11.0), color);
         }
-        let center = Point::new(outer, y + sign * (reach + 28.0));
-        let (bg, fg) = if node.highlighted { (&t.accent, &t.on_accent) } else { (&t.shape, &t.ink) };
-        c.rect(Rect::centered(center, tag, 56.0), 8.0, bg, None);
-        c.text(&node.title, Point::new(outer, center.y + 8.0), NAME, fg, Anchor::Middle);
-        for (lines, v, clearance) in causes {
-            let at = point(v / h);
-            c.gap(Point::new(at.x - clearance + 12.0, at.y), at, color, 1.8);
-            c.centered(lines, Point::new(at.x - clearance, at.y), LABEL, &t.ink, Anchor::End);
+        let away = if is_above { -TAG_HEIGHT / 2.0 } else { TAG_HEIGHT / 2.0 };
+        let center = Point::new(tag.x, tag.y + away);
+        let (fill, ink) = if highlighted { (&theme.accent, &theme.on_accent) } else { (&theme.shape, &theme.ink) };
+        canvas.rect(Rect::centered(center, tag_width, TAG_HEIGHT), 8.0, fill, None);
+        canvas.text(&self.node.title, Point::new(center.x, center.y + NAME.drop()), NAME, ink, Anchor::Middle);
+        for cause in &self.causes {
+            let at = tag.lerp(joint, cause.at / self.length);
+            let end = at.x - cause.clearance;
+            canvas.gap(Point::new(end + TWIG_GAP, at.y), at, color, 1.8);
+            canvas.centered(&cause.lines, Point::new(end, at.y), LABEL, &theme.ink, Anchor::End);
         }
     }
-    c.rect(Rect::new(end, y - box_h / 2.0, box_w, box_h), 12.0, &t.accent, None);
-    c.lines(&outcome, Point::new(end + box_w / 2.0, y - box_h / 2.0 + 46.0), NAME, &t.on_accent, Anchor::Middle);
-    let bottom = if categories.len() == 1 { box_h / 2.0 } else { (reach + 56.0).max(box_h / 2.0) };
-    Ok(c.finish(d, Size { width, height: y + bottom + MARGIN }))
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let Fishbone { effect, categories } = diagram.content.get();
+    let outcome = fonts.wrap(&diagram.nodes[*effect].title, NAME, EFFECT_LIMIT);
+    let outcome_size =
+        Size { width: fonts.widest(&outcome, NAME) + 52.0, height: outcome.len() as f64 * NAME.line_height + 48.0 };
+    let bones: Vec<_> = categories.iter().map(|category| Bone::new(category, diagram, fonts)).collect();
+    let tag = bones.iter().map(|bone| fonts.width(&bone.node.title, NAME)).fold(NARROWEST_TAG, f64::max) + 40.0;
+    let overhang = bones.iter().map(|bone| bone.overhang(fonts)).fold(tag / 2.0, f64::max);
+    let reach = bones.iter().map(|bone| bone.length).fold(SHORTEST_BONE, f64::max);
+    let run = reach * slope();
+    let pitch = overhang + run.max(tag / 2.0) + PAIR_GAP;
+    let spine = pitch * bones.len().div_ceil(2) as f64 + PAIR_GAP;
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, spine + outcome_size.width);
+    let left = (width - spine - outcome_size.width) / 2.0;
+    let y = top + (reach + TAG_HEIGHT + 4.0).max(outcome_size.height / 2.0);
+    let head = Point::new(left + spine, y);
+    canvas.link(&Link::angular(&[Point::new(left, y), head], 0.0, false, false));
+    for (i, bone) in bones.iter().enumerate() {
+        let is_above = i % 2 == 0;
+        let x = left + pitch * (i / 2) as f64 + overhang;
+        let tag_y = if is_above { y - reach } else { y + reach };
+        bone.draw(&mut canvas, (Point::new(x, tag_y), Point::new(x + run, y)), tag, is_above);
+    }
+    draw_effect(
+        &mut canvas,
+        &outcome,
+        Rect::new(head.x, y - outcome_size.height / 2.0, outcome_size.width, outcome_size.height),
+    );
+    let below = if bones.len() == 1 { 0.0 } else { reach + TAG_HEIGHT };
+    let bottom = y + below.max(outcome_size.height / 2.0);
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN }))
+}
+
+fn draw_effect(canvas: &mut Canvas, outcome: &[String], area: Rect) {
+    let theme = canvas.theme;
+    canvas.rect(area, 12.0, &theme.accent, None);
+    let first = Point::new(area.center().x, area.y + 46.0);
+    canvas.lines(outcome, first, NAME, &theme.on_accent, Anchor::Middle);
 }

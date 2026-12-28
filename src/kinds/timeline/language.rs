@@ -2,7 +2,7 @@
 
 use crate::diagnostic::{Diagnostic, Result, Span};
 use crate::grammar::*;
-use crate::model::{Node, Role, Section};
+use crate::model::{Node, NodeId, Role};
 use crate::parser::{self, Builder};
 use crate::source::{Choice, Statement, Token, Words};
 use crate::time::calendar::{Date, Dates, Precision};
@@ -37,13 +37,31 @@ pub const GRAMMAR: Grammar = Grammar {
     ..Grammar::GRAPH
 };
 
+/// The parts of a timeline, in the order of the source.
+#[derive(Debug, Clone, Default)]
+pub struct Sections(pub Vec<Section>);
+
+/// A part of a timeline: its events and its periods.
+#[derive(Debug, Clone)]
+pub struct Section {
+    /// Missing for what stands outside of the sections.
+    pub title: Option<String>,
+    pub entries: Vec<(NodeId, Dates)>,
+}
+
+impl Sections {
+    pub fn entries(&self) -> impl Iterator<Item = &(NodeId, Dates)> {
+        self.0.iter().flat_map(|section| &section.entries)
+    }
+}
+
 const fn dated(word: &'static str, example: &'static str, help: &'static str, read: Read) -> Keyword {
     Keyword { names: Names::None, ..own(word, example, help, OPTIONS, read) }
 }
 
 fn section(builder: &mut Builder, statement: Statement) -> Result<()> {
     builder.section(statement, |builder, title| {
-        builder.diagram.sections.push(Section { title: Some(title), entries: Vec::new() });
+        builder.diagram.content.get_mut::<Sections>().0.push(Section { title: Some(title), entries: Vec::new() });
     })
 }
 
@@ -52,7 +70,7 @@ fn entry(builder: &mut Builder, role: Role, mut statement: Statement) -> Result<
     let span = statement.span;
     builder.check_section(span)?;
     let dates = dates(role, &mut statement.words)?;
-    let first = builder.diagram.sections.iter().flat_map(|section| &section.entries).next();
+    let first = builder.diagram.content.get_mut::<Sections>().entries().next();
     if first.is_some_and(|(_, first)| first.from.is_clock() != dates.from.is_clock()) {
         return Err(mixed_dates(span, dates.from));
     }
@@ -72,10 +90,11 @@ fn entry(builder: &mut Builder, role: Role, mut statement: Statement) -> Result<
     };
     let diagram = &mut builder.diagram;
     diagram.nodes.push(node);
-    if diagram.sections.is_empty() {
-        diagram.sections.push(Section { title: None, entries: Vec::new() });
+    let sections = &mut diagram.content.get_mut::<Sections>().0;
+    if sections.is_empty() {
+        sections.push(Section { title: None, entries: Vec::new() });
     }
-    let section = diagram.sections.last_mut().expect("there is at least one");
+    let section = sections.last_mut().expect("there is at least one");
     section.entries.push((diagram.nodes.len() - 1, dates));
     Ok(())
 }

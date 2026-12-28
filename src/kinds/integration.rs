@@ -8,6 +8,7 @@ use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
 pub static VIEW: View = View {
+    aliases: &["dp-integration"],
     check: |d| rows(d).map(|_| ()),
     ..View::new("integration", include_str!("../../docs/views/integration.md"), render)
 };

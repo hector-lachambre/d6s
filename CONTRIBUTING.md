@@ -12,6 +12,7 @@ cargo run -- build examples/order-processing.d6s --theme dark --out docs/images/
 ```
 
 Each kind is a module of [src/kinds/](src/kinds/mod.rs): its language (`Grammar`) and what the engine can do for it (`Traits`).
+What only this kind has goes in a type of its own, which the parser stores in `Diagram::content` and the renderer reads with `get`.
 The rest of the compiler reads both and never asks which kind it draws, which a test checks. To add a kind, write its module,
 add it to `ALL`, and give it a page in [docs/kinds/](docs/kinds), with a drawing and a source to copy, a row in the table of the
 [README](README.md#kinds-of-diagrams) and its drawing among [the others](docs/kinds/README.md).

@@ -1,10 +1,9 @@
 //! Customer actions and the work above and below the line of visibility.
-use super::{
-    Kind, boards,
-    stages::{self, Layout},
-};
+use super::stages::{self, Notation};
+use super::{Kind, boards};
 use crate::grammar::*;
 use crate::source::Choice;
+
 pub static KIND: Kind = Kind {
     name: "service-blueprint",
     help: "Customer actions and the work above and below the line of visibility",
@@ -25,9 +24,9 @@ pub static KIND: Kind = Kind {
             |b, s| boards::record(b, s, "stage", &["customer", "frontstage", "backstage"]),
         )]],
         link: None,
-        finish: stages::validate,
+        finish: |b| stages::finish(b, Notation::Blueprint),
         ..Grammar::GRAPH
     },
-    render: Some(|d, t, f| stages::render(d, t, f, Layout::Blueprint)),
+    render: Some(stages::render),
     ..Kind::GRAPH
 };

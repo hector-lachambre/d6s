@@ -125,7 +125,6 @@ impl Builder {
             theme: options.text(grammar::THEME.name),
             language: Language::of(options.text(grammar::LANGUAGE.name).as_deref()),
             unit: options.text(grammar::UNIT.name),
-            start: options.value(grammar::START.name),
             links: match options.text(grammar::LINKS.name).as_deref() {
                 Some("curved") => LinkStyle::Curved,
                 _ => LinkStyle::Orthogonal,
@@ -137,18 +136,10 @@ impl Builder {
             nodes: Vec::new(),
             groups: Vec::new(),
             steps: Vec::new(),
-            sections: Vec::new(),
             phases: Vec::new(),
             legend,
             grid: None,
-            history: Default::default(),
-            quadrant: Default::default(),
-            packet: Default::default(),
-            records: Vec::new(),
-            balances: Vec::new(),
-            table: Default::default(),
-            values: Vec::new(),
-            plan: Default::default(),
+            content: Content::default(),
         };
         let numbered = options.span(grammar::NUMBERED.name);
         Ok(Self {
@@ -524,7 +515,7 @@ impl Builder {
     }
 
     fn finish(mut self) -> Result<Diagram> {
-        (self.grammar.finish)(&mut self)?;
+        (self.grammar.finish)(&mut self).map_err(|error| error.or_at(self.header))?;
         self.resolve_steps()?;
         self.number()?;
         self.resolve_phases()?;
@@ -535,10 +526,7 @@ impl Builder {
                 return Err(Diagnostic::at(self.header, format!("the `{}` view has a fixed layout", view.name))
                     .help("remove the view to use a grid or show changes"));
             }
-            (view.check)(&self.diagram).map_err(|mut error| {
-                error.span.get_or_insert(self.header);
-                error
-            })?;
+            (view.check)(&self.diagram).map_err(|error| error.or_at(self.header))?;
         }
         Ok(self.diagram)
     }
@@ -720,7 +708,7 @@ impl Builder {
         Ok(())
     }
 
-    fn validate(&self) -> Result<()> {
+    fn validate(&mut self) -> Result<()> {
         let diagram = &self.diagram;
         let needs_elements = !self.grammar.is_stacked;
         // The engine composes elements. A kind that draws itself may only hold statements of its own.
@@ -749,8 +737,8 @@ impl Builder {
         for edge in diagram.edges() {
             self.validate_edge(edge)?;
         }
-        (self.grammar.check)(diagram)?;
-        if diagram.delta { delta::check(diagram, self.header) } else { Ok(()) }
+        (self.grammar.check)(&mut self.diagram).map_err(|error| error.or_at(self.header))?;
+        if self.diagram.delta { delta::check(&self.diagram, self.header) } else { Ok(()) }
     }
 
     fn validate_edge(&self, edge: &Edge) -> Result<()> {

@@ -6,6 +6,7 @@ use crate::model::{Diagram, Endpoint};
 
 pub static VIEW: View = View {
     name: "lanes",
+    aliases: &["it-state"],
     page: include_str!("../../docs/views/lanes.md"),
     layout: Layout::Graph(&Traits { lanes: true, frames: Frames::LANES, text_limit: Some(232.0), ..Traits::STANDARD }),
     check,

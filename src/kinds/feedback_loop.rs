@@ -1,9 +1,10 @@
 //! Stations follow a circle. Clip each directed arc and write-back spoke to the station outlines.
-use super::{Kind, boards};
+use super::Kind;
+use super::boards::{self, Records};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, NAME};
 use crate::theme::Theme;
@@ -22,87 +23,145 @@ pub static KIND: Kind = Kind {
             }),
         ]],
         link: None,
-        finish: |b| {
-            let d = &b.diagram;
-            if boards::named(d, "hub").len() > 1 || !(3..=8).contains(&boards::named(d, "station").len()) {
-                return Err(Diagnostic::at(b.header, "a loop needs at most one hub and three to eight stations")
-                    .help("write stations in clockwise order"));
-            }
-            if d.nodes.iter().any(|n| n.highlighted) && !boards::named(d, "hub").is_empty() {
-                return Err(Diagnostic::at(b.header, "the hub already has the highlight")
-                    .help("omit the station highlight or the hub"));
-            }
-            Ok(())
-        },
+        finish: |b| boards::resolve(&mut b.diagram, Cycle::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
     ..Kind::GRAPH
 };
 
-fn boundary(area: Rect, point: impl Fn(f64) -> Point) -> f64 {
-    let (mut lo, mut hi) = (0.0, 1.0);
-    for _ in 0..32 {
-        let t = (lo + hi) / 2.0;
-        let p = point(t);
-        let x = (p.x - area.center().x).abs() - area.width / 2.0 + 12.0;
-        let y = (p.y - area.center().y).abs() - area.height / 2.0 + 12.0;
-        if x.max(0.0).hypot(y.max(0.0)) <= 12.0 {
-            lo = t;
-        } else {
-            hi = t;
-        }
-    }
-    lo
+struct Cycle {
+    /// Clockwise, from the top.
+    stations: Vec<NodeId>,
+    hub: Option<NodeId>,
 }
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let mut records = boards::named(d, "station");
-    let n = records.len();
-    records.extend(boards::named(d, "hub"));
-    let hub = records.len() > n;
-    let labels: Vec<_> = records.iter().map(|r| f.wrap(&d.nodes[r.id].title, NAME, 162.0)).collect();
-    let w = labels.iter().map(|l| f.widest(l, NAME)).fold(116.0, f64::max) + 46.0;
-    let h = labels.iter().map(Vec::len).max().unwrap() as f64 * NAME.line_height + 42.0;
-    let step = TAU / n as f64;
+impl Cycle {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        let (stations, hubs) = (records.ids("station"), records.ids("hub"));
+        if hubs.len() > 1 || !(3..=8).contains(&stations.len()) {
+            return Err(Diagnostic::new("a loop needs at most one hub and three to eight stations")
+                .help("write stations in clockwise order"));
+        }
+        if !hubs.is_empty() && diagram.nodes.iter().any(|node| node.highlighted) {
+            return Err(
+                Diagnostic::new("the hub already has the highlight").help("omit the station highlight or the hub")
+            );
+        }
+        Ok(Self { stations, hub: hubs.first().copied() })
+    }
+}
+
+const TEXT_LIMIT: f64 = 162.0;
+const NARROWEST_BOX: f64 = 116.0;
+const CORNER: f64 = 12.0;
+/// Room for the arrow between two boxes, alone or beside the ones of the hub.
+const ARROW: f64 = 42.0;
+const ARROW_WITH_HUB: f64 = 68.0;
+/// Straight pieces that make an arc.
+const PIECES: usize = 32;
+
+/// The circle that the stations follow. Places on it are counted in stations.
+struct Circle {
+    center: Point,
+    radius: f64,
+    step: f64,
+}
+
+impl Circle {
+    fn at(&self, station: f64) -> Point {
+        let (sin, cos) = (station * self.step).sin_cos();
+        Point::new(self.center.x + self.radius * sin, self.center.y - self.radius * cos)
+    }
+
+    /// The arrow from a station to the next one, between their boxes.
+    fn arc(&self, station: usize, from: Rect, to: Rect) -> Link {
+        let at = |share: f64| self.at(station as f64 + share);
+        let start = way_out(from, at);
+        let end = 1.0 - way_out(to, |share| at(1.0 - share));
+        let points: Vec<_> = (0..=PIECES).map(|i| at(start + (end - start) * i as f64 / PIECES as f64)).collect();
+        Link::curve(&points, false, false)
+    }
+}
+
+/// The share of a path at which it leaves a box with round corners.
+fn way_out(area: Rect, path: impl Fn(f64) -> Point) -> f64 {
+    let (mut inside, mut outside) = (0.0, 1.0);
+    for _ in 0..32 {
+        let middle = (inside + outside) / 2.0;
+        let (at, center) = (path(middle), area.center());
+        let x = (at.x - center.x).abs() - area.width / 2.0 + CORNER;
+        let y = (at.y - center.y).abs() - area.height / 2.0 + CORNER;
+        if x.max(0.0).hypot(y.max(0.0)) <= CORNER {
+            inside = middle;
+        } else {
+            outside = middle;
+        }
+    }
+    inside
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let Cycle { stations, hub } = diagram.content.get();
+    let wrapped = |&node: &NodeId| fonts.wrap(&diagram.nodes[node].title, NAME, TEXT_LIMIT);
+    let labels: Vec<_> = stations.iter().chain(hub).map(wrapped).collect();
+    let width = labels.iter().map(|lines| fonts.widest(lines, NAME)).fold(NARROWEST_BOX, f64::max) + 46.0;
+    let lines = labels.iter().map(Vec::len).max().unwrap_or(1);
+    let size = Size { width, height: lines as f64 * NAME.line_height + 42.0 };
+    let step = TAU / stations.len() as f64;
+    let radius = radius(size, step, hub.is_some());
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, 2.0 * radius + size.width);
+    let circle = Circle { center: Point::new(width / 2.0, top + size.height / 2.0 + radius), radius, step };
+    let area = |center: Point| Rect::centered(center, size.width, size.height);
+    let boxes: Vec<_> = (0..stations.len()).map(|station| area(circle.at(station as f64))).collect();
+    for (station, &from) in boxes.iter().enumerate() {
+        if hub.is_some() {
+            draw_spoke(&mut canvas, from, area(circle.center));
+        }
+        let next = (station + 1) % boxes.len();
+        let link = circle.arc(station, from, boxes[next]);
+        if diagram.nodes[stations[next]].highlighted {
+            canvas.link_in(&link, &theme.accent, 3.2);
+        } else {
+            canvas.link(&link);
+        }
+    }
+    for ((&station, lines), &area) in stations.iter().zip(&labels).zip(&boxes) {
+        draw_box(&mut canvas, lines, area, diagram.nodes[station].highlighted);
+    }
+    if hub.is_some() {
+        draw_box(&mut canvas, &labels[stations.len()], area(circle.center), true);
+    }
+    let bottom = boxes.iter().map(|area| area.bottom()).fold(circle.center.y + radius, f64::max);
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN }))
+}
+
+/// The smallest one that leaves room for the arrows.
+fn radius(size: Size, step: f64, has_hub: bool) -> f64 {
+    let diagonal = size.width.hypot(size.height);
+    // Between two neighbours, in radii.
     let chord = 2.0 * (step / 2.0).sin();
-    let radius = if hub { (w.hypot(h) + 68.0) / chord.min(1.0) } else { (w.hypot(h) + 42.0) / chord };
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, 2.0 * radius + w);
-    let origin = Point::new(width / 2.0, top + h / 2.0 + radius);
-    let point = |u: f64| Point::new(origin.x + radius * (u * step).sin(), origin.y - radius * (u * step).cos());
-    let mut boxes: Vec<_> = (0..n).map(|i| Rect::centered(point(i as f64), w, h)).collect();
-    if hub {
-        boxes.push(Rect::centered(origin, w, h));
-    }
-    for i in 0..n {
-        if hub {
-            let start = boxes[i].center();
-            let a = boundary(boxes[i], |u| start.lerp(origin, u));
-            let b = boundary(boxes[n], |u| origin.lerp(start, u));
-            c.link_in(&Link::angular(&[start.lerp(origin, a), origin.lerp(start, b)], 0.0, true, false), &t.link, 2.0);
-        }
-        let arc = |u| point(i as f64 + u);
-        let lo = boundary(boxes[i], arc);
-        let hi = 1.0 - boundary(boxes[(i + 1) % n], |u| arc(1.0 - u));
-        let points: Vec<_> = (0..=32).map(|j| arc(lo + (hi - lo) * j as f64 / 32.0)).collect();
-        let link = Link::curve(&points, false, false);
-        if d.nodes[records[(i + 1) % n].id].highlighted {
-            c.link_in(&link, &t.accent, 3.2);
-        } else {
-            c.link(&link);
-        }
-    }
-    for (i, (area, lines)) in boxes.iter().zip(&labels).enumerate() {
-        let (bg, fg, stroke) = if i == n || (!hub && d.nodes[records[i].id].highlighted) {
-            (&t.accent, &t.on_accent, None)
-        } else {
-            (&t.surface, &t.ink, Some((t.outline.as_str(), 2.0)))
-        };
-        c.rect(*area, 12.0, bg, stroke);
-        let p = area.center();
-        c.centered(lines, Point::new(p.x, p.y), NAME, fg, Anchor::Middle);
-    }
-    let bottom = boxes.iter().map(|area| area.bottom()).fold(origin.y + radius, f64::max);
-    Ok(c.finish(d, Size { width, height: bottom + MARGIN }))
+    if has_hub { (diagonal + ARROW_WITH_HUB) / chord.min(1.0) } else { (diagonal + ARROW) / chord }
+}
+
+/// The dashed link by which a station writes to the hub.
+fn draw_spoke(canvas: &mut Canvas, station: Rect, hub: Rect) {
+    let (from, to) = (station.center(), hub.center());
+    let start = way_out(station, |share| from.lerp(to, share));
+    let end = way_out(hub, |share| to.lerp(from, share));
+    let link = Link::angular(&[from.lerp(to, start), to.lerp(from, end)], 0.0, true, false);
+    canvas.link_in(&link, &canvas.theme.link, 2.0);
+}
+
+fn draw_box(canvas: &mut Canvas, lines: &[String], area: Rect, highlighted: bool) {
+    let theme = canvas.theme;
+    let (fill, ink, outline) = if highlighted {
+        (&theme.accent, &theme.on_accent, None)
+    } else {
+        (&theme.surface, &theme.ink, Some((theme.outline.as_str(), 2.0)))
+    };
+    canvas.rect(area, CORNER, fill, outline);
+    canvas.centered(lines, area.center(), NAME, ink, Anchor::Middle);
 }

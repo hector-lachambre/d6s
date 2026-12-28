@@ -42,7 +42,7 @@ pub static KIND: Kind = Kind {
         ]],
         link: None,
         finish: |b| {
-            let balances = &b.diagram.balances;
+            let balances = b.diagram.content.get_mut::<Vec<Balance>>();
             if !balances.iter().any(|e| matches!(e.entry, Entry::Gain | Entry::Loss)) {
                 return Err(Diagnostic::at(b.header, "a waterfall needs a change")
                     .help("write a `start`, a `gain` or `loss`, then a `total`"));
@@ -79,7 +79,7 @@ fn entry(b: &mut Builder, mut s: Statement, entry: Entry) -> Result<()> {
     let id = b.element("entry", Role::Item, Icon::None, &mut s)?;
     s.end()?;
     let node = &b.diagram.nodes[id];
-    let entries = &mut b.diagram.balances;
+    let entries = b.diagram.content.get_mut::<Vec<Balance>>();
     if (entry == Entry::Start) != entries.is_empty() {
         return Err(Diagnostic::at(node.span, "only the first entry must be a start")
             .help("begin with `start opening [value: 100]` and then use gains and losses"));
@@ -108,7 +108,7 @@ fn entry(b: &mut Builder, mut s: Statement, entry: Entry) -> Result<()> {
 }
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let balances = &d.balances;
+    let balances: &Vec<Balance> = d.content.get();
     let scale = Scale::new(d, balances.iter().map(|e| e.after).max().unwrap());
     let names: Vec<_> = d.nodes.iter().map(|n| f.wrap(&n.title, NAME, 156.0)).collect();
     let labels: Vec<_> = balances

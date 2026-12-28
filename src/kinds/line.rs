@@ -28,7 +28,7 @@ pub static KIND: Kind = Kind {
         ]],
         link: None,
         finish: |b| {
-            let table = &b.diagram.table;
+            let table = b.diagram.content.get_mut::<series::Table>();
             if table.axes.len() < 2 {
                 return Err(Diagnostic::at(b.header, "a line needs at least two periods")
                     .help("add `period jan` and `period feb`"));
@@ -47,7 +47,7 @@ pub static KIND: Kind = Kind {
 };
 
 fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = &d.table;
+    let series::Table { axes, series } = d.content.get();
     let labels: Vec<_> = axes.iter().map(|&id| f.wrap(&d.nodes[id].title, LABEL, 124.0)).collect();
     let names: Vec<_> = series.iter().map(|(id, _)| f.wrap(&d.nodes[*id].title, NAME, 208.0)).collect();
     let scale = Scale::new(d, *series.iter().flat_map(|(_, v)| v).max().unwrap());

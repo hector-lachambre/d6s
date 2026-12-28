@@ -1,14 +1,13 @@
 //! The resolved diagram: what the author wrote, with every reference checked.
 
+use std::any::Any;
+use std::fmt;
+use std::sync::Arc;
+
 use crate::diagnostic::Span;
 use crate::graph::Flow;
-use crate::kinds::gantt::Plan;
-use crate::kinds::git_graph::History;
-use crate::kinds::quadrant::Quadrant;
 use crate::kinds::{Kind, Layout, Render, View};
 use crate::quantity::Quantity;
-use crate::source::Word;
-use crate::time::calendar::Dates;
 use crate::words::Language;
 
 pub type NodeId = usize;
@@ -351,14 +350,6 @@ impl Operator {
     }
 }
 
-/// A part of a timeline: its events and its periods, in the order of the source.
-#[derive(Debug, Clone)]
-pub struct Section {
-    /// Missing for what stands outside of the sections.
-    pub title: Option<String>,
-    pub entries: Vec<(NodeId, Dates)>,
-}
-
 /// A part of a process, across its lanes: the elements that go through it.
 #[derive(Debug, Clone)]
 pub struct Phase {
@@ -400,6 +391,34 @@ pub struct Legend {
     pub dashed: Option<String>,
 }
 
+/// What a kind reads in the source and draws, when elements and links do not say it. The compiler carries it from one to
+/// the other without looking inside, so a kind defines its own type in its module.
+#[derive(Clone, Default)]
+pub struct Content(Option<Arc<dyn Any + Send + Sync>>);
+
+impl Content {
+    pub fn set<T: Any + Send + Sync>(&mut self, content: T) {
+        self.0 = Some(Arc::new(content));
+    }
+
+    /// The content of a diagram whose source is read.
+    pub fn get<T: Any>(&self) -> &T {
+        self.0.as_deref().and_then(<dyn Any + Send + Sync>::downcast_ref).expect("a kind draws the content it reads")
+    }
+
+    /// The content while the source is being read, empty at first.
+    pub fn get_mut<T: Any + Send + Sync + Default>(&mut self) -> &mut T {
+        let content = Arc::get_mut(self.0.get_or_insert_with(|| Arc::new(T::default())));
+        content.and_then(<dyn Any + Send + Sync>::downcast_mut).expect("a kind reads a single type of content")
+    }
+}
+
+impl fmt::Debug for Content {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Content")
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Diagram {
     pub kind: &'static Kind,
@@ -413,32 +432,18 @@ pub struct Diagram {
     /// The unit of its quantities, written after each of them.
     pub unit: Option<String>,
     pub links: LinkStyle,
-    /// Its first day, as the author writes it.
-    pub start: Option<Word>,
     /// The way it is read, when the author says so.
     pub flow: Option<Flow>,
     pub nodes: Vec<Node>,
     pub groups: Vec<Group>,
     pub steps: Vec<Step>,
-    /// What a timeline is made of.
-    pub sections: Vec<Section>,
     /// The phases of a process, in their order.
     pub phases: Vec<Phase>,
     pub legend: Legend,
     /// Cells of each node, when the author wrote a `grid`.
     pub grid: Option<Vec<Cells>>,
-    /// The branches and the commits of a git graph.
-    pub history: History,
-    /// The axes, the quarters and the items of a quadrant.
-    pub quadrant: Quadrant,
-    pub packet: crate::kinds::packet::Packet,
-    pub records: Vec<crate::kinds::boards::Record>,
-    pub balances: Vec<crate::kinds::waterfall::Balance>,
-    pub table: crate::kinds::series::Table,
-    /// A chart has one value per node, in source order.
-    pub values: Vec<Quantity>,
-    /// The tasks and the milestones of a schedule.
-    pub plan: Plan,
+    /// What only its kind knows about.
+    pub content: Content,
 }
 
 impl Diagram {
@@ -494,7 +499,6 @@ impl Diagram {
         self.nodes.iter().flat_map(|node| node.own_relation.iter().chain(&node.loops))
     }
 
-    /// Whether `group` holds the node, directly or through nested groups.
     /// Levels of groups nested in a group: 0 for a group that only holds elements.
     pub fn group_height(&self, group: GroupId) -> usize {
         let depth = |group: GroupId| self.ancestors(Some(group)).count();
@@ -502,6 +506,7 @@ impl Diagram {
         nested.map(|g| depth(g) - depth(group)).max().unwrap_or(0)
     }
 
+    /// Whether `group` holds the node, directly or through nested groups.
     pub fn group_contains(&self, group: GroupId, node: NodeId) -> bool {
         self.ancestors(self.nodes[node].parent).any(|ancestor| ancestor == group)
     }

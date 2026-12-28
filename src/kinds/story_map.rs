@@ -1,9 +1,12 @@
 //! Activities run from left to right. Stories are stacked in their named release slice.
-use super::{Kind, boards};
+use std::collections::BTreeMap;
+
+use super::Kind;
+use super::boards::{self, Records};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, NodeId};
 use crate::source::Choice;
 use crate::svg::{Anchor, Canvas, MARGIN, num};
 use crate::text::{Fonts, LABEL, NAME};
@@ -35,71 +38,162 @@ pub static KIND: Kind = Kind {
             ),
         ]],
         link: None,
-        finish: |b| {
-            boards::validate(b, "activity", "story")?;
-            let d = &b.diagram;
-            let releases = boards::named(d, "release");
-            if releases.is_empty() || !d.records.iter().any(|r| r.word == "story") {
-                return Err(Diagnostic::at(b.header, "a story map needs releases and stories")
-                    .help("declare a release and assign a story to it"));
-            }
-            for story in boards::named(d, "story") {
-                let (name, span) = story.options.value("release").unwrap();
-                if !releases.iter().any(|r| d.nodes[r.id].name == name) {
-                    return Err(Diagnostic::at(span, format!("`{name}` is not a release"))
-                        .help(format!("declare `release {name}`")));
-                }
-            }
-            Ok(())
-        },
+        finish: |b| boards::resolve(&mut b.diagram, StoryMap::read),
         ..Grammar::GRAPH
     },
     render: Some(render),
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let releases = boards::named(d, "release");
-    let activities = boards::named(d, "activity");
-    let gutter = releases.iter().map(|r| f.width(&d.nodes[r.id].title, NAME)).fold(0.0, f64::max) + 32.0;
-    let col = activities
-        .iter()
-        .map(|a| f.width(&d.nodes[a.id].title, NAME).max(f.width(&a.text("step"), LABEL)))
-        .chain(boards::named(d, "story").iter().map(|r| f.widest(&f.wrap(&d.nodes[r.id].title, LABEL, 194.0), LABEL)))
-        .fold(184.0, f64::max)
-        + 56.0;
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, gutter + col * activities.len() as f64);
-    let x = |i: usize| MARGIN + gutter + col * (i as f64 + 0.5);
-    for (i, a) in activities.iter().enumerate() {
-        c.rect(Rect::new(x(i) - col / 2.0 + 6.0, top, col - 12.0, 58.0), 8.0, &t.shape, None);
-        c.text(&d.nodes[a.id].title, Point::new(x(i), top + 37.0), NAME, &t.ink, Anchor::Middle);
-        c.text(&a.text("step"), Point::new(x(i), top + 94.0), LABEL, &t.secondary, Anchor::Middle);
-    }
-    let mut y = top + 120.0;
-    for (row, r) in releases.into_iter().enumerate() {
-        let release = &d.nodes[r.id];
-        if row == 0 {
-            c.gap(Point::new(MARGIN, y), Point::new(width - MARGIN, y), &t.link, 2.0);
-        } else {
-            c.dashes(&format!("M{} {}H{}", num(MARGIN), num(y), num(width - MARGIN)), &t.outline, 1.5, (9.0, 7.0));
+struct StoryMap {
+    /// The slices of the map, from the first one down.
+    releases: Vec<NodeId>,
+    activities: Vec<Activity>,
+}
+
+struct Activity {
+    node: NodeId,
+    step: String,
+    stories: Vec<Story>,
+}
+
+struct Story {
+    node: NodeId,
+    /// The rank of its release.
+    release: usize,
+}
+
+impl StoryMap {
+    fn read(diagram: &Diagram, records: &Records) -> Result<Self> {
+        records.check_nesting(diagram, "activity", "story")?;
+        let releases = records.ids("release");
+        let stories = records.named("story");
+        if releases.is_empty() || stories.is_empty() {
+            return Err(Diagnostic::new("a story map needs releases and stories")
+                .help("declare a release and assign a story to it"));
         }
-        c.text(&release.title, Point::new(MARGIN, y + 54.0), NAME, &t.ink, Anchor::Start);
-        let mut bottom = y + 84.0;
-        for (i, a) in activities.iter().enumerate() {
-            let mut cursor = y + 18.0;
-            for story in boards::children(d, a).filter(|s| s.text("release") == release.name) {
-                let node = &d.nodes[story.id];
-                let lines = f.wrap(&node.title, LABEL, col - 54.0);
-                let h = lines.len() as f64 * LABEL.line_height + 36.0;
-                let (fill, ink) = if node.highlighted { (&t.accent, &t.on_accent) } else { (&t.surface, &t.ink) };
-                c.rect(Rect::new(x(i) - col / 2.0 + 6.0, cursor, col - 12.0, h), 8.0, fill, Some((&t.frame, 1.5)));
-                c.lines(&lines, Point::new(x(i), cursor + 36.0), LABEL, ink, Anchor::Middle);
-                cursor += h + 12.0;
+        let mut ranks = BTreeMap::new();
+        for story in stories {
+            let (name, span) = story.options.value("release").expect("a story has a release");
+            let rank = releases.iter().position(|&release| diagram.nodes[release].name == name).ok_or_else(|| {
+                Diagnostic::at(span, format!("`{name}` is not a release")).help(format!("declare `release {name}`"))
+            })?;
+            ranks.insert(story.id, rank);
+        }
+        let activities = records.named("activity").into_iter().map(|activity| {
+            let stories = records.children(diagram, activity);
+            Activity {
+                node: activity.id,
+                step: activity.text("step"),
+                stories: stories.map(|story| Story { node: story.id, release: ranks[&story.id] }).collect(),
             }
-            bottom = bottom.max(cursor);
-        }
-        y = bottom + 6.0;
+        });
+        Ok(Self { activities: activities.collect(), releases })
     }
-    Ok(c.finish(d, Size { width, height: y + MARGIN - 18.0 }))
+}
+
+const NARROWEST_COLUMN: f64 = 184.0;
+/// Room on both sides of the texts of a column, and around the text of a card.
+const COLUMN_PADDING: f64 = 56.0;
+const CARD_PADDING: f64 = 54.0;
+/// The widest line of a story when nothing asks for more.
+const STORY_LIMIT: f64 = 194.0;
+/// Between a card and the edge of its column.
+const INSET: f64 = 6.0;
+/// The activities and their steps, over the first release.
+const ACTIVITIES: f64 = 120.0;
+const RELEASE_TITLE: f64 = 84.0;
+const CARD_GAP: f64 = 12.0;
+
+struct Board<'a> {
+    diagram: &'a Diagram,
+    map: &'a StoryMap,
+    width: f64,
+    /// The left side of the first column, and the width of each one.
+    left: f64,
+    column: f64,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let map: &StoryMap = diagram.content.get();
+    let titles = map.releases.iter().map(|&release| fonts.width(&diagram.nodes[release].title, NAME));
+    let gutter = titles.fold(0.0, f64::max) + 32.0;
+    let column = column_width(diagram, map, fonts);
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, gutter + column * map.activities.len() as f64);
+    let board = Board { diagram, map, width, left: MARGIN + gutter, column };
+    board.draw_activities(&mut canvas, top);
+    let mut y = top + ACTIVITIES;
+    for release in 0..map.releases.len() {
+        y = board.draw_release(&mut canvas, release, y);
+    }
+    Ok(canvas.finish(diagram, Size { width, height: y + MARGIN - 18.0 }))
+}
+
+fn column_width(diagram: &Diagram, map: &StoryMap, fonts: &Fonts) -> f64 {
+    let title = |node: NodeId| &diagram.nodes[node].title;
+    let texts = map.activities.iter().map(|activity| {
+        let stories = activity.stories.iter();
+        let widest = stories.map(|story| fonts.widest(&fonts.wrap(title(story.node), LABEL, STORY_LIMIT), LABEL));
+        widest.fold(fonts.width(title(activity.node), NAME).max(fonts.width(&activity.step, LABEL)), f64::max)
+    });
+    texts.fold(NARROWEST_COLUMN, f64::max) + COLUMN_PADDING
+}
+
+impl Board<'_> {
+    fn center(&self, column: usize) -> f64 {
+        self.left + self.column * (column as f64 + 0.5)
+    }
+
+    /// The place of a card in its column.
+    fn card(&self, column: usize, y: f64, height: f64) -> Rect {
+        Rect::new(self.center(column) - self.column / 2.0 + INSET, y, self.column - 2.0 * INSET, height)
+    }
+
+    fn draw_activities(&self, canvas: &mut Canvas, top: f64) {
+        let theme = canvas.theme;
+        for (i, activity) in self.map.activities.iter().enumerate() {
+            let title = &self.diagram.nodes[activity.node].title;
+            canvas.rect(self.card(i, top, 58.0), 8.0, &theme.shape, None);
+            canvas.text(title, Point::new(self.center(i), top + 37.0), NAME, &theme.ink, Anchor::Middle);
+            let below = Point::new(self.center(i), top + 94.0);
+            canvas.text(&activity.step, below, LABEL, &theme.secondary, Anchor::Middle);
+        }
+    }
+
+    /// Draws a slice of the map from `top` down, and returns the top of the next one.
+    fn draw_release(&self, canvas: &mut Canvas, release: usize, top: f64) -> f64 {
+        let theme = canvas.theme;
+        let right = self.width - MARGIN;
+        if release == 0 {
+            canvas.gap(Point::new(MARGIN, top), Point::new(right, top), &theme.link, 2.0);
+        } else {
+            let line = format!("M{} {}H{}", num(MARGIN), num(top), num(right));
+            canvas.dashes(&line, &theme.outline, 1.5, (9.0, 7.0));
+        }
+        let title = &self.diagram.nodes[self.map.releases[release]].title;
+        canvas.text(title, Point::new(MARGIN, top + 54.0), NAME, &theme.ink, Anchor::Start);
+        let mut bottom = top + RELEASE_TITLE;
+        for (i, activity) in self.map.activities.iter().enumerate() {
+            let mut y = top + 18.0;
+            for story in activity.stories.iter().filter(|story| story.release == release) {
+                y = self.draw_story(canvas, story, i, y) + CARD_GAP;
+            }
+            bottom = bottom.max(y);
+        }
+        bottom + 6.0
+    }
+
+    /// Draws a card, and returns its bottom.
+    fn draw_story(&self, canvas: &mut Canvas, story: &Story, column: usize, y: f64) -> f64 {
+        let theme = canvas.theme;
+        let node = &self.diagram.nodes[story.node];
+        let lines = canvas.fonts.wrap(&node.title, LABEL, self.column - CARD_PADDING);
+        let card = self.card(column, y, lines.len() as f64 * LABEL.line_height + 36.0);
+        let (fill, ink) =
+            if node.highlighted { (&theme.accent, &theme.on_accent) } else { (&theme.surface, &theme.ink) };
+        canvas.rect(card, 8.0, fill, Some((&theme.frame, 1.5)));
+        canvas.lines(&lines, Point::new(self.center(column), y + 36.0), LABEL, ink, Anchor::Middle);
+        card.bottom()
+    }
 }

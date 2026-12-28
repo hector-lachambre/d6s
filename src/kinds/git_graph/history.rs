@@ -149,7 +149,7 @@ fn branch(builder: &mut Builder, mut statement: Statement) -> Result<()> {
         }
         _ => error,
     })?;
-    let history = &builder.diagram.history;
+    let history = builder.diagram.content.get_mut::<History>();
     if history.branches.iter().any(|branch| branch.name == name) {
         return Err(Diagnostic::at(span, format!("the branch `{name}` is created twice"))
             .help("give each branch its own name, two of them can have the same text"));
@@ -165,13 +165,13 @@ fn branch(builder: &mut Builder, mut statement: Statement) -> Result<()> {
         }
     };
     let highlighted = builder.highlight(&statement.options)?;
-    builder.diagram.history.branches.push(Branch { name, title, origin, highlighted, span });
+    builder.diagram.content.get_mut::<History>().branches.push(Branch { name, title, origin, highlighted, span });
     Ok(())
 }
 
 fn commit(builder: &mut Builder, mut statement: Statement) -> Result<()> {
     const EXAMPLE: &str = "commit main \"Fix the login\"";
-    let history = &builder.diagram.history;
+    let history = builder.diagram.content.get_mut::<History>();
     let (branch, _) = history.known(&mut statement.words, "the branch of the commit", EXAMPLE)?;
     add_commit(builder, branch, None, statement)
 }
@@ -179,7 +179,7 @@ fn commit(builder: &mut Builder, mut statement: Statement) -> Result<()> {
 /// `develop -> main "Release" [tag: "1.1.0"]`.
 fn merge(builder: &mut Builder, mut statement: Statement) -> Result<()> {
     const EXAMPLE: &str = "develop -> main";
-    let history = &builder.diagram.history;
+    let history = builder.diagram.content.get_mut::<History>();
     let from = history.known(&mut statement.words, "the branch to merge", EXAMPLE)?;
     let here = statement.words.here();
     if statement.words.arrow() != Some((false, false)) {
@@ -209,7 +209,7 @@ fn add_commit(
 ) -> Result<()> {
     let message = statement.text().filter(|message| !message.trim().is_empty());
     statement.end()?;
-    let history = &mut builder.diagram.history;
+    let history = builder.diagram.content.get_mut::<History>();
     let tag = filled("the tag", statement.options.value(TAG.name))?;
     if tag.is_some() && history.commits.iter().any(|commit| commit.tag == tag) {
         let span = statement.options.span(TAG.name).unwrap_or(statement.span);
@@ -230,7 +230,7 @@ fn filled(what: &str, text: Option<Word>) -> Result<Option<String>> {
 }
 
 fn finish(builder: &mut Builder) -> Result<()> {
-    let History { branches, commits } = &builder.diagram.history;
+    let History { branches, commits } = builder.diagram.content.get_mut();
     if branches.is_empty() {
         return Err(Diagnostic::new("the history has no branch").help("start with `branch main`"));
     }
