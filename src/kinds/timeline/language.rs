@@ -61,7 +61,8 @@ fn entry(builder: &mut Builder, role: Role, mut statement: Statement) -> Result<
         let at = statement.words.here();
         return Err(Diagnostic::at(at, format!("expected {what}")).help(example(role)));
     }
-    let title = statement.text().unwrap_or_default();
+    // Without a text, a word that nothing expects is what `end` points at.
+    let title = if statement.text.is_some() { statement.expect_text(what)?.0 } else { String::new() };
     statement.end()?;
     let node = Node {
         icon: parser::icon(&statement.options)?,

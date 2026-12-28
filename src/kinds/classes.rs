@@ -289,7 +289,7 @@ fn relation(builder: &mut Builder, mut statement: Statement) -> Result<()> {
     words.skip();
     let second = words.bounds();
     let to: Word = words.expect("the other class")?;
-    let label = statement.text().filter(|label| !label.is_empty());
+    let label = statement.text().filter(|label| !label.trim().is_empty());
     statement.end()?;
     let options = &statement.options;
     if let Some(bounds) = first.as_ref().or(second.as_ref()).filter(|_| dashed) {

@@ -75,6 +75,8 @@ const WIDEST: f64 = 1440.0;
 const UNREADABLE: f64 = 2400.0;
 /// Past this length, the eye loses the other end of a link.
 const FARTHEST: f64 = 1000.0;
+/// No page shows an element this long. The room that the search takes grows with it, so it is refused before.
+const LARGEST: f64 = 100_000.0;
 
 /// A link ready to be drawn.
 #[derive(Debug, Clone)]
@@ -207,7 +209,22 @@ struct Draft {
     score: f64,
 }
 
+/// Refuses what cannot be drawn on a page, before it costs memory.
+fn check_sizes(diagram: &Diagram, needs: &Needs) -> Result<()> {
+    let is_drawable = |size: &Size| (0.0..=LARGEST).contains(&size.width) && (0.0..=LARGEST).contains(&size.height);
+    let nodes = diagram.nodes.iter().zip(&needs.nodes).map(|(node, size)| (node.span, size));
+    let groups = diagram.groups.iter().zip(&needs.group_titles).map(|(group, size)| (group.span, size));
+    let labels = diagram.edges().zip(&needs.labels).filter_map(|(edge, size)| Some((edge.span, size.as_ref()?)));
+    match nodes.chain(groups).chain(labels).find(|(_, size)| !is_drawable(size)) {
+        None => Ok(()),
+        Some((span, _)) => {
+            Err(Diagnostic::at(span, "this is too large to be drawn").help("shorten its text, or split it in several"))
+        }
+    }
+}
+
 pub fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
+    check_sizes(diagram, needs)?;
     let search = |search: &dyn Search| {
         let mut drafts = drafts(diagram, needs, search.compose(), f64::INFINITY);
         refine(search, diagram, needs, &mut drafts);

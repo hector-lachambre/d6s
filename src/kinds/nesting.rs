@@ -1,8 +1,6 @@
 //! What the kinds whose elements hold others between their braces have in common.
 
-use crate::diagnostic::{Diagnostic, Result};
 use crate::model::{Node, NodeId};
-use crate::parser::Builder;
 
 /// Who holds whom. An element comes after the one that holds it.
 pub struct Nesting<'a> {
@@ -41,14 +39,5 @@ impl<'a> Nesting<'a> {
             largest[self.depths[id]] = largest[self.depths[id]].max(value(id));
         }
         largest
-    }
-}
-
-/// Every element has a text: a link to nothing would mean nothing.
-pub fn check_titles(builder: &Builder) -> Result<()> {
-    match builder.diagram.nodes.iter().find(|node| node.title.trim().is_empty()) {
-        None => Ok(()),
-        Some(node) => Err(Diagnostic::at(node.span, format!("the title of `{}` is empty", node.name))
-            .help("write what it is, or remove the text to make a title from the name")),
     }
 }

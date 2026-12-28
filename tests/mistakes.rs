@@ -1,4 +1,5 @@
-//! Sources as they are while someone writes them: cut, repeated, out of order. The compiler answers, and never panics.
+//! Sources as they are while someone writes them: cut, repeated, out of order, with empty texts. The compiler answers, and
+//! never panics.
 
 mod common;
 
@@ -7,13 +8,42 @@ use std::path::Path;
 use common::Random;
 use d6s::diagnostic::Severity;
 use d6s::editor::{Position, complete, occurrences, symbols};
-use d6s::{Diagnostic, check, diff};
+use d6s::{Diagnostic, Options, check, compile, diff};
 
 fn examples() -> Vec<String> {
     let files = std::fs::read_dir("examples").unwrap().map(|entry| entry.unwrap().path());
     let mut sources: Vec<_> = files.filter(|path| path.extension().is_some_and(|e| e == "d6s")).collect();
     sources.sort();
     sources.into_iter().map(|path| std::fs::read_to_string(path).unwrap()).collect()
+}
+
+/// The source to copy of each kind and of each view.
+fn starters() -> Vec<String> {
+    let folders = ["docs/kinds", "docs/views"];
+    let files = folders.iter().flat_map(|folder| std::fs::read_dir(folder).unwrap()).map(|entry| entry.unwrap().path());
+    let mut pages: Vec<_> = files.filter(|path| !path.ends_with("README.md")).collect();
+    pages.sort();
+    let starter = |page: std::path::PathBuf| {
+        let text = std::fs::read_to_string(&page).unwrap();
+        let mut blocks = text.split("```").skip(1).step_by(2).map(|block| block.trim().to_owned());
+        blocks.find(|block| check(block, Path::new(".")).is_empty()).unwrap_or_else(|| panic!("{}", page.display()))
+    };
+    pages.into_iter().map(starter).collect()
+}
+
+/// Draws the source, or says why not. No drawing is larger than what a viewer can open.
+#[track_caller]
+fn answer(source: &str) {
+    match compile(source, Path::new("."), &Options::default()) {
+        Err(error) => assert_placed(&error, source),
+        Ok(drawing) => {
+            let side = |name: &str| -> f64 {
+                let value = drawing.svg.split_once(&format!(" {name}=\"")).unwrap().1;
+                value.split_once('"').unwrap().0.parse().unwrap()
+            };
+            assert!(side("width").max(side("height")) < 100_000.0, "{source}");
+        }
+    }
 }
 
 /// Words, texts, numbers, signs and line breaks, in their order.
@@ -35,7 +65,9 @@ fn pieces(source: &str) -> Vec<&str> {
 
 /// One to four mistakes: a piece that is missing, written twice, moved, or taken from another diagram.
 fn damaged(source: &str, other: &str, random: &mut Random) -> String {
-    const STRAY: [&str; 16] = [
+    const STRAY: [&str; 18] = [
+        "\"\"",
+        "\" \"",
         "{",
         "}",
         "[",
@@ -169,4 +201,78 @@ fn blocks_have_a_limited_depth() {
             symbols(&source);
         }
     }
+}
+
+/// An editor closes the quotes as soon as they are opened, so every text is empty for a moment.
+fn empty_texts(part: usize) {
+    for source in starters().iter().skip(part).step_by(PARTS) {
+        let pieces = pieces(source);
+        for at in (0..pieces.len()).filter(|&at| pieces[at].starts_with('"')) {
+            for text in ["\"\"", "\" \""] {
+                let mut pieces = pieces.clone();
+                pieces[at] = text;
+                answer(&pieces.concat());
+            }
+        }
+    }
+}
+
+/// Each kind and each view, damaged then drawn: `check` stops before the composition.
+fn draw_damaged(part: usize) {
+    let starters = starters();
+    for (index, source) in starters.iter().enumerate().skip(part).step_by(PARTS) {
+        for seed in 0..12 {
+            let random = &mut Random((index as u64 * 100 + seed).wrapping_mul(0x9E37_79B9) + 11);
+            answer(&damaged(source, &starters[random.below(starters.len())], random));
+        }
+    }
+}
+
+const PARTS: usize = 4;
+
+macro_rules! parts {
+    ($($name:ident: $test:ident $part:expr),* $(,)?) => {
+        $(#[test] fn $name() { $test($part); })*
+    };
+}
+
+parts! {
+    empty_texts_0: empty_texts 0,
+    empty_texts_1: empty_texts 1,
+    empty_texts_2: empty_texts 2,
+    empty_texts_3: empty_texts 3,
+    draw_damaged_0: draw_damaged 0,
+    draw_damaged_1: draw_damaged 1,
+    draw_damaged_2: draw_damaged 2,
+    draw_damaged_3: draw_damaged 3,
+}
+
+#[test]
+fn a_source_can_hold_its_first_line_only() {
+    for source in starters() {
+        answer(source.lines().next().unwrap());
+    }
+}
+
+#[test]
+fn a_blank_title_is_refused_where_it_is_written() {
+    for (source, line, what) in [
+        ("architecture \"\"\nservice a", 1, "the title of the diagram is empty"),
+        ("architecture \"T\"\nservice a \" \"", 2, "the title of `a` is empty"),
+        ("architecture \"T\"\ngroup g \"\" {\nservice a\n}", 2, "the title of `g` is empty"),
+        ("entities \"T\"\nentity a \"\"", 2, "the title of `a` is empty"),
+        ("classes \"T\"", 0, "the diagram has no element"),
+        ("entities \"T\"", 0, "the diagram has no element"),
+    ] {
+        let found = check(source, Path::new("."));
+        assert_eq!(found[0].message, what, "{source}");
+        assert_eq!(found[0].span.map_or(0, |span| span.line), line, "{source}");
+    }
+}
+
+#[test]
+fn what_no_page_can_show_is_refused() {
+    let source = format!("architecture \"T\"\nservice a \"{}\"\nservice b\na -> b", "W".repeat(20_000));
+    let error = compile(&source, Path::new("."), &Options::default()).unwrap_err();
+    assert!(error.message.contains("too large") && error.span.is_some_and(|span| span.line == 2));
 }
