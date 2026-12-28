@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.22.0](https://github.com/hector-lachambre/d6s/compare/v0.21.0...v0.22.0) (2026-12-28)
+
+### Features
+
+* export script-free interactive SVG and enable it by default in the playground ([0f779a5](https://github.com/hector-lachambre/d6s/commit/0f779a574ab757d6e5e07259aeec895e82a60305))
+
 ## [0.21.0](https://github.com/hector-lachambre/d6s/compare/v0.20.0...v0.21.0) (2026-12-28)
 
 ### Features
