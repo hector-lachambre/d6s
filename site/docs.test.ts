@@ -34,6 +34,7 @@ test('every diagram type and view has a searchable reference page', () => {
   }
   assert.ok(read('docs/kinds/index.html').includes('/docs/kinds/pyramid/'));
   assert.ok(read('docs/language/index.html').includes('data-icon="gateway"'));
+  assert.ok(read('docs/language/index.html').includes('<span>EBNF</span>'));
 });
 
 test('LLM references include annotated examples, all reference pages and working absolute links', () => {
