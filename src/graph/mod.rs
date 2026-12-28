@@ -1,5 +1,6 @@
 //! Graphs: generate compositions, draw each one, keep the best, relax its links.
 
+mod analysis;
 mod audit;
 mod bands;
 mod ends;
@@ -7,24 +8,26 @@ mod families;
 mod labels;
 mod lanes;
 mod layout;
+mod needs;
 mod place;
 mod profile;
+mod random;
 mod relax;
 mod render;
 mod route;
 mod tracks;
 mod trunks;
 
-pub use ends::Ends;
-pub use families::Families;
-use families::Kinship;
+use ends::Ends;
+use families::{Families, Kinship};
 pub use labels::outline;
 pub use lanes::{flow as lane_flow, phases_are_mixed};
-pub use layout::{Frames, Needs};
-pub use place::{Random, alike_groups};
+pub use layout::Frames;
+pub use needs::lay_out;
 pub use profile::{Flow, Numbered, Profile, Traits};
-pub use render::{FRAME_ICON, render};
-pub use trunks::{Hierarchy, Trunks};
+pub use random::Random;
+pub use render::render;
+use trunks::{Hierarchy, Trunks};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -37,6 +40,7 @@ use crate::pool;
 use crate::svg::END_RUN;
 use crate::table::{SYMBOL, SYMBOL_INK};
 use layout::{Dimensioner, Layout, Slack};
+use needs::Needs;
 use route::Route;
 use tracks::{Track, TrackGrid};
 
@@ -223,7 +227,7 @@ fn check_sizes(diagram: &Diagram, needs: &Needs) -> Result<()> {
     }
 }
 
-pub fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
+fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
     check_sizes(diagram, needs)?;
     let search = |search: &dyn Search| {
         let mut drafts = drafts(diagram, needs, search.compose(), f64::INFINITY);
@@ -555,7 +559,7 @@ fn geometry(layout: &Layout, routes: &[Route], profile: &profile::Profile) -> f6
     let length: f64 = layout.links.iter().map(|link| crate::geometry::length(link)).sum();
     // The page adds its margins and its title.
     let ratio = (width + 96.0) / (height + 176.0);
-    let stretch = place::excess(ratio, profile.ratio);
+    let stretch = profile::excess(ratio, profile.ratio);
     CROSSING * layout.crossings as f64
         + routes.iter().map(bends).sum::<f64>()
         + length / 90.0
@@ -580,7 +584,7 @@ fn widths(diagram: &Diagram, cells: &[Cells]) -> f64 {
 /// Links that turn on their way from an element to a resource of its own.
 fn bent_resources(diagram: &Diagram, routes: &[Route]) -> usize {
     let links = families::node_links(diagram);
-    let resources = place::resources(&links);
+    let resources = analysis::resources(&links);
     links.iter().zip(routes).filter(|(link, route)| route.bends() > 0 && resources.contains(link)).count()
 }
 
@@ -590,10 +594,10 @@ fn main_path_bends(diagram: &Diagram, routes: &[Route]) -> f64 {
     if turn == 0.0 && detour == 0.0 {
         return 0.0;
     }
-    let path = place::main_path(diagram);
+    let path = analysis::main_path(diagram);
     let bends = || path.iter().map(|&link| routes[link].bends());
     let turns_back = |&&(before, after): &&(usize, usize)| routes[before].entry() == routes[after].exit();
-    let reversals = place::passages(diagram).iter().filter(turns_back).count();
+    let reversals = analysis::passages(diagram).iter().filter(turns_back).count();
     let around: usize = bends().map(|bends| bends.saturating_sub(1)).sum();
     turn * (bends().sum::<usize>() + 2 * reversals) as f64 + detour * around as f64
 }
