@@ -43,7 +43,7 @@ The Next.js App Router generates the homepage, playground and documentation as a
 Use Node.js 24 and the Rust toolchain from the repository root.
 
 ```sh
-cargo install wasm-bindgen-cli --locked --version 0.2.130
+cargo install wasm-bindgen-cli --locked --version "$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' Cargo.toml)"
 npm ci --prefix site --ignore-scripts
 npm run dev --prefix site
 ```
