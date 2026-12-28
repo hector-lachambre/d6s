@@ -1,4 +1,4 @@
-# The actions and the release tools are pinned: this keeps them up to date.
+# What the project depends on is pinned: this keeps it up to date.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,6 +9,30 @@ updates:
       prefix: ci
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    groups:
+      crates:
+        patterns: ["*"]
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    groups:
+      site:
         patterns: ["*"]
   - package-ecosystem: npm
     directory: /tools/release
