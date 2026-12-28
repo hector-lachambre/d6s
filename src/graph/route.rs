@@ -59,7 +59,7 @@ impl Route {
 }
 
 /// How many links already use a tile, per orientation.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Usage {
     horizontal: u32,
     vertical: u32,
@@ -90,6 +90,32 @@ struct Router<'a> {
     trunk: Option<Trunk>,
     /// Whether it has to: other links only save on the parts that they share.
     is_branch: bool,
+    /// Whether the links keep to the gates.
+    gated: bool,
+    /// The last searches of each link.
+    searched: Vec<Vec<Searched>>,
+    scratch: Scratch,
+}
+
+/// A search, and all that its result depends on: the same surroundings lead to the same route.
+struct Searched {
+    taken: TakenSides,
+    gated: bool,
+    /// The tiles that it went over, as they were.
+    surroundings: Vec<(usize, Usage)>,
+    route: Route,
+}
+
+/// Searches remembered for each link.
+const REMEMBERED: usize = 8;
+
+/// The lists of a search, kept from one link to the next.
+#[derive(Default)]
+struct Scratch {
+    best: Vec<u32>,
+    previous: Vec<u32>,
+    goals: Vec<u32>,
+    queue: BinaryHeap<Reverse<(u32, u32)>>,
 }
 
 /// The way of the other branches: each tile, with the direction of travel.
@@ -113,12 +139,13 @@ pub struct Preference {
 pub fn alternatives(diagram: &Diagram, grid: &TrackGrid, usual: Vec<Route>) -> Vec<Vec<Route>> {
     // A link with a single turn, or none, already has one of the best ways.
     let turns = |route: &Route| route.directions.windows(2).filter(|pair| pair[0] != pair[1]).count();
-    let entered = route(diagram, grid, Preference { first: None, gated: true }).filter(|routes| *routes != usual);
+    let mut router = Router::new(diagram, grid);
+    let mut route = |preference: Preference| router.route(preference);
+    let entered = route(Preference { first: None, gated: true }).filter(|routes| *routes != usual);
     let gated = entered.is_some();
     let base = entered.as_ref().unwrap_or(&usual);
     let detours = (0..base.len()).filter(|&link| turns(&base[link]) > 1);
-    let others: Vec<_> =
-        detours.filter_map(|link| route(diagram, grid, Preference { first: Some(link), gated })).collect();
+    let others: Vec<_> = detours.filter_map(|link| route(Preference { first: Some(link), gated })).collect();
     let mut found = vec![usual];
     for routes in entered.into_iter().chain(others) {
         if !found.contains(&routes) {
@@ -130,37 +157,54 @@ pub fn alternatives(diagram: &Diagram, grid: &TrackGrid, usual: Vec<Route>) -> V
 
 /// Routes every link. `None` when one of them has no way through.
 pub fn route(diagram: &Diagram, grid: &TrackGrid, preference: Preference) -> Option<Vec<Route>> {
-    let mut router = Router::new(diagram, grid);
-    if preference.gated {
-        router.set_gates();
-    }
-    let edges: Vec<_> = diagram.edges().collect();
-    let areas: Vec<_> = edges.iter().map(|edge| (router.area(edge.from), router.area(edge.to))).collect();
-    // Short links have the least freedom, so they choose first.
-    let mut order: Vec<usize> = (0..edges.len()).collect();
-    order.sort_by_key(|&e| (preference.first != Some(e), distance(areas[e].0, areas[e].1), e));
+    Router::new(diagram, grid).route(preference)
+}
 
-    let links = node_links(diagram);
-    let mut routes: Vec<Option<Route>> = vec![None; edges.len()];
-    for _ in 0..PASSES {
-        let before = routes.clone();
-        for &e in &order {
-            if let Some(route) = &routes[e] {
-                router.count(route, false);
+impl Router<'_> {
+    fn route(&mut self, preference: Preference) -> Option<Vec<Route>> {
+        let router = self;
+        let diagram = router.diagram;
+        router.usage.fill(Usage::default());
+        router.gates.fill(None);
+        router.gated = preference.gated;
+        if preference.gated {
+            router.set_gates();
+        }
+        let edges: Vec<_> = diagram.edges().collect();
+        let areas: Vec<_> = edges.iter().map(|edge| (router.area(edge.from), router.area(edge.to))).collect();
+        // Short links have the least freedom, so they choose first.
+        let mut order: Vec<usize> = (0..edges.len()).collect();
+        order.sort_by_key(|&e| (preference.first != Some(e), distance(areas[e].0, areas[e].1), e));
+
+        let links = node_links(diagram);
+        let mut routes: Vec<Option<Route>> = vec![None; edges.len()];
+        for _ in 0..PASSES {
+            let before = routes.clone();
+            for &e in &order {
+                if let Some(route) = &routes[e] {
+                    router.count(route, false);
+                }
+                router.trunk = router.trunk_of(e, &routes);
+                router.is_branch = router.trunks.of(e).is_some();
+                let sides = router.taken_sides(&edges, &routes, e);
+                let discs = if router.passing.contains(&e) { [Some(links[e].0), Some(links[e].1)] } else { [None; 2] };
+                let route = match router.known_route(e, &sides) {
+                    Some(route) => route,
+                    None => {
+                        let route = router.search(edges[e].from, edges[e].to, &sides, discs)?;
+                        router.remember(e, sides, &route);
+                        route
+                    }
+                };
+                router.count(&route, true);
+                routes[e] = Some(route);
             }
-            router.trunk = router.trunk_of(e, &routes);
-            router.is_branch = router.trunks.of(e).is_some();
-            let sides = router.taken_sides(&edges, &routes, e);
-            let discs = if router.passing.contains(&e) { [Some(links[e].0), Some(links[e].1)] } else { [None; 2] };
-            let route = router.search(edges[e].from, edges[e].to, &sides, discs)?;
-            router.count(&route, true);
-            routes[e] = Some(route);
+            if routes == before {
+                break;
+            }
         }
-        if routes == before {
-            break;
-        }
+        routes.into_iter().collect()
     }
-    routes.into_iter().collect()
 }
 
 /// Whether each side of an element has a single point for the links.
@@ -231,6 +275,9 @@ impl<'a> Router<'a> {
             trunks: Trunks::new(diagram),
             trunk: None,
             is_branch: false,
+            gated: false,
+            searched: std::iter::repeat_with(Vec::new).take(links.len()).collect(),
+            scratch: Scratch::default(),
         }
     }
 
@@ -341,14 +388,51 @@ impl<'a> Router<'a> {
         if is_pointed { SHARED_VERTEX } else { SHARED_SIDE }
     }
 
+    /// The route that a search would find again, when nothing changed where the last ones went.
+    fn known_route(&self, link: usize, taken: &TakenSides) -> Option<Route> {
+        if self.trunk.is_some() {
+            return None;
+        }
+        let is_same = |searched: &&Searched| {
+            let is_unchanged = |&(tile, usage): &(usize, Usage)| self.usage[tile] == usage;
+            searched.gated == self.gated && searched.taken == *taken && searched.surroundings.iter().all(is_unchanged)
+        };
+        self.searched[link].iter().rev().find(is_same).map(|searched| searched.route.clone())
+    }
+
+    /// Keeps the search that just ended. A branch also depends on its trunk, so it is never kept.
+    fn remember(&mut self, link: usize, taken: TakenSides, route: &Route) {
+        if self.trunk.is_some() {
+            return;
+        }
+        let is_reached = |sides: &[u32]| sides.iter().any(|&cost| cost != u32::MAX);
+        let tiles = self.scratch.best.chunks(4).zip(&self.usage).enumerate();
+        let surroundings =
+            tiles.filter(|(_, (sides, _))| is_reached(sides)).map(|(tile, (_, &usage))| (tile, usage)).collect();
+        let searched = &mut self.searched[link];
+        if searched.len() == REMEMBERED {
+            searched.remove(0);
+        }
+        searched.push(Searched { taken, gated: self.gated, surroundings, route: route.clone() });
+    }
+
     /// `inner` holds the elements inside both ends that the link should be in line with, when they are groups.
-    fn search(&self, from: Endpoint, to: Endpoint, taken: &TakenSides, inner: [Option<NodeId>; 2]) -> Option<Route> {
+    fn search(
+        &mut self,
+        from: Endpoint,
+        to: Endpoint,
+        taken: &TakenSides,
+        inner: [Option<NodeId>; 2],
+    ) -> Option<Route> {
         let (source, target) = (self.area(from), self.area(to));
         let ends = [source, target];
         let states = self.width * self.height * 4;
-        let mut best = vec![u32::MAX; states];
-        let mut previous = vec![usize::MAX; states];
-        let mut queue = BinaryHeap::new();
+        let Scratch { mut best, mut previous, mut goals, mut queue } = std::mem::take(&mut self.scratch);
+        for list in [&mut best, &mut previous, &mut goals] {
+            list.clear();
+            list.resize(states, u32::MAX);
+        }
+        queue.clear();
         let index = |x: usize, y: usize, side: Side| (y * self.width + x) * 4 + side as usize;
         let home = self.shared_group(from, to).filter(|_| self.grid.flow.is_none());
         let is_in = |range: Range, track: usize| (range.first..=range.last).contains(&track);
@@ -369,11 +453,10 @@ impl<'a> Router<'a> {
                     + self.branch_cost((x, y), side, true);
                 if !self.blocked[y * self.width + x] && cost < best[state] {
                     best[state] = cost;
-                    queue.push(Reverse((cost, state)));
+                    queue.push(Reverse((cost, state as u32)));
                 }
             }
         }
-        let mut goals = vec![u32::MAX; states];
         for side in Side::ALL {
             let cost = self.side_cost(to, target, source, side, &taken[1]) + self.gate_cost(to, side, false);
             for (x, y) in self.doors(to, side) {
@@ -384,6 +467,7 @@ impl<'a> Router<'a> {
 
         let mut goal: Option<(u32, usize, Side)> = None;
         while let Some(Reverse((cost, state))) = queue.pop() {
+            let state = state as usize;
             if goal.is_some_and(|(total, ..)| total <= cost) {
                 break;
             }
@@ -414,20 +498,26 @@ impl<'a> Router<'a> {
                 let state_next = index(nx, ny, next);
                 if total < best[state_next] {
                     best[state_next] = total;
-                    previous[state_next] = state;
-                    queue.push(Reverse((total, state_next)));
+                    previous[state_next] = state as u32;
+                    queue.push(Reverse((total, state_next as u32)));
                 }
             }
         }
 
-        let (_, mut state, last) = goal?;
-        let mut tiles = Vec::new();
-        let mut directions = vec![last];
-        while state != usize::MAX {
-            tiles.push((state / 4 % self.width, state / 4 / self.width));
-            directions.push(Side::ALL[state % 4]);
-            state = previous[state];
-        }
+        let found = goal.map(|(_, state, last)| {
+            let mut tiles = Vec::new();
+            let mut directions = vec![last];
+            let mut state = state as u32;
+            while state != u32::MAX {
+                let at = state as usize;
+                tiles.push((at / 4 % self.width, at / 4 / self.width));
+                directions.push(Side::ALL[at % 4]);
+                state = previous[at];
+            }
+            (tiles, directions)
+        });
+        self.scratch = Scratch { best, previous, goals, queue };
+        let (mut tiles, mut directions) = found?;
         tiles.reverse();
         directions.reverse();
         Some(Route { tiles, directions })

@@ -760,8 +760,12 @@ impl Plan<'_> {
             spacing.left[*column] = spacing.left[*column].max(-slot.left);
             spacing.right[*column] = spacing.right[*column].max(slot.right);
             for (before, other) in slots.iter().filter(|(before, _)| before < column) {
+                let distance = &mut spacing.between[*column][*before];
+                // Curves are slow to measure: most pairs cannot need more room than what they already have.
+                if other.right + TEXT_CLEARANCE - slot.left + 1e-6 <= *distance {
+                    continue;
+                }
                 if let Some(needed) = slot.distance_from(other) {
-                    let distance = &mut spacing.between[*column][*before];
                     *distance = distance.max(needed);
                 }
             }
@@ -1087,14 +1091,22 @@ impl Curve {
 
     /// Where it crosses a height, or its closest end.
     fn x_at(&self, y: f64) -> f64 {
-        const PRECISION: usize = 16;
+        /// Parts that the curve is cut into: it is read in the middle of one of them.
+        const PARTS: f64 = 65_536.0;
         let climbed = ((y - self.from.y) / (self.to.y - self.from.y)).clamp(0.0, 1.0);
-        let (mut low, mut high) = (0.0, 1.0);
-        for _ in 0..PRECISION {
-            let t = f64::midpoint(low, high);
-            if t * t * (3.0 - 2.0 * t) < climbed { low = t } else { high = t }
+        let is_below = |part: f64| {
+            let t = part / PARTS;
+            t * t * (3.0 - 2.0 * t) < climbed
+        };
+        // The exact solution, give or take a rounding.
+        let mut part = ((0.5 - ((1.0 - 2.0 * climbed).asin() / 3.0).sin()) * PARTS).floor().clamp(0.0, PARTS - 1.0);
+        while part > 0.0 && !is_below(part) {
+            part -= 1.0;
         }
-        let t = f64::midpoint(low, high);
+        while part + 1.0 < PARTS && is_below(part + 1.0) {
+            part += 1.0;
+        }
+        let t = (part + 0.5) / PARTS;
         let (rest, handle) = (1.0 - t, self.handle());
         let across = 3.0 * rest * t * (rest * handle + t * (1.0 - handle)) + t * t * t;
         self.from.x + (self.to.x - self.from.x) * across

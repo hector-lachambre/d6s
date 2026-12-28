@@ -1,5 +1,6 @@
 //! The cells of the elements, as the search moves them.
 
+use crate::graph::memo::{self, Key};
 use crate::model::{Cells, Flow};
 
 /// The cells a node covers, both bounds included. The origin moves freely during the search.
@@ -129,6 +130,14 @@ pub(super) fn after(before: impl Iterator<Item = Spot>, flow: Flow) -> Spot {
     let (last, low, high) = bounds;
     let doubled = (low + high).div_euclid(2);
     turned(Spot { x: (last + 1, last + 1), y: (doubled.div_euclid(2), (doubled + 1).div_euclid(2)) })
+}
+
+/// The digest of a composition.
+pub(super) fn key(spots: &[Spot]) -> Key {
+    memo::key(spots.iter().map(|spot| {
+        let [left, right, top, bottom] = [spot.x.0, spot.x.1, spot.y.0, spot.y.1].map(|value| u64::from(value as u16));
+        left | right << 16 | top << 32 | bottom << 48
+    }))
 }
 
 /// Drops the empty rows and columns, and starts at the origin.

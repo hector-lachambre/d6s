@@ -3,6 +3,8 @@
 //! Each label tries positions along its own link, on both sides. A position is valid only when the
 //! label touches nothing: no node, no title, no frame, no link, no other label.
 
+use std::ops::{Range, RangeInclusive};
+
 use crate::drawing::geometry::{Point, Rect, Size, resample};
 
 /// Space between a label and its own link.
@@ -139,6 +141,9 @@ struct Space<'a> {
     is_narrow: bool,
     is_bare_sign: bool,
     sampled: Vec<Point>,
+    /// The longest distance between two points in a row.
+    stride: f64,
+    stretches: Vec<Stretch>,
     /// What stands close enough to the link to touch its label.
     nodes: Vec<Rect>,
     titles: Vec<Rect>,
@@ -164,12 +169,15 @@ impl<'a> Space<'a> {
         let reach = own.bounds.inflate(size.width.max(size.height) + SIDE_GAP + 2.0 * STRANGER_CLEARANCE);
         let near = |rects: &[Rect]| rects.iter().copied().filter(|rect| rect.overlaps(reach)).collect::<Vec<_>>();
         let others = lines.iter().enumerate().filter(|(other, line)| *other != link && line.bounds.overlaps(reach));
+        let sampled = resample(own.points, SAMPLING);
         Self {
             link,
             size,
             is_narrow,
             is_bare_sign: obstacles.bare_signs[link],
-            sampled: resample(own.points, SAMPLING),
+            stride: sampled.windows(2).map(|pair| pair[0].distance(pair[1])).fold(1.0, f64::max),
+            stretches: stretches(&sampled),
+            sampled,
             nodes: near(obstacles.nodes),
             titles: near(obstacles.titles),
             symbols: near(obstacles.symbols),
@@ -183,12 +191,13 @@ impl<'a> Space<'a> {
     fn positions(&self, strict: bool) -> impl Iterator<Item = Position> {
         let line = &self.sampled;
         let (start, end) = (line[0], line[line.len() - 1]);
-        let stride = line.windows(2).map(|pair| pair[0].distance(pair[1])).fold(1.0, f64::max);
         let on_the_line = self.positions_on_the_line(strict);
         let aside = if self.is_bare_sign { ASIDE } else { 0.0 };
         let inner = move |(_, anchor): &(usize, &Point)| anchor.distance(start) >= END && anchor.distance(end) >= END;
         let beside = line.iter().enumerate().filter(inner).flat_map(move |(i, &anchor)| {
-            let ways = around(anchor, self.size, line, stride).into_iter().skip(if self.is_narrow { 2 } else { 0 });
+            let ways = around(anchor, self.size, line, &self.stretches, self.stride)
+                .into_iter()
+                .skip(if self.is_narrow { 2 } else { 0 });
             ways.filter_map(move |(penalty, rect)| {
                 // A label far from the point it annotates reads as someone else's.
                 let detachment = distance_to(rect, anchor) - GAP;
@@ -307,29 +316,127 @@ impl<'a> Space<'a> {
     }
 }
 
+/// Consecutive points of a link: a straight run, flat or upright and always in the same direction, or what stands between
+/// two of them.
+struct Stretch {
+    points: Range<usize>,
+    is_straight: bool,
+}
+
+/// Shorter runs are not worth a stretch of their own.
+const SHORTEST_STRETCH: usize = 8;
+
+fn stretches(line: &[Point]) -> Vec<Stretch> {
+    let mut found: Vec<Stretch> = Vec::new();
+    let mut start = 0;
+    while start < line.len() {
+        let way = |i: usize| (line[i + 1].x - line[i].x, line[i + 1].y - line[i].y);
+        let turns = |i: usize| {
+            let ((dx, dy), (next_x, next_y)) = (way(start), way(i));
+            let is_same =
+                (dy == 0.0 && next_y == 0.0 && dx * next_x > 0.0) || (dx == 0.0 && next_x == 0.0 && dy * next_y > 0.0);
+            !is_same
+        };
+        let last = (start..line.len() - 1).find(|&i| turns(i)).unwrap_or(line.len() - 1);
+        let points = start..last + 1;
+        start = points.end;
+        let is_straight = points.len() >= SHORTEST_STRETCH;
+        match found.last_mut() {
+            Some(before) if !is_straight && !before.is_straight => before.points.end = points.end,
+            _ => found.push(Stretch { points, is_straight }),
+        }
+    }
+    found
+}
+
+impl Stretch {
+    /// The point of a straight run nearest to `anchor`, and all the ones within `reach`.
+    fn within(
+        &self,
+        points: &[Point],
+        anchor: Point,
+        reach: f64,
+        is_near: impl Fn(Point) -> bool,
+    ) -> Option<(usize, RangeInclusive<usize>)> {
+        let last = points.len() - 1;
+        let is_flat = points[0].y == points[last].y;
+        let along = |point: Point| if is_flat { point.x } else { point.y };
+        let (from, to, target) = (along(points[0]), along(points[last]), along(anchor));
+        let step = (to - from) / last as f64;
+        let away = |i: usize| (along(points[i]) - target).abs();
+        // The points are evenly spaced, so each index is one or two steps from its estimate at most.
+        let mut nearest = (((target - from) / step).round().max(0.0) as usize).min(last);
+        while nearest > 0 && away(nearest - 1) < away(nearest) {
+            nearest -= 1;
+        }
+        while nearest < last && away(nearest + 1) < away(nearest) {
+            nearest += 1;
+        }
+        if !is_near(points[nearest]) {
+            return None;
+        }
+        let across = if is_flat { points[0].y - anchor.y } else { points[0].x - anchor.x };
+        let count = ((reach * reach - across * across).max(0.0).sqrt() / step.abs()) as usize;
+        let (mut first, mut end) = (nearest.saturating_sub(count), (nearest + count).min(last));
+        while !is_near(points[first]) {
+            first += 1;
+        }
+        while first > 0 && is_near(points[first - 1]) {
+            first -= 1;
+        }
+        while !is_near(points[end]) {
+            end -= 1;
+        }
+        while end < last && is_near(points[end + 1]) {
+            end += 1;
+        }
+        Some((nearest, first..=end))
+    }
+}
+
 /// The four ways to sit next to a point of the line without touching the line: above, below, then on each side.
-fn around(anchor: Point, size: Size, line: &[Point], stride: f64) -> [(f64, Rect); 4] {
+fn around(anchor: Point, size: Size, line: &[Point], stretches: &[Stretch], stride: f64) -> [(f64, Rect); 4] {
     let Size { width, height } = size;
     let beside_x = Rect::new(anchor.x - width / 2.0, f64::MIN / 4.0, width, f64::MAX / 2.0);
     let beside_y = Rect::new(f64::MIN / 4.0, anchor.y - height / 2.0, f64::MAX / 2.0, height);
     let reach = width + 24.0;
+    // Under this square, a point is within reach for sure: no need for its exact distance.
+    let close = (reach - 1e-6).powi(2);
     let (mut top, mut bottom) = (anchor.y, anchor.y);
     let (mut left, mut right) = (anchor.x, anchor.x);
-    let mut i = 0;
-    while let Some(p) = line.get(i) {
-        let beyond = p.distance(anchor) - reach;
-        if beyond >= 0.0 {
-            // Points are at most a stride apart, so the next ones are out of reach too.
-            i += ((beyond / stride) as usize).max(1);
-            continue;
-        }
+    let is_near = |p: Point| {
+        let (dx, dy) = (p.x - anchor.x, p.y - anchor.y);
+        dx * dx + dy * dy < close || p.distance(anchor) < reach
+    };
+    let mut include = |p: Point| {
         if p.x >= beside_x.x && p.x <= beside_x.right() {
             (top, bottom) = (top.min(p.y), bottom.max(p.y));
         }
         if p.y >= beside_y.y && p.y <= beside_y.bottom() {
             (left, right) = (left.min(p.x), right.max(p.x));
         }
-        i += 1;
+    };
+    for stretch in stretches {
+        let points = &line[stretch.points.clone()];
+        if stretch.is_straight {
+            // Only the ends of what is within reach count, and the points right beside the anchor.
+            let Some((nearest, within)) = stretch.within(points, anchor, reach, is_near) else { continue };
+            let beside = nearest.saturating_sub(1).max(*within.start())..=(nearest + 1).min(*within.end());
+            points[beside].iter().copied().for_each(&mut include);
+            include(points[*within.start()]);
+            include(points[*within.end()]);
+            continue;
+        }
+        let mut i = 0;
+        while let Some(&p) = points.get(i) {
+            if is_near(p) {
+                include(p);
+                i += 1;
+            } else {
+                // Points are at most a stride apart, so the next ones are out of reach too.
+                i += (((p.distance(anchor) - reach) / stride) as usize).max(1);
+            }
+        }
     }
     [
         (0.0, Rect::new(anchor.x - width / 2.0, top - GAP - height, width, height)),
@@ -342,7 +449,7 @@ fn around(anchor: Point, size: Size, line: &[Point], stride: f64) -> [(f64, Rect
 fn distance_to(rect: Rect, point: Point) -> f64 {
     let dx = (rect.x - point.x).max(point.x - rect.right()).max(0.0);
     let dy = (rect.y - point.y).max(point.y - rect.bottom()).max(0.0);
-    dx.hypot(dy)
+    if dx == 0.0 || dy == 0.0 { dx.max(dy) } else { dx.hypot(dy) }
 }
 
 fn inside(bounds: Rect, rect: Rect) -> bool {
@@ -352,6 +459,33 @@ fn inside(bounds: Rect, rect: Rect) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The straight runs only spare work: every point of the line gives the same places.
+    #[test]
+    fn straight_runs_leave_the_same_places_around_a_link() {
+        let line = |corners: &[(f64, f64)]| {
+            resample(&corners.iter().map(|&(x, y)| Point::new(x, y)).collect::<Vec<_>>(), SAMPLING)
+        };
+        let lines = [
+            line(&[(0.0, 0.0), (300.0, 0.0)]),
+            line(&[(0.0, 400.0), (0.0, 0.0)]),
+            line(&[(0.0, 0.0), (90.0, 0.0), (97.0, 3.0), (100.0, 10.0), (100.0, 120.0), (20.0, 120.0)]),
+            line(&[(50.0, 0.0), (50.0, 60.0), (-40.0, 60.0), (-40.0, 30.0), (200.0, 30.0)]),
+            line(&[(0.0, 0.0), (120.0, 70.0), (120.0, 71.0)]),
+        ];
+        for line in &lines {
+            let stride = line.windows(2).map(|pair| pair[0].distance(pair[1])).fold(1.0, f64::max);
+            let whole = [Stretch { points: 0..line.len(), is_straight: false }];
+            assert_eq!(stretches(line).iter().map(|stretch| stretch.points.len()).sum::<usize>(), line.len());
+            for (width, height) in [(20.0, 16.0), (90.0, 16.0), (64.0, 48.0)] {
+                for &anchor in line {
+                    let size = Size { width, height };
+                    let usual = around(anchor, size, line, &whole, stride);
+                    assert_eq!(around(anchor, size, line, &stretches(line), stride), usual, "around {anchor:?}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn an_outcome_starts_at_the_same_distance_from_its_decision_on_every_side() {

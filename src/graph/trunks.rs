@@ -69,6 +69,9 @@ impl Trunks {
 pub struct Hierarchy {
     pub parents: Vec<Option<NodeId>>,
     pub children: Vec<Vec<NodeId>>,
+    /// The family of each element, itself included, in the order of the source.
+    pub families: Vec<Vec<NodeId>>,
+    is_flat: bool,
 }
 
 /// Where the members of a family stand from each other: the first and the last column of each one, and its row.
@@ -110,11 +113,20 @@ impl Hierarchy {
         };
         let parents: Vec<Option<NodeId>> = (0..count).map(parent).collect();
         let children = |parent| (0..count).filter(|&child| parents[child] == Some(parent)).collect();
-        Self { children: (0..count).map(children).collect(), parents }
+        let mut hierarchy = Self {
+            children: (0..count).map(children).collect(),
+            is_flat: parents.iter().all(Option::is_none),
+            parents,
+            families: Vec::new(),
+        };
+        let roots: Vec<NodeId> = (0..count).map(|node| hierarchy.root(node)).collect();
+        let family = |&root: &NodeId| (0..count).filter(|&other| roots[other] == root).collect();
+        hierarchy.families = roots.iter().map(family).collect();
+        hierarchy
     }
 
     pub fn is_flat(&self) -> bool {
-        self.parents.iter().all(Option::is_none)
+        self.is_flat
     }
 
     pub fn root(&self, node: NodeId) -> NodeId {

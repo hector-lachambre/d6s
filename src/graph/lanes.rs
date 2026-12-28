@@ -10,6 +10,7 @@ use std::collections::{BTreeSet, HashSet};
 use super::Layout;
 use super::analysis::{backward_links, layers, parallels, returning};
 use super::families::node_links;
+use super::memo::{self, Known, Memo};
 use super::place::Candidate;
 use super::random::Random;
 use crate::drawing::geometry::{Point, Rect, length};
@@ -249,8 +250,11 @@ impl<'a> Problem<'a> {
                 self.mutate(&mut next, &mut random);
             }
             let next = self.normalized(&next);
+            if !seen.insert(next.clone()) {
+                continue;
+            }
             let estimate = self.estimate(&next, None);
-            if estimate < origin.estimate + NEARBY && seen.insert(next.clone()) {
+            if estimate < origin.estimate + NEARBY {
                 found.push(self.candidate(&next, estimate, origin.lineage));
             }
         }
@@ -323,17 +327,32 @@ impl<'a> Problem<'a> {
         let mut pool = vec![(cost, self.normalized(&current))];
         let size = (self.lanes.len() as f64 / 10.0).max(1.0);
         let steps = (STEPS as f64 * size.powi(2)) as usize;
+        let mut memo = Memo::new();
+        let mut next = current.clone();
         for step in 0..steps {
             let progress = step as f64 / steps as f64;
             let temperature = HOTTEST * (1.0 - progress).powi(3) + 0.05;
-            let mut next = current.clone();
+            next.clone_from(&current);
             self.mutate(&mut next, random);
             if next == current {
                 continue;
             }
-            let next_cost = self.estimate(&next, held);
-            if next_cost < cost - temperature * random.unit().max(f64::MIN_POSITIVE).ln() {
-                (current, cost) = (next, next_cost);
+            let limit = cost - temperature * random.unit().max(f64::MIN_POSITIVE).ln();
+            let key =
+                memo::key(next.iter().map(|place| u64::from(place.step as u32) << 32 | u64::from(place.row as u32)));
+            let next_cost = match memo.get(key).map(|known| known.cost) {
+                Some(Ok(cost)) => cost,
+                Some(Err(least)) if least > limit => continue,
+                _ => {
+                    let cost = self.estimate_within(&next, held, limit);
+                    memo.insert(key, Known { penalty: 0.0, cost });
+                    let Ok(cost) = cost else { continue };
+                    cost
+                }
+            };
+            if next_cost < limit {
+                std::mem::swap(&mut current, &mut next);
+                cost = next_cost;
                 if cost < best + 8.0 {
                     pool.push((cost, self.normalized(&current)));
                 }
@@ -399,8 +418,8 @@ impl<'a> Problem<'a> {
     }
 
     fn is_sound(&self, places: &[Place]) -> bool {
-        let mut taken = HashSet::new();
-        places.iter().zip(&self.lanes).all(|(place, lane)| taken.insert((lane, place)))
+        let is_free = |node: usize| (0..node).all(|n| places[n] != places[node] || self.lanes[n] != self.lanes[node]);
+        (0..places.len()).all(is_free)
     }
 
     /// Drops the empty steps, and the empty rows of each lane.
@@ -523,6 +542,11 @@ impl<'a> Problem<'a> {
 
     /// Estimated cost of a composition, held or not to a number of rows.
     fn estimate(&self, places: &[Place], held: Option<i32>) -> f64 {
+        self.estimate_within(places, held, f64::INFINITY).unwrap_or_else(|cost| cost)
+    }
+
+    /// The same or, as soon as it is past `limit`, what it costs at least: every term adds to it.
+    fn estimate_within(&self, places: &[Place], held: Option<i32>, limit: f64) -> Result<f64, f64> {
         let rows = self.rows(places);
         let at = |node: NodeId| (places[node].step, rows[node]);
         let length = |(link, &(from, to)): (usize, &(NodeId, NodeId))| {
@@ -554,15 +578,22 @@ impl<'a> Problem<'a> {
             Flow::Downward => BORDERS * self.diagram.groups.len() as f64 + COLUMN * lines,
         };
         let too_wide = (width - READABLE).max(0.0);
-        self.disorder(places)
-            + self.links.iter().enumerate().map(length).sum::<f64>()
+        let around = [10.0 * steps, 16.0 * lines, THICK * f64::from(thick), too_wide.min(150.0), too_wide / 2.0];
+        let length = self.links.iter().enumerate().map(length).sum::<f64>();
+        // The terms that take the longest come last. The sum is not in its usual order, so it may be off by a rounding.
+        let least = around.iter().sum::<f64>() + length - 1e-6;
+        if least > limit {
+            return Err(least);
+        }
+        let disorder = self.disorder(places);
+        if least + disorder > limit {
+            return Err(least + disorder);
+        }
+        let cost = disorder
+            + length
             + 35.0 * self.links.iter().map(crossed).sum::<usize>() as f64
-            + 45.0 * self.crossings(&at) as f64
-            + 10.0 * steps
-            + 16.0 * lines
-            + THICK * f64::from(thick)
-            + too_wide.min(150.0)
-            + too_wide / 2.0
+            + 45.0 * self.crossings(&at) as f64;
+        Ok(around.iter().fold(cost, |cost, term| cost + term))
     }
 
     /// Links that cut each other when they are drawn straight.

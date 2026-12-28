@@ -8,6 +8,7 @@ mod families;
 mod labels;
 mod lanes;
 mod layout;
+mod memo;
 mod needs;
 mod place;
 mod profile;
