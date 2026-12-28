@@ -110,6 +110,8 @@ pub enum Value {
     /// One or several of them: `implements: Drawable, Printable`.
     Names(&'static str),
     WordOrText(&'static str),
+    /// A word, or the path of a file with this extension between quotes.
+    WordOrFile(&'static str, &'static str),
     /// One of these words.
     OneOf(&'static [&'static str]),
     /// A positive number, with or without decimals.
@@ -154,6 +156,7 @@ impl<'a> Choice<'a> {
             | Value::Name(example)
             | Value::Names(example)
             | Value::WordOrText(example)
+            | Value::WordOrFile(example, _)
             | Value::Number(example) => {
                 format!("{}: {example}", self.name)
             }
@@ -889,7 +892,9 @@ impl Options {
                 (Value::None, None)
                 | (Value::Text, Some((Token::Text(_), _)))
                 | (Value::Word(_) | Value::Name(_) | Value::Names(_), Some((Token::Word(_), _)))
+                | (Value::WordOrFile(..), Some((Token::Word(_), _)))
                 | (Value::WordOrText(_), Some(_)) => {}
+                (Value::WordOrFile(_, extension), Some((Token::Text(path), _))) if path.ends_with(extension) => {}
                 (Value::None, Some((_, at))) => {
                     return Err(Diagnostic::at(*at, format!("`{name}` has no value")).help(example()));
                 }

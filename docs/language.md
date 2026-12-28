@@ -43,7 +43,7 @@ api ..> events
 | Option of an element | Meaning |
 |---|---|
 | `description: "…"` | A second line, smaller |
-| `icon: browser` | An [icon](#icons). `none` removes the usual one |
+| `icon: browser` | An [icon](#icons), or the path of an SVG file between quotes. `none` removes the usual one |
 | `highlight` | The one element the reader should see first |
 
 | Option of the diagram, on its first line | Meaning |
@@ -90,6 +90,16 @@ In [class diagrams](kinds/classes.md), `# origin: Point` inside a class declares
 The AWS icons come from the [official package](https://aws.amazon.com/architecture/icons/) of July 2026, converted by
 [assets/aws/import.py](../assets/aws/import.py). Their drawing is never changed: a dark background gets the version that AWS made
 for it. They stay the property of AWS and are not covered by the licence of the code, see [Licence](../README.md#licence).
+
+For the logo of a product, give the path of an SVG file between quotes, from the folder of the source:
+
+```
+service proxy "nginx" [icon: "logos/nginx.svg"]
+```
+
+The file is copied into the drawing, which stays a single file, and keeps its colours in every theme. A square one fills the place
+of the icon, any other is centred in it. d6s ships no product logo: take them from their owner or from a set such as
+[Simple Icons](https://simpleicons.org), and follow the terms of the brand. The playground of the website reads no file.
 
 ## Grid
 

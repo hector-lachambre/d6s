@@ -215,3 +215,16 @@ fn a_new_view_has_its_own_starter() {
     let (ok, _, errors) = folder.run(&["new", "tree", "invalid.d6s", "--view", "steps"]);
     assert!(!ok && !folder.holds("invalid.d6s") && errors.contains("org-chart"));
 }
+
+#[test]
+fn a_theme_of_the_command_line_does_not_move_the_icons() {
+    let folder = Folder::new("icon-and-theme");
+    std::fs::create_dir_all(folder.0.join("docs/logos")).unwrap();
+    folder.write("docs/logos/a.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"/>");
+    folder.write("docs/shop.d6s", &SOURCE.replace("service api", "service api [icon: \"logos/a.svg\"]"));
+    folder.write("own.toml", &std::fs::read_to_string("themes/dark.toml").unwrap());
+    for theme in ["dark", "own.toml"] {
+        let (succeeded, _, errors) = folder.run(&["build", "docs/shop.d6s", "--theme", theme]);
+        assert!(succeeded, "{theme}: {errors}");
+    }
+}

@@ -270,6 +270,11 @@ impl<'a> Canvas<'a> {
                 self.body,
                 r#"<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 {grid} {grid}">{shapes}</svg>"#
             ),
+            // The outer `svg` cuts what goes past the edges of the picture, which only browsers do on their own.
+            Icon::Embedded(address) => writeln!(
+                self.body,
+                r#"<svg x="{x}" y="{y}" width="{size}" height="{size}"><image width="{size}" height="{size}" href="{address}"/></svg>"#
+            ),
         };
     }
 
