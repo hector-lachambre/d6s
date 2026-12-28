@@ -1,0 +1,14 @@
+flowchart "Document review" [links: curved, subtitle: "Select a decision or an arrow to trace a review outcome"]
+
+event submitted "Submitted"
+step review "Review" [tooltip: "Check the content and verify the examples."]
+decision ready "Ready?" [tooltip: "Approval requires all checks to pass."]
+step revise "Revise"
+step publish "Publish"
+event live "Published"
+
+submitted -> review -> ready
+ready -> publish "Yes"
+ready -> revise "No"
+revise -> review
+publish -> live

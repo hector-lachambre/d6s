@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CodeXml, Maximize, Minimize, Minus, Moon, Plus, Scan, Sun } from 'lucide-react';
+import { CodeXml, Maximize, Minimize, Minus, Moon, MousePointerClick, Plus, Scan, Sun } from 'lucide-react';
 import DiagramTransition from '../../components/DiagramTransition';
 import type { Drawing, ThemeChoice } from '../../worker/protocol';
 
@@ -11,7 +11,7 @@ interface CanvasProps {
   transition?: string;
 }
 
-function Canvas({ svg, preview, transition }: CanvasProps) {
+function Canvas({ svg, preview, transition, interactive }: CanvasProps & { interactive: boolean }) {
   const [url, setUrl] = useState<string>();
   const [view, setView] = useState(fit);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -39,6 +39,7 @@ function Canvas({ svg, preview, transition }: CanvasProps) {
   }
 
   useEffect(() => {
+    if (interactive) return;
     const element = canvas.current!;
     function wheel(event: WheelEvent) {
       event.preventDefault();
@@ -48,7 +49,13 @@ function Canvas({ svg, preview, transition }: CanvasProps) {
     }
     element.addEventListener('wheel', wheel, { passive: false });
     return () => element.removeEventListener('wheel', wheel);
-  }, []);
+  }, [interactive]);
+
+  if (interactive) {
+    // Fragment navigation in a blob URL needs its original origin. Scripts stay disabled.
+    return <iframe className="interactive-preview" title="Interactive diagram" src={url}
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" />;
+  }
 
   return <>
     <div className="canvas" ref={canvas} data-pan={zoom > 1}
@@ -89,7 +96,10 @@ interface PreviewProps extends Omit<CanvasProps, 'svg'> {
 }
 
 export default function Preview({ drawing, preview, transition, busy, error, theme, setTheme, expanded, setExpanded }: PreviewProps) {
-  const svg = drawing?.svg;
+  const [explore, setExplore] = useState(false);
+  const active = explore ? drawing?.interactive : null;
+  const interactive = !!active;
+  const svg = active ?? drawing?.svg;
   // Until the first successful compilation, the original is also the last valid preview.
   const hasPreview = Boolean(svg || preview);
   const toggle = expanded ? 'Exit full screen' : 'Full screen';
@@ -99,6 +109,9 @@ export default function Preview({ drawing, preview, transition, busy, error, the
       <span className="compile-state" role="status" data-state={busy ? 'busy' : error ? 'error' : 'ready'}>
         {busy ? 'Compiling' : error ? (hasPreview ? 'Last valid preview' : 'Error') : 'Live'}
       </span>
+      {drawing?.interactive && <button className="explore" aria-label="Interactive preview"
+        title="Interactive preview. Select a node or link, then click the background to clear."
+        aria-pressed={interactive} onClick={() => setExplore(!explore)}><MousePointerClick /></button>}
       <div className="theme-switch">
         <button title="Use theme from source" aria-label="Use theme from source" aria-pressed={theme === 'source'} onClick={() => setTheme('source')}><CodeXml /></button>
         <button title="Light theme" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun /></button>
@@ -110,7 +123,7 @@ export default function Preview({ drawing, preview, transition, busy, error, the
     </div>
     <div className="drawing-area" data-theme={drawing?.theme ?? (preview ? 'dark' : theme)} style={{ backgroundColor: drawing?.canvas }}>
       {hasPreview
-        ? <Canvas svg={svg} preview={preview} transition={transition} />
+        ? <Canvas key={String(interactive)} interactive={interactive} svg={svg} preview={preview} transition={transition} />
         : <p>{busy ? 'Compiling diagram…' : 'Fix the error to see your diagram.'}</p>}
     </div>
   </section>;

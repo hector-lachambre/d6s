@@ -215,6 +215,7 @@ More drawings, with their sources, are in [examples/](examples).
 ```sh
 d6s new gantt plan.d6s             # write a first source to change, for this kind of diagram
 d6s build diagram.d6s --png        # diagram.svg and diagram.png, next to the source
+d6s build diagram.d6s --interactive  # also write diagram.interactive.svg
 d6s watch diagram.d6s              # compile again on each save
 d6s diff v1.d6s v2.d6s             # draw what changes between two versions, in v2.diff.svg
 d6s check docs/*.d6s               # report errors, and write nothing
@@ -227,6 +228,14 @@ d6s lsp                            # language server, on the standard input and 
 `--out` sets the output folder, `--scale` the resolution of the PNG, `--theme` the theme.
 
 The project was called `trame` until version 0.13, and its `.trame` files still compile.
+
+## Interactive SVG
+
+Open the extra SVG in a browser to follow connections. Hover or tab to a node or arrow, click or press Enter
+to keep the selection, and click the background to clear it. The file uses CSS and native links and works offline.
+
+Try the [interactive examples](examples/interactive) or use **Interactive preview** and **Export > Interactive SVG**
+in the playground. See [the language guide](docs/language.md#interactive-svg) for supported layouts and link options.
 
 ## VS Code
 

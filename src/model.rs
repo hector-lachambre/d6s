@@ -108,6 +108,8 @@ pub struct Node {
     pub role: Role,
     pub title: String,
     pub description: Option<String>,
+    pub tooltip: Option<String>,
+    pub href: Option<String>,
     pub icon: Option<String>,
     pub highlighted: bool,
     /// Nothing when it stays the same.
@@ -135,6 +137,8 @@ impl Node {
             role,
             title,
             description: None,
+            tooltip: None,
+            href: None,
             icon: None,
             highlighted: false,
             change: None,

@@ -3,7 +3,7 @@ use super::{Kind, boards, ranks::Ranks};
 use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
+use crate::model::{Diagram, Endpoint::Node};
 use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -15,23 +15,26 @@ pub static KIND: Kind = Kind {
     grammar: Grammar {
         options: &[SUBTITLE, LANGUAGE, THEME],
         keywords: &[&[
-            own("package", "package editor", "One internal package", &[], |b, s| boards::record(b, s, "package", &[])),
-            own("external", "external fonts", "A third-party dependency", &[], |b, s| {
+            own("package", "package editor", "One internal package", &[TOOLTIP, HREF], |b, s| {
+                boards::record(b, s, "package", &[])
+            }),
+            own("external", "external fonts", "A third-party dependency", &[TOOLTIP, HREF], |b, s| {
                 boards::record(b, s, "external", &[])
             }),
         ]],
         check: |d| Ranks::new(d, true).map(|_| ()),
         ..Grammar::GRAPH
     },
-    render: Some(render),
+    render: Some(|d, t, f| render(d, t, f, false)),
+    interactive: Some(|d, t, f| render(d, t, f, true)),
     warnings: |_| Vec::new(),
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
+fn render(d: &Diagram, t: &Theme, f: &Fonts, interactive: bool) -> Result<String> {
     let mut g = Ranks::new(d, true)?;
     let words = d.language.words();
-    let mut c = Canvas::new(t, f);
+    let mut c = Canvas::new(t, f).interactive(interactive);
     let counts: Vec<_> = g
         .incoming
         .iter()
@@ -102,6 +105,7 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
             x
         }
     };
+    let mut link = 0;
     let mut outside = x0 - 46.0;
     let mut arrivals = vec![0; g.rows.len()];
     for row in &g.rows {
@@ -132,7 +136,8 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
                 } else {
                     vec![a, Point::new(a.x, mid), Point::new(b.x, mid), b]
                 };
-                c.link(&Link::angular(&points, 12.0, false, false));
+                c.edge(link, d, [(Node(i), Node(j))], |c| c.link(&Link::angular(&points, 12.0, false, false)));
+                link += 1;
             }
         }
     }
@@ -148,26 +153,30 @@ fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
             Point::new(b.x, b.y - 34.0),
             b,
         ];
-        c.link_in(&Link::angular(&path, 14.0, true, false), &t.accent, 3.0);
-        c.text(words.cycle, Point::new(x + 16.0, (a.y + b.y) / 2.0 + 6.0), LABEL, &t.accent, Anchor::Start);
+        c.edge(link, d, [(Node(i), Node(j))], |c| {
+            c.link_in(&Link::angular(&path, 14.0, true, false), &t.accent, 3.0);
+            c.text(words.cycle, Point::new(x + 16.0, (a.y + b.y) / 2.0 + 6.0), LABEL, &t.accent, Anchor::Start);
+        });
     }
     for (i, r) in boxes.iter().enumerate() {
-        let external = d.records[i].word == "external";
-        let leaf = g.outgoing[i].is_empty() && g.back.is_none_or(|(from, _)| from != i);
-        let fill = if external {
-            t.group(0)
-        } else if leaf {
-            &t.shape
-        } else {
-            &t.surface
-        };
-        c.rect(*r, 10.0, fill, Some((if external { &t.outline } else { &t.link }, 1.8)));
-        c.text(&d.nodes[i].title, Point::new(r.x + 22.0, r.center().y + 8.0), NAME, &t.ink, Anchor::Start);
-        let focus = most >= 2 && counts[i] == most;
-        let (bg, fg) = if focus { (&t.accent, &t.on_accent) } else { (&t.canvas, &t.secondary) };
-        let p = Point::new(r.right() - chip / 2.0 - 16.0, r.center().y);
-        c.rect(Rect::centered(p, chip, 36.0), 7.0, bg, None);
-        c.text(&badges[i], Point::new(p.x, p.y + 6.0), LABEL, fg, Anchor::Middle);
+        c.node(i, &d.nodes[i], *r, |c| {
+            let external = d.records[i].word == "external";
+            let leaf = g.outgoing[i].is_empty() && g.back.is_none_or(|(from, _)| from != i);
+            let fill = if external {
+                t.group(0)
+            } else if leaf {
+                &t.shape
+            } else {
+                &t.surface
+            };
+            c.rect(*r, 10.0, fill, Some((if external { &t.outline } else { &t.link }, 1.8)));
+            c.text(&d.nodes[i].title, Point::new(r.x + 22.0, r.center().y + 8.0), NAME, &t.ink, Anchor::Start);
+            let focus = most >= 2 && counts[i] == most;
+            let (bg, fg) = if focus { (&t.accent, &t.on_accent) } else { (&t.canvas, &t.secondary) };
+            let p = Point::new(r.right() - chip / 2.0 - 16.0, r.center().y);
+            c.rect(Rect::centered(p, chip, 36.0), 7.0, bg, None);
+            c.text(&badges[i], Point::new(p.x, p.y + 6.0), LABEL, fg, Anchor::Middle);
+        });
     }
     let last = g.rows.len() - 1;
     let height = boxes[g.rows[last][0]].bottom()

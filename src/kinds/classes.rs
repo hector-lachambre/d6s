@@ -16,9 +16,9 @@ const COMPOSITION: Choice =
 const AGGREGATION: Choice =
     Choice::flag("aggregation", "The whole gathers parts that exist without it: a hollow diamond");
 
-const CLASS: &[Choice] = &[ABSTRACT, EXTENDS, IMPLEMENTS, HIGHLIGHT];
-const INTERFACE: &[Choice] = &[EXTENDS, HIGHLIGHT];
-const ENUMERATION: &[Choice] = &[IMPLEMENTS, HIGHLIGHT];
+const CLASS: &[Choice] = &[ABSTRACT, EXTENDS, IMPLEMENTS, HIGHLIGHT, TOOLTIP, HREF];
+const INTERFACE: &[Choice] = &[EXTENDS, HIGHLIGHT, TOOLTIP, HREF];
+const ENUMERATION: &[Choice] = &[IMPLEMENTS, HIGHLIGHT, TOOLTIP, HREF];
 
 pub static KIND: Kind = Kind {
     name: "classes",

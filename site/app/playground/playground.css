@@ -135,7 +135,9 @@
   .theme-switch { background: #091525; border: 1px solid var(--line); border-radius: 8px; padding: 2px; margin-right: 8px }
   .theme-switch button { min-height: 26px; border-radius: 5px }
   .theme-switch svg { width: 15px; height: 15px }
-  .theme-switch [aria-pressed=true] { color: #dbecff; background: #263f60 }
+  .interactive-preview { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
+  .explore { margin-right: 4px }
+  .explore[aria-pressed=true], .theme-switch [aria-pressed=true] { color: #dbecff; background: #263f60 }
   .drawing-area {
     flex: 1;
     position: relative;
@@ -200,6 +202,7 @@
     .preview .pane-bar { padding-inline: 8px }
     .theme-switch button { min-width: 28px }
     .compile-state { font-size: 11px }
+    .preview .pane-bar:has(.explore) h2 { display: none }
   }
   @media (max-height: 520px) and (min-width: 580px) and (max-width: 780px) {
     main { flex-direction: row }

@@ -1,0 +1,26 @@
+:root { width: 100%; height: 100%; overflow: hidden }
+/* Leave the background link reachable through group frames and headings. */
+:root > :not(a) { pointer-events: none }
+:root > a { cursor: default }
+:root > :is(.pick, .open) { cursor: pointer }
+/* Highlight the selected shape or line without boxing in the space inside a curved path. */
+.pick:is(:target,:focus-visible) > rect[fill="transparent"] {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.pick:is(:target,:focus-visible) > path[stroke="transparent"] {
+  stroke: var(--accent);
+  stroke-opacity: .24;
+}
+.pick:has(> [fill="transparent"], > [stroke="transparent"]):focus-visible { outline: none }
+.pick:target:not(:has(> [fill="transparent"], > [stroke="transparent"])), .open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+:root:has(> :is(.pick,.open):is(:hover,:focus-visible,:target)) > :where(.pick,.open) { opacity: .24 }
+@media (prefers-reduced-motion: no-preference) {
+  :root > :is(.pick,.open) { transition: opacity 120ms ease-out }
+}
+@media print {
+  :root > a { opacity: 1 !important; outline: none !important }
+}

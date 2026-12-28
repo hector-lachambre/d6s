@@ -296,6 +296,8 @@ impl Builder {
         let node = Node {
             icon,
             description: statement.options.text("description"),
+            tooltip: statement.options.text(grammar::TOOLTIP.name),
+            href: hyperlink(&statement.options)?,
             highlighted: self.highlight(&statement.options)?,
             change: change(&statement.options)?,
             parent: self.open_groups.last().copied(),
@@ -879,6 +881,22 @@ const ACRONYMS: [&str; 24] = [
     "ai", "api", "cdn", "ci", "crm", "csv", "db", "dns", "erp", "etl", "gps", "http", "id", "iot", "ip", "json", "jwt",
     "pdf", "sdk", "sku", "sql", "sso", "ui", "url",
 ];
+
+/// Only absolute web links are portable between an SVG on disk and the playground.
+fn hyperlink(options: &Options) -> Result<Option<String>> {
+    let Some((url, span)) = options.value(grammar::HREF.name) else { return Ok(None) };
+    let valid = url.split_once("://").is_some_and(|(scheme, rest)| {
+        let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+        (scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http"))
+            && !host.is_empty()
+            && !host.contains('@')
+    });
+    if !valid || url.contains(['\\', '"', '<', '>']) || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(Diagnostic::at(span, "expected an absolute HTTP or HTTPS URL")
+            .help("write `href: \"https://example.org/docs\"`"));
+    }
+    Ok(Some(url))
+}
 
 /// `order-events` becomes `Order events`.
 fn title_from(name: &str) -> String {

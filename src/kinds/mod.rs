@@ -156,6 +156,8 @@ pub struct Kind {
     pub traits: Traits,
     /// For a kind that leaves nothing to compose.
     pub render: Option<Render>,
+    /// Fixed layouts opt in when they can identify nodes and links.
+    pub interactive: Option<Render>,
     /// What compiles, but may confuse the reader.
     pub warnings: fn(&Diagram) -> Vec<Diagnostic>,
 }
@@ -170,6 +172,7 @@ impl Kind {
         grammar: Grammar::GRAPH,
         traits: Traits::STANDARD,
         render: None,
+        interactive: None,
         warnings: unexplained_dashes,
     };
 

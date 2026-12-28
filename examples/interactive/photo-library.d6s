@@ -1,0 +1,14 @@
+architecture "Photo library" [subtitle: "Select a service to follow its direct connections"]
+
+person browser "Browser" [icon: browser, tooltip: "Upload an image or browse the library."]
+service api "Photo API" [icon: gateway, tooltip: "Stores the original and schedules thumbnail generation."]
+store photos "Originals" [description: "Object storage"]
+queue jobs "Resize jobs" [description: "RabbitMQ", href: "https://www.rabbitmq.com/docs/queues"]
+service worker "Image worker" [tooltip: "Creates previews for the gallery."]
+store previews "Thumbnails" [description: "Object storage"]
+
+browser -> api "HTTPS"
+api -> photos "Upload"
+api ..> jobs "Photo ID"
+jobs ..> worker "Deliver"
+worker -> previews "Write"

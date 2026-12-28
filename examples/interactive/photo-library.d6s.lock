@@ -1,0 +1,8 @@
+# Composition chosen by d6s, to commit with the source.
+# `d6s build --recompose` looks for a new one.
+structure cff2b9e72be3cd99
+grid {
+  browser   api     api
+  .         jobs    photos
+  previews  worker  .
+}

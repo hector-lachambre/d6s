@@ -58,7 +58,11 @@ fn a_link_goes_to_a_name() {
 
 #[test]
 fn brackets_hold_the_options_that_are_left() {
-    assert_proposes(&format!("{SHOP}queue events [|"), &["description", "icon", "highlight"], &["added", "subtitle"]);
+    assert_proposes(
+        &format!("{SHOP}queue events [|"),
+        &["description", "icon", "highlight", "tooltip", "href"],
+        &["added", "subtitle"],
+    );
     assert_proposes(&format!("{SHOP}queue events [highlight, |]"), &["description", "icon"], &["highlight"]);
     assert_proposes("architecture \"T\" [\n  subtitle: \"x\"\n  |\n]\n", &["delta", "theme"], &["subtitle", "added"]);
     assert_proposes("architecture \"T\" [delta]\nservice api [|", &["added", "removed", "changed", "icon"], &[]);

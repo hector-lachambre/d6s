@@ -322,3 +322,45 @@ test('the playground retries failed downloads and preserves the last valid theme
   assert.equal(await drawing.getAttribute('data-theme'), 'light');
   assert.ok(await page.locator('.canvas img').isVisible());
 });
+
+test('interactive previews select neighbours and export a standalone SVG without scripts', async t => {
+  const { page, errors } = await openBrowser(t);
+  await page.goto(url + 'playground/?example=order-processing');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Interactive preview').click();
+  const preview = page.locator('iframe.interactive-preview');
+  assert.ok(!(await preview.getAttribute('sandbox'))?.includes('allow-scripts'));
+  await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.querySelector('a.pick') != null);
+  await button('Export').click();
+  const download = page.waitForEvent('download');
+  await button('Interactive SVG').click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), 'order-processing.interactive.svg');
+  const svg = Buffer.concat(await (await file.createReadStream()).toArray()).toString();
+  assert.match(svg, /:target/);
+  assert.doesNotMatch(svg, /<script/i);
+  await button('Interactive preview').click();
+  await page.locator('.canvas img').waitFor();
+  // Exercise the downloaded document independently of the playground and its sandbox.
+  await page.route(url + 'interactive.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }));
+  await page.goto(url + 'interactive.svg');
+  const node = (name: string) => page.locator('a.pick[aria-label="' + name + '"]');
+  const opacity = (name: string) => node(name).evaluate(element => getComputedStyle(element).opacity);
+  const gateway = node('API gateway');
+  await gateway.hover();
+  assert.equal(await opacity('Web shop'), '1');
+  assert.equal(await opacity('Order service'), '1');
+  assert.ok(Number(await opacity('Order events')) < 0.5);
+  await gateway.click();
+  await page.locator('a:target').waitFor();
+  await node('Order events').hover();
+  assert.ok(Number(await opacity('Order events')) < 0.5);
+  await page.locator('a[aria-label="Clear selection"]').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('a:target').waitFor({ state: 'detached' });
+  await page.getByText('POST /orders', { exact: true }).hover();
+  assert.equal(await opacity('API gateway'), '1');
+  assert.equal(await opacity('Order service'), '1');
+  assert.ok(Number(await opacity('Web shop')) < 0.5);
+  assert.deepEqual(errors, []);
+});

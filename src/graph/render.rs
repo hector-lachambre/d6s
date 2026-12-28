@@ -34,8 +34,15 @@ const ICON_INSET: f64 = 0.12;
 /// Space between the baseline of a name and the one of its description.
 const DESCRIPTION_DROP: f64 = 27.0;
 
-pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme: &Theme, fonts: &Fonts) -> String {
-    let mut canvas = Canvas::new(theme, fonts);
+pub fn render(
+    diagram: &Diagram,
+    drawing: &Drawing,
+    contents: &[Content],
+    theme: &Theme,
+    fonts: &Fonts,
+    interactive: bool,
+) -> String {
+    let mut canvas = Canvas::new(theme, fonts).interactive(interactive);
     let flow = lanes::flow_of(diagram, &drawing.cells);
     let brackets = flow.map(|flow| Brackets::new(diagram, &drawing.nodes, &drawing.phases, flow, fonts));
     let room = brackets.as_ref().map_or(Point::new(0.0, 0.0), |brackets| brackets.room(fonts));
@@ -89,7 +96,7 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
         }
         let edge = edges[link];
         let (color, line) = stroke(edge);
-        match &drawing.links[link] {
+        canvas.edge(link, diagram, [(edge.from, edge.to)], |canvas| match &drawing.links[link] {
             Path::Angular(corners) => {
                 canvas.link_in(&Link::angular(corners, BEND_RADIUS, edge.dashed, edge.both_ways), &color, line);
             }
@@ -98,9 +105,9 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
             }
             Path::Relation(corners) => {
                 let relation = edge.relation.expect("entities are only joined by relations");
-                table::draw_relation(&mut canvas, relation, corners, BEND_RADIUS, backdrop, (&color, line));
+                table::draw_relation(canvas, relation, corners, BEND_RADIUS, backdrop, (&color, line));
             }
-        }
+        });
     }
 
     if has_trunks {
@@ -110,63 +117,74 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
     for (id, (node, (rect, content))) in diagram.nodes.iter().zip(drawing.nodes.iter().zip(contents)).enumerate() {
         let rect = &rect.inflate(-table::halo(node));
         let behind = backdrop(Point::new(rect.right(), rect.y));
-        if let Some((edge, relation)) = node.own_relation.as_ref().and_then(|edge| Some((edge, edge.relation?))) {
-            let (color, line) = stroke(edge);
-            table::draw_loop(&mut canvas, relation, *rect, behind, (&color, line));
-        }
-        if node.role.is_disc() {
-            let ink = if is_delta { delta::disc_color(diagram, id, theme) } else { &theme.link };
-            loops::draw_disc(&mut canvas, node.role, *rect, ink);
-            continue;
-        }
-        if table::is_table(node) {
-            table::draw(&mut canvas, diagram, node, *rect);
-            delta::draw_badge(&mut canvas, node, *rect, None, behind);
-            continue;
-        }
-        if let Some(class) = &node.class {
-            classifier::draw(&mut canvas, node, class, *rect, content);
-            continue;
-        }
-        let paint = if is_delta { delta::paint(node, theme) } else { Paint::of(node, theme) };
-        shape(&mut canvas, node, *rect, &paint);
-        if node.role == Role::Event && diagram.is_final(id) {
-            let inner = rect.inflate(-6.0);
-            let color = if node.highlighted { &theme.on_accent } else { paint.line };
-            canvas.rect(inner, inner.height / 2.0, "none", Some((color, OUTLINE_WIDTH)));
-        }
-        let icon = text(&mut canvas, node, *rect, content, &paint);
-        let beside = icon.filter(|_| is_frameless(node) || node.role == Role::Icon);
-        delta::draw_badge(&mut canvas, node, *rect, beside, behind);
-        if let Some(number) = node.number {
-            numbers::draw_on_corner(&mut canvas, number, *rect, behind);
-        }
+        canvas.node(id, node, *rect, |canvas| {
+            if let Some((edge, relation)) = node.own_relation.as_ref().and_then(|edge| Some((edge, edge.relation?))) {
+                let (color, line) = stroke(edge);
+                table::draw_loop(canvas, relation, *rect, behind, (&color, line));
+            }
+            if node.role.is_disc() {
+                let ink = if is_delta { delta::disc_color(diagram, id, theme) } else { &theme.link };
+                loops::draw_disc(canvas, node.role, *rect, ink);
+                return;
+            }
+            if table::is_table(node) {
+                table::draw(canvas, diagram, node, *rect);
+                delta::draw_badge(canvas, node, *rect, None, behind);
+                return;
+            }
+            if let Some(class) = &node.class {
+                classifier::draw(canvas, node, class, *rect, content);
+                return;
+            }
+            let paint = if is_delta { delta::paint(node, theme) } else { Paint::of(node, theme) };
+            shape(canvas, node, *rect, &paint);
+            if node.role == Role::Event && diagram.is_final(id) {
+                let inner = rect.inflate(-6.0);
+                let color = if node.highlighted { &theme.on_accent } else { paint.line };
+                canvas.rect(inner, inner.height / 2.0, "none", Some((color, OUTLINE_WIDTH)));
+            }
+            let icon = text(canvas, node, *rect, content, &paint);
+            let beside = icon.filter(|_| is_frameless(node) || node.role == Role::Icon);
+            delta::draw_badge(canvas, node, *rect, beside, behind);
+            if let Some(number) = node.number {
+                numbers::draw_on_corner(canvas, number, *rect, behind);
+            }
+        });
     }
     if let Some(flow) = flow {
         pool::draw_titles(&mut canvas, &diagram.groups, &drawing.titles, flow);
     }
-    for (group, area) in diagram.groups.iter().zip(&drawing.titles).filter(|_| !has_lanes) {
-        let Some(preset) = group.frame else {
-            let at = Point::new(area.x, area.bottom() - 7.0);
-            match group.change {
-                Some(change) => delta::draw_title(&mut canvas, &group.title, change, at, GROUP_TITLE),
-                None => canvas.text(&group.title, at, GROUP_TITLE, &theme.symbol, Anchor::Start),
+    for (id, (group, area)) in diagram.groups.iter().zip(&drawing.titles).enumerate().filter(|_| !has_lanes) {
+        canvas.group_title(id, &group.title, |canvas| {
+            let Some(preset) = group.frame else {
+                let at = Point::new(area.x, area.bottom() - 7.0);
+                match group.change {
+                    Some(change) => delta::draw_title(canvas, &group.title, change, at, GROUP_TITLE),
+                    None => canvas.text(&group.title, at, GROUP_TITLE, &theme.symbol, Anchor::Start),
+                }
+                return;
+            };
+            let mut at = Point::new(area.x + 16.0, area.bottom() - 11.0);
+            if let Some(icon) = preset.icon {
+                canvas.icon(
+                    icon,
+                    Point::new(area.x + FRAME_ICON / 2.0, area.y + FRAME_ICON / 2.0),
+                    FRAME_ICON,
+                    &theme.ink,
+                );
+                at.x = area.x + FRAME_ICON + 12.0;
             }
-            continue;
-        };
-        let mut at = Point::new(area.x + 16.0, area.bottom() - 11.0);
-        if let Some(icon) = preset.icon {
-            canvas.icon(icon, Point::new(area.x + FRAME_ICON / 2.0, area.y + FRAME_ICON / 2.0), FRAME_ICON, &theme.ink);
-            at.x = area.x + FRAME_ICON + 12.0;
-        }
-        match group.change {
-            Some(change) => delta::draw_title(&mut canvas, &group.title, change, at, GROUP_TITLE),
-            None => canvas.text(&group.title, at, GROUP_TITLE, &theme.ink, Anchor::Start),
-        }
+            match group.change {
+                Some(change) => delta::draw_title(canvas, &group.title, change, at, GROUP_TITLE),
+                None => canvas.text(&group.title, at, GROUP_TITLE, &theme.ink, Anchor::Start),
+            }
+        });
     }
     let texts = Ends::new(diagram, fonts);
     for (link, (edge, path)) in edges.iter().zip(&drawing.links).enumerate() {
-        ends::write(&mut canvas, &texts, link, edge, path.points());
+        canvas.edge_label(link, |canvas| {
+            ends::write(canvas, &texts, link, edge, path.points());
+        });
     }
     let upstream: Vec<bool> = (0..edges.len()).map(|link| reads_upstream(&drawing, link)).collect();
     let style = if is_delta { text::label(diagram.crowding()) } else { LABEL };
@@ -174,37 +192,41 @@ pub fn render(diagram: &Diagram, drawing: &Drawing, contents: &[Content], theme:
     let ink = if is_delta { &theme.secondary } else { &theme.ink };
     for (link, (edge, area)) in edges.iter().zip(&drawing.labels).enumerate() {
         let Some(area) = *area else { continue };
-        let (from, to) = nearest_run(drawing.links[link].points(), area);
-        if edge.relation.is_some() {
-            // Two relations between the same entities both say how they read as soon as one has to.
-            let ends = |edge: &Edge| [edge.from, edge.to];
-            let is_parallel = |other: &Edge| ends(other).iter().all(|end| ends(edge).contains(end));
-            let is_marked = (0..edges.len()).any(|other| upstream[other] && is_parallel(edges[other]));
-            table::draw_label(&mut canvas, edge, area, (from, to), is_marked, (style, &stroke(edge).0));
-            continue;
-        }
-        let label = edge.label.as_deref().unwrap_or_default();
-        let wide = if label.is_empty() { Vec::new() } else { label_lines(label, limit, fonts) };
-        // A label that changes is a little taller than its text.
-        let is_narrow = area.height > label::height(edge, wide.len()) + 2.0;
-        let lines = narrow_label(label, limit, fonts).filter(|_| is_narrow).unwrap_or(wide);
-        if is_delta || edge.number.is_some() {
-            label::draw(&mut canvas, edge, &lines, area, style, ink);
-            continue;
-        }
-        let size = Size { width: (from.x - to.x).abs(), height: (from.y - to.y).abs() };
-        write_label(&mut canvas, &lines, area, Rect::centered(from.lerp(to, 0.5), size.width, size.height));
+        canvas.edge_label(link, |canvas| {
+            let (from, to) = nearest_run(drawing.links[link].points(), area);
+            if edge.relation.is_some() {
+                // Two relations between the same entities both say how they read as soon as one has to.
+                let ends = |edge: &Edge| [edge.from, edge.to];
+                let is_parallel = |other: &Edge| ends(other).iter().all(|end| ends(edge).contains(end));
+                let is_marked = (0..edges.len()).any(|other| upstream[other] && is_parallel(edges[other]));
+                table::draw_label(canvas, edge, area, (from, to), is_marked, (style, &stroke(edge).0));
+                return;
+            }
+            let label = edge.label.as_deref().unwrap_or_default();
+            let wide = if label.is_empty() { Vec::new() } else { label_lines(label, limit, fonts) };
+            // A label that changes is a little taller than its text.
+            let is_narrow = area.height > label::height(edge, wide.len()) + 2.0;
+            let lines = narrow_label(label, limit, fonts).filter(|_| is_narrow).unwrap_or(wide);
+            if is_delta || edge.number.is_some() {
+                label::draw(canvas, edge, &lines, area, style, ink);
+                return;
+            }
+            let size = Size { width: (from.x - to.x).abs(), height: (from.y - to.y).abs() };
+            write_label(canvas, &lines, area, Rect::centered(from.lerp(to, 0.5), size.width, size.height));
+        });
     }
-    for (own, edge) in drawing.loops.iter().zip(diagram.nodes.iter().flat_map(|node| &node.loops)) {
-        let (color, width) = stroke(edge);
-        own.draw(&mut canvas, (&color, width));
-        let lines = label_lines(edge.label.as_deref().unwrap_or_default(), limit, fonts);
-        let [line, label] = own.areas();
-        if is_delta {
-            label::draw(&mut canvas, edge, &lines, label, style, ink);
-        } else {
-            write_label(&mut canvas, &lines, label, line);
-        }
+    for (i, (own, edge)) in drawing.loops.iter().zip(diagram.nodes.iter().flat_map(|node| &node.loops)).enumerate() {
+        canvas.edge(edges.len() + i, diagram, [(edge.from, edge.to)], |canvas| {
+            let (color, width) = stroke(edge);
+            own.draw(canvas, (&color, width));
+            let lines = label_lines(edge.label.as_deref().unwrap_or_default(), limit, fonts);
+            let [line, label] = own.areas();
+            if is_delta {
+                label::draw(canvas, edge, &lines, label, style, ink);
+            } else {
+                write_label(canvas, &lines, label, line);
+            }
+        });
     }
     canvas.finish(diagram, Size { width, height: top + size.height + MARGIN })
 }
@@ -288,7 +310,8 @@ fn paint_joined<'t>(canvas: &mut Canvas, diagram: &Diagram, drawing: &Drawing, b
     });
     let stroke = (canvas.theme.link.as_str(), LINK_WIDTH);
     let joined: Vec<Joined> = order
-        .into_iter()
+        .iter()
+        .copied()
         .map(|link| {
             let branches = (0..edges.len()).filter(|&other| first(other) == link);
             Joined::new(branches.map(|branch| (edges[branch], drawing.links[branch].points())))
@@ -307,7 +330,9 @@ fn paint_joined<'t>(canvas: &mut Canvas, diagram: &Diagram, drawing: &Drawing, b
             runs.flat_map(distance).collect()
         };
         let cuts = lines[at].iter().map(crossed).collect();
-        own.draw(canvas, cuts, backdrop, stroke);
+        let branches =
+            edges.iter().enumerate().filter(|(index, _)| first(*index) == order[at]).map(|(_, e)| (e.from, e.to));
+        canvas.edge(order[at], diagram, branches, |canvas| own.draw(canvas, cuts, backdrop, stroke));
     }
 }
 

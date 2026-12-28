@@ -102,7 +102,7 @@ function Workspace({ samples, active, compiler, select, open }: WorkspaceProps) 
         <Link href={doc()} aria-label="Docs" title="Documentation"><BookOpen /><span>Docs</span></Link>
         <button onClick={share} disabled={source.length > maxLength} aria-label="Copy share link"
           title="Copy a link containing the full source"><Link2 /><span>Share</span></button>
-        <Export file={filename} source={source} svg={busy || error ? undefined : drawing?.svg} notify={notify} />
+        <Export file={filename} source={source} drawing={busy || error ? undefined : drawing} notify={notify} />
       </nav>
     </header>
     <main style={{ '--width': width + '%' } as React.CSSProperties}>
