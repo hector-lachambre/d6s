@@ -1,7 +1,7 @@
 # Contributing
 
 ```sh
-cargo test --release   # unit tests, language, reference drawings, large diagrams, hundreds of random sources
+cargo nextest run --release   # unit tests, language, reference drawings, large diagrams, hundreds of random sources
 cargo run -- build examples/*.d6s   # after a deliberate change of the drawing
 ```
 
@@ -16,9 +16,13 @@ The rest of the compiler reads both and never asks which kind it draws, which a 
 add it to `ALL`, and give it a page in [docs/kinds/](docs/kinds), with a drawing and a source to copy, a row in the table of the
 [README](README.md#kinds-of-diagrams) and its drawing among [the others](docs/kinds/README.md).
 
+The tests compose hundreds of diagrams, so run them in release with [nextest](https://nexte.st), as the workflow does: a debug build
+takes over ten minutes. The version of Rust is in [rust-toolchain.toml](rust-toolchain.toml).
+
 Every push to `main` that adds a feature, fixes a bug or breaks something makes a release: once the tests pass, the
 [workflow](.github/workflows/ci.yml) reads the [Conventional Commits](https://www.conventionalcommits.org), sets the version, writes
 [CHANGELOG.md](CHANGELOG.md) and publishes the binaries. A `docs`, `refactor` or `chore` commit waits for the next one.
+The site is published after the same tests, on every push.
 
 The VS Code extension is a thin client: what it says about a source comes from [src/editor.rs](src/editor.rs), which reads the
 same grammars, so a new kind has its completions without a change there. `editors/vscode/package.sh linux-x64 target/release/d6s`
@@ -39,7 +43,6 @@ The Next.js App Router generates the homepage, playground and documentation as a
 Use Node.js 24 and the Rust toolchain from the repository root.
 
 ```sh
-rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --locked --version 0.2.130
 npm ci --prefix site --ignore-scripts
 npm run dev --prefix site
