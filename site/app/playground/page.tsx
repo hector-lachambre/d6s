@@ -18,8 +18,8 @@ function samples() {
   }
   return Array.from(files, file => {
     const path = '../examples/' + file + '.d6s';
-    const { source, kind, title } = readExample(file);
-    const item = featured.find(example => example.file === file) || examples.find(example => example.kind === kind);
+    const { source, kind, title, reference } = readExample(file);
+    const item = featured.find(example => example.file === file) ?? featured.find(example => example.reference === reference);
     if (!item) throw new Error('Unknown diagram type in ' + file);
     const lock = existsSync(path + '.lock') ? readFileSync(path + '.lock', 'utf8') : null;
     const svg = 'examples/dark/' + file + '.svg';

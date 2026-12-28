@@ -32,3 +32,14 @@ node project "trail-map" [icon: repo] {
 ```
 
 Run `d6s new tree example.d6s --view file-tree` to start with this example.
+
+## Long filenames
+
+Only entries with a description set the position of the description column. A long name
+without a description can use the whole row. Dotted lines connect names to descriptions
+across wide gaps.
+
+In this [monorepo example](../../examples/monorepo-files.d6s), both manifests are called
+`package.json`. Give each a distinct node identifier and quote the shared filename.
+
+![Monorepo layout](../../examples/monorepo-files.svg)

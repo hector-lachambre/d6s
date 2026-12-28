@@ -511,3 +511,29 @@ fn file_tree_keeps_long_names_and_wrapped_notes_clear_in_both_themes() {
         assert!(svg.contains(&format!(">{long}<")));
     }
 }
+
+#[test]
+fn only_annotated_names_set_the_file_tree_column() {
+    let source = r#"tree "Site" [view: file-tree]
+node root "site" {
+  node src "src" [description: "Routes"]
+  node page "index.tsx"
+  node data "catalog.ts" [description: "Names"]
+}"#;
+    let column = |source: &str| {
+        let drawing = svg(source);
+        let x = |label: &str| {
+            let line = drawing.lines().find(|line| line.ends_with(&format!(">{label}</text>"))).unwrap();
+            number(line, "x")
+        };
+        assert_eq!(x("Routes"), x("Names"));
+        (x("Routes"), drawing.matches("stroke-dasharray=").count())
+    };
+    let long = source.replace("index.tsx", "privacy-policy-and-cookie-preferences.tsx");
+    let (near, leaders) = column(source);
+    assert_eq!(leaders, 0);
+    assert_eq!(column(&long), (near, 0));
+    let (far, leaders) = column(&long.replace(".tsx\"", ".tsx\" [description: \"Page\"]"));
+    assert!(far > near);
+    assert_eq!(leaders, 2);
+}

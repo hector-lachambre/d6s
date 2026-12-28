@@ -78,13 +78,13 @@ export function readExample(file: string) {
   const header = source.match(/^([\w-]+) "([^"]+)"/);
   if (!header) throw new Error('Invalid example header in ' + file);
   const [, kind, title] = header;
-  return { file, source, kind, title };
+  const view = source.split('\n', 1)[0].match(/\bview: ([\w-]+)/)?.[1];
+  const reference = view ? 'views/' + view : 'kinds/' + kind;
+  return { file, source, kind, title, reference };
 }
 
 function example(label: string, file: string, anchor?: string) {
-  const { source, kind, title } = readExample(file);
-  const view = source.split('\n', 1)[0].match(/\bview: ([\w-]+)/)?.[1];
-  const reference = view ? 'views/' + view : 'kinds/' + kind;
+  const { source, kind, title, reference } = readExample(file);
   accessSync(join(process.cwd(), '../examples', file + '.svg'));
   accessSync(join(process.cwd(), '../docs', reference + '.md'));
   return { kind, label, file, title, source, reference, anchor };

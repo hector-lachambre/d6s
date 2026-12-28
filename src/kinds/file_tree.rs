@@ -5,7 +5,7 @@ use crate::diagnostic::Result;
 use crate::geometry::{Point, Rect, Size};
 use crate::model::{Diagram, Node, NodeId};
 use crate::shapes::ceil8;
-use crate::svg::{Anchor, Canvas, Link, MARGIN};
+use crate::svg::{Anchor, Canvas, Link, MARGIN, num};
 use crate::text::{DESCRIPTION, Fonts, GROUP_TITLE, Style, Weight};
 use crate::theme::Theme;
 
@@ -15,6 +15,9 @@ const INDENT: f64 = 40.0;
 const ICON: f64 = 24.0;
 const ROW_HEIGHT: f64 = 40.0;
 const COLUMN_GAP: f64 = 48.0;
+const HIGHLIGHT_PAD: f64 = 8.0;
+const HIGHLIGHT_HEIGHT: f64 = 34.0;
+
 fn name_style(folder: bool) -> Style {
     if folder { GROUP_TITLE } else { Style { weight: Weight::Medium, ..GROUP_TITLE } }
 }
@@ -33,10 +36,15 @@ impl Row<'_> {
     fn name_x(&self) -> f64 {
         let inset = match (self.icon, self.node.highlighted) {
             (Some(_), _) => ICON + 16.0,
-            (None, true) => 8.0,
+            (None, true) => HIGHLIGHT_PAD,
             (None, false) => 0.0,
         };
         self.x + inset
+    }
+
+    /// Includes the highlight padding when measuring the page and the start of a leader.
+    fn right(&self) -> f64 {
+        self.name_x() + self.width + if self.node.highlighted { HIGHLIGHT_PAD } else { 0.0 }
     }
 
     /// The last arm rounds off the vertical guide. Earlier arms meet it squarely.
@@ -45,7 +53,8 @@ impl Row<'_> {
         let x = MARGIN + self.x + ICON / 2.0;
         let end = MARGIN + self.x + INDENT - 8.0;
         let y = top + rows[last].y;
-        let points = [Point::new(x, top + self.y + 16.0), Point::new(x, y), Point::new(end, y)];
+        let start = if self.node.highlighted && self.icon.is_none() { HIGHLIGHT_HEIGHT / 2.0 + 5.0 } else { 16.0 };
+        let points = [Point::new(x, top + self.y + start), Point::new(x, y), Point::new(end, y)];
         let color = &canvas.theme.lifeline;
         canvas.link_in(&Link::plain(&points, 8.0, 0.0), color, 2.0);
         for &id in siblings {
@@ -59,7 +68,13 @@ impl Row<'_> {
         let y = top + self.y;
         let name = MARGIN + self.name_x();
         let ink = if self.node.highlighted {
-            canvas.rect(Rect::new(name - 8.0, y - 17.0, self.width + 16.0, 34.0), 7.0, &theme.accent, None);
+            let area = Rect::new(
+                name - HIGHLIGHT_PAD,
+                y - HIGHLIGHT_HEIGHT / 2.0,
+                self.width + 2.0 * HIGHLIGHT_PAD,
+                HIGHLIGHT_HEIGHT,
+            );
+            canvas.rect(area, 7.0, &theme.accent, None);
             &theme.on_accent
         } else {
             &theme.ink
@@ -70,6 +85,15 @@ impl Row<'_> {
         }
         let style = name_style(self.folder);
         canvas.text(&self.node.title, Point::new(name, y + 7.0), style, ink, Anchor::Start);
+        if self.details.is_empty() {
+            return;
+        }
+        // A leader keeps the eye on the same row across a wide gap.
+        let right = MARGIN + self.right();
+        if column - right > 5.0 * ROW_HEIGHT {
+            let path = format!("M{} {}H{}", num(column - 16.0), num(y), num(right + 16.0));
+            canvas.dashes(&path, &theme.lifeline, 1.8, (0.5, 6.5));
+        }
         canvas.lines(&self.details, Point::new(column, y + 7.0), DESCRIPTION, &theme.secondary, Anchor::Start);
     }
 }
@@ -77,7 +101,7 @@ impl Row<'_> {
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
     let tree = Nesting::new(&diagram.nodes);
     let mut rows = Vec::with_capacity(tree.nodes.len());
-    let (mut names, mut notes, mut height) = (0.0_f64, 0.0_f64, 0.0);
+    let mut height = 0.0;
     for (id, node) in tree.nodes.iter().enumerate() {
         let folder = !tree.is_leaf(id) || node.title.ends_with('/');
         let default = if folder { "folder" } else { "file" };
@@ -87,18 +111,20 @@ fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
         let x = tree.depths[id] as f64 * INDENT;
         let y = height + ROW_HEIGHT / 2.0;
         let row = Row { node, icon, folder, details, width, x, y };
-        names = names.max(row.name_x() + width);
-        notes = notes.max(fonts.widest(&row.details, DESCRIPTION));
         height += ROW_HEIGHT + row.details.len().saturating_sub(1) as f64 * DESCRIPTION.line_height;
         rows.push(row);
     }
 
+    // Only annotated entries set the column. Other names can use the full width of the page.
+    let annotated = rows.iter().filter(|row| !row.details.is_empty());
+    let column = annotated.clone().map(|row| row.name_x() + row.width + COLUMN_GAP).fold(0.0, f64::max);
+    let notes = annotated.map(|row| fonts.widest(&row.details, DESCRIPTION)).fold(0.0, f64::max);
+    let content = rows.iter().map(Row::right).fold(column + notes, f64::max);
     let mut canvas = Canvas::new(theme, fonts);
-    let content = if notes > 0.0 { names + COLUMN_GAP + notes } else { names };
     let (width, top) = canvas.header(diagram, content);
     for (row, children) in rows.iter().zip(&tree.children) {
         row.branches(&mut canvas, top, children, &rows);
-        row.draw(&mut canvas, top, MARGIN + names + COLUMN_GAP);
+        row.draw(&mut canvas, top, MARGIN + column);
     }
     Ok(canvas.finish(diagram, Size { width, height: ceil8(top + height + MARGIN) }))
 }

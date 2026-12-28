@@ -241,6 +241,8 @@ test('the exported playground edits, shares and downloads diagrams locally', asy
   const link = await page.evaluate(() => navigator.clipboard.readText());
   assert.equal(new URLSearchParams(new URL(link).hash.slice(1)).get('code'), text);
   await button('Examples').click();
+  await page.fill('.picker input', 'file tree');
+  assert.match(await page.locator('.matches').innerText(), /Monorepo layout/);
   await page.fill('.picker input', 'order processing');
   await page.press('.picker input', 'Enter');
   await page.waitForSelector('.editor-pane h2:has-text("order-processing.d6s")');
