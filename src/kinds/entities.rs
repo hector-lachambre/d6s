@@ -153,7 +153,7 @@ fn relation(builder: &mut Builder, mut statement: Statement) -> Result<()> {
     }
     let second = words.count().ok_or_else(|| missing(words.here()))?;
     let to = words.expect("the other entity")?;
-    let label = statement.text();
+    let label = statement.text().filter(|label| !label.trim().is_empty());
     statement.end()?;
     let change = parser::change(&statement.options)?;
     let relation = Some(Relation { from: first, to: second });

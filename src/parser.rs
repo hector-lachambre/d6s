@@ -292,7 +292,7 @@ impl Builder {
             }
         };
         self.declare(&name, span, Endpoint::Node(self.diagram.nodes.len()))?;
-        let title = statement.text().unwrap_or_else(|| self.title_from(&name));
+        let title = statement.title(&name)?.unwrap_or_else(|| self.title_from(&name));
         let node = Node {
             icon,
             description: statement.options.text("description"),
@@ -340,7 +340,7 @@ impl Builder {
         self.check_name(&name, span)?;
         (self.grammar.check_place)(word, &name, self.open_group(), statement.span)?;
         let icon = icon(&statement.options)?;
-        let title = statement.text();
+        let title = statement.title(&name)?;
         let end = statement.words.here();
         let block = statement.block.take();
         statement.end()?;
@@ -723,13 +723,12 @@ impl Builder {
     fn validate(&self) -> Result<()> {
         let diagram = &self.diagram;
         let needs_elements = !self.grammar.is_stacked;
-        if needs_elements
-            && diagram.nodes.is_empty()
-            && self.grammar.keywords().any(|k| matches!(k.meaning, Meaning::Element(..)))
-        {
-            return Err(
-                Diagnostic::new("the diagram has no element").help(format!("add one: `{} api`", self.first_element()))
-            );
+        // The engine composes elements. A kind that draws itself may only hold statements of its own.
+        let declares_elements = self.grammar.keywords().any(|k| matches!(k.meaning, Meaning::Element(..)));
+        if needs_elements && diagram.nodes.is_empty() && (declares_elements || diagram.renderer().is_none()) {
+            let name = if self.grammar.has_identifiers { "Order" } else { "api" };
+            return Err(Diagnostic::new("the diagram has no element")
+                .help(format!("add one: `{} {name}`", self.first_element())));
         }
         for (id, group) in diagram.groups.iter().enumerate() {
             if needs_elements && !(0..diagram.nodes.len()).any(|node| diagram.group_contains(id, node)) {
@@ -837,7 +836,7 @@ pub fn links(
     let sources = statement.words.names("the element the link starts from")?;
     let edge = symbol(&mut statement.words)?;
     let targets = statement.words.names("the element the link points to")?;
-    let label = statement.text().filter(|label| !label.is_empty());
+    let label = statement.text().filter(|label| !label.trim().is_empty());
     let change = change(&statement.options)?;
     if matches!(statement.words.peek(), Some(Token::Word(_))) && label.is_none() {
         return Err(Diagnostic::at(statement.words.here(), "a label is a text").help("write it between double quotes"));

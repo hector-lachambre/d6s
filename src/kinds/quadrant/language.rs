@@ -108,6 +108,10 @@ fn axis(builder: &mut Builder, mut statement: Statement) -> Result<()> {
     let options = statement.options.clone();
     let id = builder.element("axis", Role::Item, Icon::None, &mut statement)?;
     statement.end()?;
+    let blank = |end: &Choice| options.value(end.name).filter(|(text, _)| text.trim().is_empty());
+    if let Some((_, span)) = [FROM, TO].iter().find_map(blank) {
+        return Err(Diagnostic::at(span, "this end of the axis has no name").help("write it between the double quotes"));
+    }
     let node = &builder.diagram.nodes[id];
     let ends = match (options.text(FROM.name), options.text(TO.name)) {
         (Some(_), Some(_)) if title.is_some() => {

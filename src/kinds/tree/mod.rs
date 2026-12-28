@@ -9,7 +9,7 @@ mod fork;
 mod right;
 
 use super::Kind;
-use super::nesting::{self, Nesting};
+use super::nesting::Nesting;
 use crate::delta;
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
@@ -63,9 +63,8 @@ const AROUND: Size = Size { width: 2.0 * MARGIN, height: 176.0 };
 /// A tree with more levels than this reads better from left to right.
 const LEVELS_DOWN: usize = 3;
 
-/// A tree has a single root, and a text for each element: a link to nothing would mean nothing.
+/// A tree has a single root.
 fn check(builder: &mut Builder) -> Result<()> {
-    nesting::check_titles(builder)?;
     let mut roots = builder.diagram.nodes.iter().filter(|node| node.holder.is_none());
     let (Some(first), Some(second)) = (roots.next(), roots.next()) else { return Ok(()) };
     let message = format!("a tree has one root, and `{}` already is", first.name);

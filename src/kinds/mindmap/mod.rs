@@ -10,7 +10,7 @@ mod page;
 mod subject;
 
 use super::Kind;
-use super::nesting::{Nesting, check_titles};
+use super::nesting::Nesting;
 use crate::diagnostic::Result;
 use crate::grammar::*;
 use crate::model::{Diagram, Role};
@@ -43,7 +43,6 @@ const GRAMMAR: Grammar = Grammar {
         ("group", "an idea that holds others is an `idea` too: `idea budget \"Budget\" {`"),
         ("grid", "a mind map has none: the order of the source decides where everything goes"),
     ],
-    finish: |builder| check_titles(builder),
     ..Grammar::GRAPH
 };
 

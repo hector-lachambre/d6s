@@ -28,10 +28,6 @@ impl Record {
 pub fn record(b: &mut Builder, mut s: Statement, word: &'static str, required: &[&str]) -> Result<()> {
     let id = b.element(word, Role::Item, Icon::None, &mut s)?;
     s.end()?;
-    if b.diagram.nodes[id].title.trim().is_empty() {
-        return Err(Diagnostic::at(b.diagram.nodes[id].span, format!("a {word} needs a title"))
-            .help("write a title or leave it out to use the identifier"));
-    }
     let item = Record { id, word, options: s.options };
     for k in required {
         item.required(&b.diagram, k)?;

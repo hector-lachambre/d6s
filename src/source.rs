@@ -824,11 +824,26 @@ impl Statement {
         self.text.take().map(|(text, _)| text)
     }
 
+    /// The title of what the statement declares, if it has one.
+    pub fn title(&mut self, name: &str) -> Result<Option<String>> {
+        match self.text.take() {
+            Some((text, span)) if text.trim().is_empty() => {
+                Err(Diagnostic::at(span, format!("the title of `{name}` is empty"))
+                    .help("write what it is, or remove the text to make a title from the name"))
+            }
+            text => Ok(text.map(|(text, _)| text)),
+        }
+    }
+
     pub fn expect_text(&mut self, what: &str) -> Result<Word> {
         let end = self.words.end;
-        self.text.take().ok_or_else(|| {
+        let (text, span) = self.text.take().ok_or_else(|| {
             Diagnostic::at(end, format!("expected {what}")).help("texts are written between double quotes")
-        })
+        })?;
+        if text.trim().is_empty() {
+            return Err(Diagnostic::at(span, format!("{what} is empty")).help("write it between the double quotes"));
+        }
+        Ok((text, span))
     }
 
     /// Refuses what comes after the last expected word, and a block that nothing reads.

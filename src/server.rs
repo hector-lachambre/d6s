@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::error::Error;
+use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
@@ -324,7 +325,8 @@ fn draw(orders: &Receiver<Order>, send: impl Fn(Message) -> bool) {
         for (uri, (version, text)) in wanted {
             let lock = locks.get(&uri).cloned().or_else(|| std::fs::read_to_string(crate::lock_path(&path(&uri))).ok());
             let base = folder(&uri);
-            let (svg, diagnostics) = match d6s::compile(&text, &base, &Options { theme: None, lock }) {
+            let compiled = contained(|| d6s::compile(&text, &base, &Options { theme: None, lock }));
+            let (svg, diagnostics) = match compiled {
                 Ok(compiled) => {
                     locks.extend(compiled.lock.map(|lock| (uri.clone(), lock)));
                     (Some(compiled.svg), compiled.warnings)
@@ -340,6 +342,18 @@ fn draw(orders: &Receiver<Order>, send: impl Fn(Message) -> bool) {
             }
         }
     }
+}
+
+/// A defect of the compiler is an error of this source: the other documents keep their preview.
+fn contained<T>(compile: impl FnOnce() -> d6s::Result<T>) -> d6s::Result<T> {
+    // What a panic could leave half done belongs to the compilation that it ends.
+    std::panic::catch_unwind(AssertUnwindSafe(compile)).unwrap_or_else(|_| {
+        Err(Diagnostic::new("the compiler failed on this source, which is a defect of d6s").help(concat!(
+            "report it with the source: ",
+            env!("CARGO_PKG_REPOSITORY"),
+            "/issues"
+        )))
+    })
 }
 
 fn notify<N: notification::Notification>(params: N::Params) -> Message {
@@ -405,4 +419,16 @@ fn path(uri: &Uri) -> PathBuf {
 
 fn folder(uri: &Uri) -> PathBuf {
     path(uri).parent().unwrap_or(Path::new("")).to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::contained;
+
+    #[test]
+    fn a_defect_is_reported_as_an_error() {
+        let error = contained::<()>(|| panic!("a defect")).unwrap_err();
+        assert!(error.message.contains("a defect of d6s") && error.help.unwrap().ends_with("/issues"));
+        assert_eq!(contained(|| Ok(1)), Ok(1));
+    }
 }
