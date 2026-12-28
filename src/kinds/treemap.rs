@@ -4,10 +4,10 @@ use super::{Kind, chart};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::Grammar;
-use crate::model::Diagram;
+use crate::model::{Diagram, Node};
 use crate::quantity::Quantity;
 use crate::svg::{Anchor, Canvas, MARGIN};
-use crate::text::{Fonts, LABEL, NAME, TITLE};
+use crate::text::{Fonts, LABEL, NAME, Style, TITLE};
 use crate::theme::Theme;
 
 pub static KIND: Kind = Kind {
@@ -82,72 +82,119 @@ fn partition(weights: &[f64], mut room: Rect) -> Vec<Rect> {
     result
 }
 
+const PLOT_HEIGHT: f64 = 520.0;
+const NARROWEST_PLOT: f64 = 1024.0;
+/// Between a cell and its texts.
+const PADDING: f64 = 20.0;
+/// Under it, a cell is not drawn.
+const SMALLEST: f64 = 0.01;
+const SEPARATOR: f64 = 4.0;
+
+/// A quantity as it is written in its cell.
+struct Item<'a> {
+    node: &'a Node,
+    /// From the largest one.
+    rank: usize,
+    amount: String,
+    share: String,
+}
+
+impl Item<'_> {
+    fn label(&self) -> String {
+        format!("{} · {}", self.amount, self.share)
+    }
+}
+
 fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
-    let mut order: Vec<_> = (0..diagram.nodes.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(chart::values(diagram)[i]));
-    let weights: Vec<_> = order.iter().map(|&i| chart::values(diagram)[i].value()).collect();
+    let mut items: Vec<_> = diagram.nodes.iter().zip(chart::values(diagram)).collect();
+    items.sort_by_key(|&(_, value)| std::cmp::Reverse(value));
+    let weights: Vec<_> = items.iter().map(|(_, value)| value.value()).collect();
     let total: Quantity = chart::values(diagram).iter().copied().sum();
-    let labels: Vec<_> = order
-        .iter()
-        .map(|&i| {
-            let value = chart::values(diagram)[i];
-            format!("{} · {}", diagram.written(value), value.percentage(total, diagram.language.words()))
+    let items: Vec<_> = (items.into_iter().enumerate())
+        .map(|(rank, (node, &value))| Item {
+            node,
+            rank,
+            amount: diagram.written(value),
+            share: value.percentage(total, diagram.language.words()),
         })
         .collect();
-    let longest =
-        diagram.nodes.iter().map(|node| fonts.widest(&fonts.wrap(&node.title, NAME, 360.0), NAME)).fold(0.0, f64::max);
+    let names = items.iter().map(|item| fonts.widest(&fonts.wrap(&item.node.title, NAME, 360.0), NAME));
+    let labels = items.iter().map(|item| fonts.width(&item.label(), LABEL)).fold(0.0, f64::max);
+    let content = (names.fold(0.0, f64::max) + labels + 144.0).max(NARROWEST_PLOT);
+
     let mut canvas = Canvas::new(theme, fonts);
-    let (width, top) = canvas.header(diagram, (longest + fonts.widest(&labels, LABEL) + 144.0).max(1024.0));
-    let plot = Rect::new(MARGIN, top, width - 2.0 * MARGIN, 520.0);
+    let (width, top) = canvas.header(diagram, content);
+    let plot = Rect::new(MARGIN, top, width - 2.0 * MARGIN, PLOT_HEIGHT);
     let mut bottom = plot.bottom();
-    for (rank, cell) in partition(&weights, plot).into_iter().enumerate() {
-        let node = &diagram.nodes[order[rank]];
-        let name = fonts.wrap(&node.title, NAME, cell.width - 40.0);
-        let value = chart::values(diagram)[order[rank]];
-        let amount = diagram.written(value);
-        let share = value.percentage(total, diagram.language.words());
-        let label = &labels[rank];
-        let (fill, ink, detail) = if node.highlighted {
-            (theme.accent.as_str(), &theme.on_accent, &theme.on_accent_secondary)
-        } else {
-            (theme.group(3usize.saturating_sub(rank / 3)), &theme.ink, &theme.secondary)
-        };
-        let space = cell.height - name.len() as f64 * NAME.line_height - 40.0;
-        // Keep the percentage separate from the quantity when there is room for both.
-        let figure = [chart::FIGURE, TITLE, NAME].into_iter().find(|style| {
-            space >= LABEL.line_height + 2.0 * style.line_height
-                && cell.width >= 4.5 * style.size
-                && fonts.width(&share, *style).max(fonts.width(&amount, LABEL)) + 40.0 <= cell.width
-        });
-        let fits = fonts.widest(&name, NAME) + 40.0 <= cell.width
-            && (figure.is_some() || (space >= LABEL.line_height && fonts.width(label, LABEL) + 40.0 <= cell.width));
-        if cell.width >= 0.01 && cell.height >= 0.01 {
-            let separator = 4.0_f64.min(cell.width / 4.0).min(cell.height / 4.0);
-            canvas.rect(cell, 0.0, fill, Some((&theme.canvas, separator)));
-        }
-        if fits {
-            let x = cell.x + 20.0;
-            let next = canvas.lines(&name, Point::new(x, cell.y + 40.0), NAME, ink, Anchor::Start);
-            if let Some(style) = figure {
-                canvas.text(&amount, Point::new(x, next + 2.0), LABEL, detail, Anchor::Start);
-                canvas.text(&share, Point::new(x, cell.bottom() - 24.0), style, ink, Anchor::Start);
-            } else {
-                canvas.text(label, Point::new(x, next + 2.0), LABEL, detail, Anchor::Start);
-            }
-        } else {
-            let number = (rank + 1).to_string();
-            if cell.width >= fonts.width(&number, LABEL) + 12.0 && cell.height >= 32.0 {
-                canvas.text(&number, Point::new(cell.center().x, cell.center().y + 6.0), LABEL, ink, Anchor::Middle);
-            }
-            let color = if node.highlighted { &theme.accent } else { &theme.ink };
-            let y = bottom + 42.0;
-            canvas.text(&number, Point::new(MARGIN, y), LABEL, color, Anchor::Start);
-            let name = fonts.wrap(&node.title, NAME, plot.width - 144.0 - fonts.width(label, LABEL));
-            bottom = canvas.lines(&name, Point::new(MARGIN + 80.0, y), NAME, color, Anchor::Start) - 12.0;
-            canvas.text(label, Point::new(plot.right(), y), LABEL, &theme.secondary, Anchor::End);
+    for (item, cell) in items.iter().zip(partition(&weights, plot)) {
+        if !item.draw(&mut canvas, cell) {
+            bottom = item.draw_below(&mut canvas, plot, bottom);
         }
     }
     Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN }))
+}
+
+impl Item<'_> {
+    /// Draws the cell, and whether its texts fit in it. A cell too small for them has its rank instead.
+    fn draw(&self, canvas: &mut Canvas, cell: Rect) -> bool {
+        let (theme, fonts) = (canvas.theme, canvas.fonts);
+        let (fill, ink, detail) = if self.node.highlighted {
+            (theme.accent.as_str(), &theme.on_accent, &theme.on_accent_secondary)
+        } else {
+            (theme.group(3_usize.saturating_sub(self.rank / 3)), &theme.ink, &theme.secondary)
+        };
+        if cell.width >= SMALLEST && cell.height >= SMALLEST {
+            let separator = SEPARATOR.min(cell.width / 4.0).min(cell.height / 4.0);
+            canvas.rect(cell, 0.0, fill, Some((&theme.canvas, separator)));
+        }
+        let has_width = |width: f64| width + 2.0 * PADDING <= cell.width;
+        let name = fonts.wrap(&self.node.title, NAME, cell.width - 2.0 * PADDING);
+        let space = cell.height - name.len() as f64 * NAME.line_height - 2.0 * PADDING;
+        let figure = self.figure(cell, space, fonts);
+        let label = self.label();
+        let has_label = space >= LABEL.line_height && has_width(fonts.width(&label, LABEL));
+        if !has_width(fonts.widest(&name, NAME)) || (figure.is_none() && !has_label) {
+            let rank = (self.rank + 1).to_string();
+            if cell.width >= fonts.width(&rank, LABEL) + 12.0 && cell.height >= 32.0 {
+                let Point { x, y } = cell.center();
+                canvas.text(&rank, Point::new(x, y + LABEL.drop()), LABEL, ink, Anchor::Middle);
+            }
+            return false;
+        }
+        let x = cell.x + PADDING;
+        let next = canvas.lines(&name, Point::new(x, cell.y + 40.0), NAME, ink, Anchor::Start);
+        let detail_at = Point::new(x, next + 2.0);
+        if let Some(style) = figure {
+            canvas.text(&self.amount, detail_at, LABEL, detail, Anchor::Start);
+            canvas.text(&self.share, Point::new(x, cell.bottom() - 24.0), style, ink, Anchor::Start);
+        } else {
+            canvas.text(&label, detail_at, LABEL, detail, Anchor::Start);
+        }
+        true
+    }
+
+    /// The largest figures for the share, when there is room for it apart from the amount.
+    fn figure(&self, cell: Rect, space: f64, fonts: &Fonts) -> Option<Style> {
+        [chart::FIGURE, TITLE, NAME].into_iter().find(|&style| {
+            let width = fonts.width(&self.share, style).max(fonts.width(&self.amount, LABEL));
+            space >= LABEL.line_height + 2.0 * style.line_height
+                && cell.width >= 4.5 * style.size
+                && width + 2.0 * PADDING <= cell.width
+        })
+    }
+
+    /// Draws the texts under the plot, after the previous ones, and returns their bottom.
+    fn draw_below(&self, canvas: &mut Canvas, plot: Rect, bottom: f64) -> f64 {
+        let (theme, fonts) = (canvas.theme, canvas.fonts);
+        let ink = if self.node.highlighted { &theme.accent } else { &theme.ink };
+        let label = self.label();
+        let y = bottom + 42.0;
+        canvas.text(&(self.rank + 1).to_string(), Point::new(plot.x, y), LABEL, ink, Anchor::Start);
+        let name = fonts.wrap(&self.node.title, NAME, plot.width - 144.0 - fonts.width(&label, LABEL));
+        let next = canvas.lines(&name, Point::new(plot.x + 80.0, y), NAME, ink, Anchor::Start);
+        canvas.text(&label, Point::new(plot.right(), y), LABEL, &theme.secondary, Anchor::End);
+        next - 12.0
+    }
 }
 
 #[cfg(test)]

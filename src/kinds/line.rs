@@ -1,10 +1,13 @@
 //! Equally spaced observations, with direct labels ordered by the last measurement.
-use super::{Kind, scale::Scale, series};
+use super::Kind;
+use super::scale::Scale;
+use super::series::{self, Pen};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
-use crate::model::Diagram;
-use crate::svg::{Anchor, Canvas, MARGIN, num};
+use crate::model::{Diagram, NodeId};
+use crate::quantity::Quantity;
+use crate::svg::{Anchor, Canvas, MARGIN, num, polyline};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
@@ -46,98 +49,142 @@ pub static KIND: Kind = Kind {
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let series::Table { axes, series } = d.content.get();
-    let labels: Vec<_> = axes.iter().map(|&id| f.wrap(&d.nodes[id].title, LABEL, 124.0)).collect();
-    let names: Vec<_> = series.iter().map(|(id, _)| f.wrap(&d.nodes[*id].title, NAME, 208.0)).collect();
-    let scale = Scale::new(d, *series.iter().flat_map(|(_, v)| v).max().unwrap());
-    let first = labels.iter().map(|n| f.widest(n, LABEL)).fold(0.0, f64::max);
-    let gutter = (f.widest(&scale.ticks, LABEL) + 28.0).max(first / 2.0);
-    let tail = names
-        .iter()
-        .map(|n| f.widest(n, NAME))
-        .chain(series.iter().map(|(_, v)| f.width(&d.written(*v.last().unwrap()), LABEL)))
-        .fold(0.0, f64::max)
-        + 76.0;
-    let tail = tail.max(first / 2.0);
-    let intervals = (axes.len() - 1) as f64;
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, gutter + ((first + 32.0) * intervals).max(800.0) + tail);
-    let rows: Vec<_> = names.iter().map(|n| n.len() as f64 * NAME.line_height + 48.0).collect();
-    let height = rows.iter().sum::<f64>().max(432.0);
+const PERIOD_LIMIT: f64 = 124.0;
+const NAME_LIMIT: f64 = 208.0;
+const NARROWEST_PLOT: f64 = 800.0;
+const LOWEST_PLOT: f64 = 432.0;
+/// Between the end of a line and its name.
+const LEAD: f64 = 76.0;
+/// Two points of a period closer than this share their tooltip.
+const TOUCHING: f64 = 16.0;
+const PATTERNS: [(f64, f64); 4] = [(12.0, 7.0), (2.0, 7.0), (24.0, 7.0), (6.0, 5.0)];
+
+struct Plot<'a> {
+    diagram: &'a Diagram,
+    table: &'a series::Table,
+    area: Rect,
+    scale: Scale,
+}
+
+/// The points of a series, drawn above every line.
+struct Dots<'a> {
+    points: Vec<Point>,
+    pen: Pen<'a>,
+    is_marked: bool,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let table: &series::Table = diagram.content.get();
+    let series::Table { axes, series } = table;
+    let title = |id: NodeId| &diagram.nodes[id].title;
+    let periods: Vec<_> = axes.iter().map(|&id| fonts.wrap(title(id), LABEL, PERIOD_LIMIT)).collect();
+    let names: Vec<_> = series.iter().map(|(id, _)| fonts.wrap(title(*id), NAME, NAME_LIMIT)).collect();
+    let largest = series.iter().flat_map(|(_, values)| values).max().expect("a line chart has values");
+    let scale = Scale::new(diagram, *largest);
+    let period = periods.iter().map(|lines| fonts.widest(lines, LABEL)).fold(0.0, f64::max);
+    let gutter = (fonts.widest(&scale.ticks, LABEL) + 28.0).max(period / 2.0);
+    let ends = series.iter().map(|(_, values)| fonts.width(&diagram.written(last(values)), LABEL));
+    let widest_end = names.iter().map(|lines| fonts.widest(lines, NAME)).chain(ends).fold(0.0, f64::max);
+    let tail = (widest_end + LEAD).max(period / 2.0);
+    let rows: Vec<_> = names.iter().map(|lines| lines.len() as f64 * NAME.line_height + 48.0).collect();
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let plot = ((period + 32.0) * (axes.len() - 1) as f64).max(NARROWEST_PLOT);
+    let (width, top) = canvas.header(diagram, gutter + plot + tail);
+    let height = rows.iter().sum::<f64>().max(LOWEST_PLOT);
     let area = Rect::new(MARGIN + gutter, top + 14.0, width - 2.0 * MARGIN - gutter - tail, height);
-    scale.grid(&mut c, area);
-    let x = |i: usize| area.x + area.width * i as f64 / intervals;
-    let y = |v| area.bottom() - area.height * scale.fraction(v);
+    let plot = Plot { diagram, table, area, scale };
+    plot.scale.grid(&mut canvas, area);
     let mut bottom = area.bottom();
-    for (i, l) in labels.iter().enumerate() {
-        bottom = bottom.max(c.lines(l, Point::new(x(i), area.bottom() + 40.0), LABEL, &t.secondary, Anchor::Middle));
+    for (i, lines) in periods.iter().enumerate() {
+        let at = Point::new(plot.x(i), area.bottom() + 40.0);
+        bottom = bottom.max(canvas.lines(lines, at, LABEL, &theme.secondary, Anchor::Middle));
+    }
+    let places = plot.name_places(&rows);
+    let mut dots = Vec::new();
+    for (rank, i) in table.drawing_order(diagram).into_iter().enumerate() {
+        let pen = Pen::new(theme, rank, diagram.nodes[series[i].0].highlighted, PATTERNS);
+        dots.push(plot.draw_line(&mut canvas, i, pen, places[i]));
+        let left = area.right() + LEAD;
+        let first = Point::new(left, places[i] - rows[i] / 2.0 + 32.0);
+        let next = canvas.lines(&names[i], first, NAME, pen.ink, Anchor::Start);
+        let end = diagram.written(last(&series[i].1));
+        canvas.text(&end, Point::new(left, next), LABEL, pen.ink, Anchor::Start);
+    }
+    for dots in dots {
+        plot.draw_dots(&mut canvas, &dots);
+    }
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN - 16.0 }))
+}
+
+fn last(values: &[Quantity]) -> Quantity {
+    *values.last().expect("a series has a value for each period")
+}
+
+impl Plot<'_> {
+    fn x(&self, period: usize) -> f64 {
+        self.area.x + self.area.width * period as f64 / (self.table.axes.len() - 1) as f64
     }
 
-    // Pack the end labels in two passes so ties cannot push text outside the plot.
-    let mut order: Vec<_> = (0..series.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(series[i].1.last().unwrap()));
-    let mut at = vec![0.0; series.len()];
-    let mut limit = area.y;
-    for &i in &order {
-        at[i] = y(*series[i].1.last().unwrap()).max(limit + rows[i] / 2.0);
-        limit = at[i] + rows[i] / 2.0;
+    fn y(&self, value: Quantity) -> f64 {
+        self.area.bottom() - self.area.height * self.scale.fraction(value)
     }
-    limit = area.bottom();
-    for &i in order.iter().rev() {
-        at[i] = at[i].min(limit - rows[i] / 2.0);
-        limit = at[i] - rows[i] / 2.0;
-    }
-    order.sort_by_key(|&i| (d.nodes[series[i].0].highlighted, i));
-    let mut markers = Vec::new();
-    for (rank, i) in order.into_iter().enumerate() {
-        let (id, values) = &series[i];
-        let node = &d.nodes[*id];
-        let ink = if node.highlighted {
-            &t.accent
-        } else if rank % 2 == 0 {
-            &t.ink
-        } else {
-            &t.secondary
-        };
-        let points: Vec<_> = values.iter().enumerate().map(|(j, &v)| Point::new(x(j), y(v))).collect();
-        let data = points.iter().map(|p| format!("{} {}", num(p.x), num(p.y))).collect::<Vec<_>>().join("L");
-        let path = format!("M{data}");
-        let marked = node.highlighted || series.len() == 1;
-        if marked {
-            c.veil(&format!("{path}V{}H{}Z", num(area.bottom()), num(area.x)), (ink, 0.07), None, &node.title);
+
+    /// The middle of the name of each series: beside the end of its line, or as close as the other names allow. The first
+    /// pass goes down and the second one up, so that no name leaves the plot.
+    fn name_places(&self, rows: &[f64]) -> Vec<f64> {
+        let series = &self.table.series;
+        let mut order: Vec<_> = (0..series.len()).collect();
+        order.sort_by_key(|&i| std::cmp::Reverse(last(&series[i].1)));
+        let mut places = vec![0.0; series.len()];
+        let mut limit = self.area.y;
+        for &i in &order {
+            places[i] = self.y(last(&series[i].1)).max(limit + rows[i] / 2.0);
+            limit = places[i] + rows[i] / 2.0;
         }
-        let last = points.last().unwrap();
-        let lead = format!("M{} {}l44 {}h16", num(last.x), num(last.y), num(at[i] - last.y));
-        for (p, w) in [(&path, if marked { 5.0 } else { 3.5 }), (&lead, 2.0)] {
-            if marked || rank == 0 {
-                c.path(p, "none", Some((ink, w)));
-            } else {
-                c.dashes(p, ink, w, [(12.0, 7.0), (2.0, 7.0), (24.0, 7.0), (6.0, 5.0)][rank - 1]);
-            }
+        limit = self.area.bottom();
+        for &i in order.iter().rev() {
+            places[i] = places[i].min(limit - rows[i] / 2.0);
+            limit = places[i] - rows[i] / 2.0;
         }
-        markers.push((points, ink, marked));
-        let left = area.right() + 76.0;
-        let next = c.lines(&names[i], Point::new(left, at[i] - rows[i] / 2.0 + 32.0), NAME, ink, Anchor::Start);
-        c.text(&d.written(*values.last().unwrap()), Point::new(left, next), LABEL, ink, Anchor::Start);
+        places
     }
-    // Put every marker above every line and fill. Points that touch share their tooltip.
-    for (points, ink, marked) in markers {
-        for (j, p) in points.into_iter().enumerate() {
-            let names = series
-                .iter()
-                .filter(|(_, v)| (y(v[j]) - p.y).abs() <= 16.0)
-                .map(|(id, v)| format!("{}: {}", d.nodes[*id].title, d.written(v[j])))
-                .collect::<Vec<_>>();
-            let title = format!("{} · {}", d.nodes[axes[j]].title, names.join(" · "));
-            let size = if marked { 16.0 } else { 9.0 };
-            c.explained(Some(&title), |c| {
-                c.ellipse(Rect::centered(p, size, size), ink);
-                if marked {
-                    c.ellipse(Rect::centered(p, 7.0, 7.0), &t.canvas);
+
+    /// Draws a series up to its name, and returns its points.
+    fn draw_line<'a>(&self, canvas: &mut Canvas, series: usize, pen: Pen<'a>, name: f64) -> Dots<'a> {
+        let (id, values) = &self.table.series[series];
+        let node = &self.diagram.nodes[*id];
+        let is_marked = node.highlighted || self.table.series.len() == 1;
+        let points: Vec<_> =
+            values.iter().enumerate().map(|(period, &value)| Point::new(self.x(period), self.y(value))).collect();
+        let line = polyline(&points);
+        if is_marked {
+            let surface = format!("{line}V{}H{}Z", num(self.area.bottom()), num(self.area.x));
+            canvas.veil(&surface, (pen.ink, 0.07), None, &node.title);
+        }
+        pen.stroke(canvas, &line, if is_marked { 5.0 } else { 3.5 });
+        let end = points[points.len() - 1];
+        let lead = format!("M{} {}l44 {}h16", num(end.x), num(end.y), num(name - end.y));
+        pen.stroke(canvas, &lead, 2.0);
+        Dots { points, pen, is_marked }
+    }
+
+    fn draw_dots(&self, canvas: &mut Canvas, dots: &Dots) {
+        let Self { diagram, table, .. } = self;
+        let hole = &canvas.theme.canvas;
+        let size = if dots.is_marked { 16.0 } else { 9.0 };
+        for (period, &at) in dots.points.iter().enumerate() {
+            let touching = table.series.iter().filter(|(_, values)| (self.y(values[period]) - at.y).abs() <= TOUCHING);
+            let values: Vec<_> = touching
+                .map(|(id, values)| format!("{}: {}", diagram.nodes[*id].title, diagram.written(values[period])))
+                .collect();
+            let title = format!("{} · {}", diagram.nodes[table.axes[period]].title, values.join(" · "));
+            canvas.explained(Some(&title), |canvas| {
+                canvas.ellipse(Rect::centered(at, size, size), dots.pen.ink);
+                if dots.is_marked {
+                    canvas.ellipse(Rect::centered(at, 7.0, 7.0), hole);
                 }
             });
         }
     }
-    Ok(c.finish(d, Size { width, height: bottom + MARGIN - 16.0 }))
 }

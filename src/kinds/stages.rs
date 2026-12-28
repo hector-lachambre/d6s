@@ -5,7 +5,7 @@ use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::model::{Diagram, NodeId};
 use crate::parser::Builder;
-use crate::svg::{Anchor, Canvas, Link, MARGIN, num};
+use crate::svg::{Anchor, Canvas, Link, MARGIN, num, polyline};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
 
@@ -199,8 +199,7 @@ impl Sheet<'_> {
             let line = format!("M{} {}V{}", num(point.x), num(top - UNDER_TITLES), num(point.y));
             canvas.dashes(&line, &theme.accent, 2.0, (5.0, 6.0));
         }
-        let curve: Vec<_> = points.iter().map(|point| format!("{} {}", num(point.x), num(point.y))).collect();
-        canvas.path(&format!("M{}", curve.join("L")), "none", Some((&theme.symbol, 4.0)));
+        canvas.path(&polyline(&points), "none", Some((&theme.symbol, 4.0)));
         for (stage, &point) in points.iter().enumerate() {
             let (color, size) = if self.is_highlighted(stage) { (&theme.accent, 29.0) } else { (&theme.symbol, 21.0) };
             canvas.ellipse(Rect::centered(point, size, size), color);

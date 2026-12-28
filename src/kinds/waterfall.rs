@@ -107,82 +107,116 @@ fn entry(b: &mut Builder, mut s: Statement, entry: Entry) -> Result<()> {
     Ok(())
 }
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let balances: &Vec<Balance> = d.content.get();
-    let scale = Scale::new(d, balances.iter().map(|e| e.after).max().unwrap());
-    let names: Vec<_> = d.nodes.iter().map(|n| f.wrap(&n.title, NAME, 156.0)).collect();
-    let labels: Vec<_> = balances
-        .iter()
-        .map(|e| {
-            let sign = match e.entry {
-                Entry::Gain => "+",
-                Entry::Loss => "−",
-                _ => "",
-            };
-            format!("{sign}{}", d.written(e.amount))
-        })
-        .collect();
-    let gutter = f.widest(&scale.ticks, LABEL) + 28.0;
-    let min = names.iter().map(|n| f.widest(n, NAME)).fold(f.widest(&labels, NAME), f64::max) + 32.0;
-    let n = balances.len() as f64;
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, gutter + (min * n).max(936.0));
-    let area = Rect::new(MARGIN + gutter, top + 36.0, width - 2.0 * MARGIN - gutter, 392.0);
-    scale.grid(&mut c, area);
-    let pitch = area.width / n;
-    let w = pitch * 0.64;
-    let mut base = area.bottom();
-    let mut bottom = base;
-    for (i, e) in balances.iter().enumerate() {
-        let x = area.x + pitch * (i as f64 + 0.5);
-        let y = area.bottom() - area.height * scale.fraction(e.after);
-        let anchored = matches!(e.entry, Entry::Start | Entry::Total);
-        let from = if anchored { area.bottom() } else { base };
-        let highlighted = d.nodes[i].highlighted;
-        let ink = if highlighted { &t.accent } else { &t.ink };
-        let fill = if highlighted || anchored {
-            ink
-        } else if e.entry == Entry::Loss {
-            &t.canvas
-        } else {
-            &t.symbol
-        };
-        if i != 0 {
-            c.gap(Point::new(x - pitch + w / 2.0, base), Point::new(x - w / 2.0, base), &t.outline, 2.0);
-        }
-        let h = (from - y).abs();
-        if h >= 2.0 {
-            c.rect(
-                Rect::new(x - w / 2.0, y.min(from), w, h),
-                h.min(5.0),
-                fill,
-                (!highlighted && !anchored).then_some((&t.symbol, 2.0)),
-            );
-        } else {
-            c.gap(Point::new(x - w / 2.0, y), Point::new(x + w / 2.0, y), ink, 2.0);
-        }
-        // Keep exact amounts clear of the horizontal rules.
-        let label_y = if e.entry == Entry::Loss && area.bottom() - y < 40.0 {
-            area.bottom() + 28.0
-        } else if e.entry == Entry::Loss {
-            y + 30.0
-        } else {
-            y - 14.0
-        };
-        c.rect(
-            Rect::new(
-                x - f.width(&labels[i], NAME) / 2.0 - 8.0,
-                label_y - 21.0,
-                f.width(&labels[i], NAME) + 16.0,
-                28.0,
-            ),
-            0.0,
-            &t.canvas,
-            None,
-        );
-        c.text(&labels[i], Point::new(x, label_y), NAME, ink, Anchor::Middle);
-        bottom = bottom.max(c.lines(&names[i], Point::new(x, area.bottom() + 62.0), NAME, ink, Anchor::Middle));
-        base = y;
+impl Entry {
+    /// Whether its bar shows the balance, from zero, and not a change of it.
+    fn is_balance(self) -> bool {
+        matches!(self, Self::Start | Self::Total)
     }
-    Ok(c.finish(d, Size { width, height: bottom + MARGIN - 18.0 }))
+
+    fn sign(self) -> &'static str {
+        match self {
+            Self::Gain => "+",
+            Self::Loss => "−",
+            Self::Start | Self::Total => "",
+        }
+    }
+}
+
+const NAME_LIMIT: f64 = 156.0;
+const NARROWEST_PLOT: f64 = 936.0;
+const PLOT_HEIGHT: f64 = 392.0;
+/// The share of a column that its bar takes.
+const BAR: f64 = 0.64;
+/// Under it, a bar would not show.
+const THINNEST: f64 = 2.0;
+
+struct Plot<'a> {
+    diagram: &'a Diagram,
+    balances: &'a [Balance],
+    scale: Scale,
+    area: Rect,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let balances: &Vec<Balance> = diagram.content.get();
+    let largest = balances.iter().map(|balance| balance.after).max().expect("a waterfall has a start");
+    let scale = Scale::new(diagram, largest);
+    let names: Vec<_> = diagram.nodes.iter().map(|node| fonts.wrap(&node.title, NAME, NAME_LIMIT)).collect();
+    let amounts: Vec<_> = balances.iter().map(|b| format!("{}{}", b.entry.sign(), diagram.written(b.amount))).collect();
+    let gutter = fonts.widest(&scale.ticks, LABEL) + 28.0;
+    let widest = names.iter().map(|lines| fonts.widest(lines, NAME)).fold(fonts.widest(&amounts, NAME), f64::max);
+    let content = ((widest + 32.0) * balances.len() as f64).max(NARROWEST_PLOT);
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, gutter + content);
+    let area = Rect::new(MARGIN + gutter, top + 36.0, width - 2.0 * MARGIN - gutter, PLOT_HEIGHT);
+    let plot = Plot { diagram, balances, scale, area };
+    plot.scale.grid(&mut canvas, area);
+    let mut bottom = area.bottom();
+    for (i, (name, amount)) in names.iter().zip(&amounts).enumerate() {
+        let ink = if diagram.nodes[i].highlighted { &theme.accent } else { &theme.ink };
+        plot.draw_bar(&mut canvas, i);
+        plot.draw_amount(&mut canvas, i, amount, ink);
+        let first = Point::new(plot.x(i), area.bottom() + 62.0);
+        bottom = bottom.max(canvas.lines(name, first, NAME, ink, Anchor::Middle));
+    }
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN - 18.0 }))
+}
+
+impl Plot<'_> {
+    fn pitch(&self) -> f64 {
+        self.area.width / self.balances.len() as f64
+    }
+
+    /// The middle of an entry.
+    fn x(&self, entry: usize) -> f64 {
+        self.area.x + self.pitch() * (entry as f64 + 0.5)
+    }
+
+    /// The height of the balance after an entry.
+    fn y(&self, entry: usize) -> f64 {
+        self.area.bottom() - self.area.height * self.scale.fraction(self.balances[entry].after)
+    }
+
+    /// Draws the change of the balance, after the line that brings the previous one.
+    fn draw_bar(&self, canvas: &mut Canvas, i: usize) {
+        let theme = canvas.theme;
+        let entry = self.balances[i].entry;
+        let highlighted = self.diagram.nodes[i].highlighted;
+        let (x, y, half) = (self.x(i), self.y(i), self.pitch() * BAR / 2.0);
+        let before = if i == 0 { self.area.bottom() } else { self.y(i - 1) };
+        let from = if entry.is_balance() { self.area.bottom() } else { before };
+        if i != 0 {
+            let start = Point::new(x - self.pitch() + half, before);
+            canvas.gap(start, Point::new(x - half, before), &theme.outline, 2.0);
+        }
+        let ink = if highlighted { &theme.accent } else { &theme.ink };
+        let height = (from - y).abs();
+        if height < THINNEST {
+            canvas.gap(Point::new(x - half, y), Point::new(x + half, y), ink, THINNEST);
+            return;
+        }
+        let (fill, outline) = match entry {
+            _ if highlighted => (ink, None),
+            Entry::Start | Entry::Total => (ink, None),
+            Entry::Gain => (&theme.symbol, Some((theme.symbol.as_str(), 2.0))),
+            Entry::Loss => (&theme.canvas, Some((theme.symbol.as_str(), 2.0))),
+        };
+        canvas.rect(Rect::new(x - half, y.min(from), 2.0 * half, height), height.min(5.0), fill, outline);
+    }
+
+    /// Draws an amount over its bar, or under it for a loss, on a patch that hides the lines of the scale.
+    fn draw_amount(&self, canvas: &mut Canvas, i: usize, amount: &str, ink: &str) {
+        let (x, y) = (self.x(i), self.y(i));
+        let bottom = self.area.bottom();
+        let baseline = match self.balances[i].entry {
+            Entry::Loss if bottom - y < 40.0 => bottom + 28.0,
+            Entry::Loss => y + 30.0,
+            _ => y - 14.0,
+        };
+        let width = canvas.fonts.width(amount, NAME);
+        let patch = Rect::new(x - width / 2.0 - 8.0, baseline - 21.0, width + 16.0, 28.0);
+        canvas.rect(patch, 0.0, &canvas.theme.canvas, None);
+        canvas.text(amount, Point::new(x, baseline), NAME, ink, Anchor::Middle);
+    }
 }

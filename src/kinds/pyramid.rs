@@ -4,6 +4,7 @@ use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
 use crate::grammar::*;
 use crate::model::{Diagram, Role};
+use crate::quantity::Quantity;
 use crate::svg::{Anchor, Canvas, MARGIN, num};
 use crate::text::{DESCRIPTION as DETAIL, Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -68,144 +69,166 @@ pub static KIND: Kind = Kind {
     ..Kind::GRAPH
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    if !chart::values(d).is_empty() {
-        return funnel(d, t, f);
-    }
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    if chart::values(diagram).is_empty() { pyramid(diagram, theme, fonts) } else { funnel(diagram, theme, fonts) }
+}
 
-    // Measure the content at its narrowest edge. Each row sets a lower bound
-    // on the height of the tip, even when a later row has an unbreakable name.
-    const GAP: f64 = 7.0;
-    const PAD: f64 = 20.0;
-    const ICON_HEIGHT: f64 = 36.0;
-    let slope = (0.93 - 0.08 * (d.nodes.len() as f64 - 3.0)).max(0.56);
-    let mut tip: f64 = 0.0;
+/// Between two tiers.
+const GAP: f64 = 7.0;
+/// Between the edge of a tier and its texts.
+const PADDING: f64 = 20.0;
+const ICON_SIZE: f64 = 28.0;
+const ICON_HEIGHT: f64 = 36.0;
+
+/// The part of the triangle for an element. Heights are counted from the top of the first one.
+struct Tier {
+    top: f64,
+    bottom: f64,
+    name: Vec<String>,
+    details: Vec<String>,
+}
+
+/// The triangle, whose slanted edges stay on the same two lines from a tier to the next one.
+struct Triangle {
+    tip: Point,
+    /// Half of its width for one unit of height.
+    slope: f64,
+}
+
+fn pyramid(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let count = diagram.nodes.len();
+    let slope = (0.93 - 0.08 * (count as f64 - 3.0)).max(0.56);
+    let (tiers, above) = tiers(diagram, slope, fonts);
+    let height = above + tiers[count - 1].bottom;
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, 2.0 * height * slope);
+    let triangle = Triangle { tip: Point::new(width / 2.0, top), slope };
+    for (i, (node, tier)) in diagram.nodes.iter().zip(&tiers).enumerate() {
+        let (fill, ink, secondary, symbol) = if node.highlighted {
+            (theme.accent.as_str(), &theme.on_accent, &theme.on_accent_secondary, &theme.on_accent)
+        } else {
+            (shade(theme, i, count), &theme.ink, &theme.secondary, &theme.symbol)
+        };
+        let start = if i == 0 { 0.0 } else { above + tier.top };
+        canvas.path(&triangle.tier(start, above + tier.bottom), fill, None);
+        let x = triangle.tip.x;
+        let mut y = top + above + tier.top + PADDING;
+        if let Some(icon) = &node.icon {
+            canvas.icon(icon, Point::new(x, y + ICON_SIZE / 2.0), ICON_SIZE, symbol);
+            y += ICON_HEIGHT;
+        }
+        let next = canvas.lines(&tier.name, Point::new(x, y + 22.0), NAME, ink, Anchor::Middle);
+        canvas.lines(&tier.details, Point::new(x, next), DETAIL, secondary, Anchor::Middle);
+    }
+    Ok(canvas.finish(diagram, Size { width, height: top + height + MARGIN }))
+}
+
+/// From the lightest shade for the first element to the darkest one for the last.
+fn shade(theme: &Theme, rank: usize, count: usize) -> &str {
+    theme.group(1 + 2 * rank / (count - 1))
+}
+
+/// The tiers, and the height that the tip needs above them so that every text stays inside the edges.
+fn tiers(diagram: &Diagram, slope: f64, fonts: &Fonts) -> (Vec<Tier>, f64) {
+    let mut above: f64 = 0.0;
     let mut y = 0.0;
     let mut tiers = Vec::new();
-    for (i, node) in d.nodes.iter().enumerate() {
+    for (i, node) in diagram.nodes.iter().enumerate() {
+        // The triangle is the narrowest at the top of a text.
+        let mut fit = |width: f64, y: f64| above = above.max(width / slope - y);
         let limit = (208.0 + 80.0 * i as f64).min(432.0);
-        let name = f.wrap(&node.title, NAME, limit);
-        let detail = node.description.as_ref().map(|s| f.wrap(s, DETAIL, limit)).unwrap_or_default();
-        let start = y;
-        y += PAD;
+        let name = fonts.wrap(&node.title, NAME, limit);
+        let details = fonts.wrap(node.description.as_deref().unwrap_or(""), DETAIL, limit);
+        let top = y;
+        y += PADDING;
         if node.icon.is_some() {
-            tip = tip.max(28.0 / slope - y);
+            fit(ICON_SIZE, y);
             y += ICON_HEIGHT;
         }
-        tip = tip.max((f.widest(&name, NAME) / 2.0 + PAD) / slope - y);
+        fit(fonts.widest(&name, NAME) / 2.0 + PADDING, y);
         y += NAME.line_height * name.len() as f64;
-        if !detail.is_empty() {
+        if !details.is_empty() {
             y += 4.0;
-            tip = tip.max((f.widest(&detail, DETAIL) / 2.0 + PAD) / slope - y);
-            y += DETAIL.line_height * detail.len() as f64;
+            fit(fonts.widest(&details, DETAIL) / 2.0 + PADDING, y);
+            y += DETAIL.line_height * details.len() as f64;
         }
-        y += PAD;
-        tiers.push((start, y, name, detail));
+        y += PADDING;
+        tiers.push(Tier { top, bottom: y, name, details });
         y += GAP;
     }
+    (tiers, above)
+}
 
-    let height = tip + y - GAP;
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, 2.0 * height * slope);
-    let cx = width / 2.0;
-    for (i, (node, (start, end, name, detail))) in d.nodes.iter().zip(tiers).enumerate() {
-        let a = if i == 0 { 0.0 } else { tip + start };
-        let b = tip + end;
-        let (fill, ink, secondary, icon) = if node.highlighted {
-            (t.accent.as_str(), &t.on_accent, &t.on_accent_secondary, &t.on_accent)
+impl Triangle {
+    /// The outline between two heights, with round corners. The tier that starts at the tip has no top edge.
+    fn tier(&self, top: f64, bottom: f64) -> String {
+        let point = |x: f64, y: f64| format!("{} {}", num(self.tip.x + x), num(self.tip.y + y));
+        let left = |y: f64| point(-self.slope * y, y);
+        let right = |y: f64| point(self.slope * y, y);
+        let inside = |y: f64, by: f64| (point(by - self.slope * y, y), point(self.slope * y - by, y));
+        let start = if top == 0.0 {
+            format!("M{}Q{} {}", left(6.0), point(0.0, 0.0), right(6.0))
         } else {
-            (t.group(1 + 2 * i / (d.nodes.len() - 1)), &t.ink, &t.secondary, &t.symbol)
+            let (from, to) = inside(top, 6.0);
+            format!("M{}Q{} {from}L{to}Q{} {}", left(top + 4.0), left(top), right(top), right(top + 4.0))
         };
-        c.path(&tier(cx, top, slope, a, b), fill, None);
-        let mut y = top + tip + start + PAD;
-        if let Some(key) = &node.icon {
-            c.icon(key, Point::new(cx, y + 14.0), 28.0, icon);
-            y += ICON_HEIGHT;
-        }
-        let next = c.lines(&name, Point::new(cx, y + 22.0), NAME, ink, Anchor::Middle);
-        c.lines(&detail, Point::new(cx, next), DETAIL, secondary, Anchor::Middle);
+        let (to, from) = inside(bottom, 13.0);
+        let ends = [right(bottom - 9.0), right(bottom), left(bottom), left(bottom - 9.0)];
+        format!("{start}L{}Q{} {from}L{to}Q{} {}Z", ends[0], ends[1], ends[2], ends[3])
     }
-    Ok(c.finish(d, Size { width, height: top + height + MARGIN }))
 }
 
-// Keep all slanted edges on the same pair of rays, including across the gutters.
-fn tier(cx: f64, top: f64, slope: f64, a: f64, b: f64) -> String {
-    let point = |dx: f64, dy: f64| format!("{} {}", num(cx + dx), num(top + dy));
-    let left = |y| point(-slope * y, y);
-    let right = |y| point(slope * y, y);
-    let cap = if a == 0.0 {
-        format!("M{}Q{} {}", left(6.0), point(0.0, 0.0), right(6.0))
-    } else {
-        format!(
-            "M{}Q{} {}L{}Q{} {}",
-            left(a + 4.0),
-            left(a),
-            point(-slope * a + 6.0, a),
-            point(slope * a - 6.0, a),
-            right(a),
-            right(a + 4.0)
-        )
-    };
-    format!(
-        "{cap}L{}Q{} {}L{}Q{} {}Z",
-        right(b - 9.0),
-        right(b),
-        point(slope * b - 13.0, b),
-        point(-slope * b + 13.0, b),
-        left(b),
-        left(b - 9.0)
-    )
-}
+/// Half of the widest bar.
+const REACH: f64 = 300.0;
+const BAR_GAP: f64 = 8.0;
+/// From the middle of the bars to the end of the lines that lead to the names, then to the names.
+const LEAD: f64 = 362.0;
+const NAMES: f64 = 380.0;
 
-fn funnel(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let values = chart::values(d);
-    let names: Vec<_> = d.nodes.iter().map(|n| f.wrap(&n.title, NAME, 264.0)).collect();
-    let max = names.iter().map(|n| f.widest(n, NAME)).fold(0.0, f64::max);
-    let labels: Vec<_> =
-        values.iter().map(|v| format!("{} · {}", d.written(*v), v.percentage(values[0], d.language.words()))).collect();
-    let inline = values.iter().all(|v| f.width(&d.written(*v), NAME) + 32.0 <= 600.0 * v.value() / values[0].value());
-    let details = f.widest(&labels, LABEL);
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, 700.0 + max.max(details));
-    let cx = MARGIN + 300.0;
-    let h = names.iter().map(|n| n.len() as f64 * NAME.line_height).fold(28.0, f64::max) + 64.0;
-    for (i, node) in d.nodes.iter().enumerate() {
-        let y = top + i as f64 * h;
-        let fill = if node.highlighted { &t.accent } else { t.group(1 + 2 * i / (d.nodes.len() - 1)) };
-        let ink = if node.highlighted { &t.accent } else { &t.ink };
-        let a = 300.0 * values[i].value() / values[0].value();
-        if a > 0.0 {
-            c.rect(Rect::new(cx - a, y, 2.0 * a, h - 8.0), 5.0, fill, None);
-            // Preserve the measured width, but distinguish subpixel counts from zero.
-            if a < 0.5 {
-                c.gap(Point::new(cx, y), Point::new(cx, y + h - 8.0), ink, 1.5);
-            }
-        }
-        let middle = y + (h - 8.0) / 2.0;
-        if inline {
-            c.text(
-                &d.written(values[i]),
-                Point::new(cx, middle + 8.0),
-                NAME,
-                if node.highlighted { &t.on_accent } else { &t.ink },
-                Anchor::Middle,
-            );
-        }
-        c.gap(Point::new(cx + a + 10.0, middle), Point::new(cx + 362.0, middle), &t.outline, 1.5);
-        let left = cx + 380.0;
-        let baseline = middle + NAME.drop() - NAME.rise(names[i].len()) / 2.0 - 14.0;
-        let next = c.lines(&names[i], Point::new(left, baseline), NAME, ink, Anchor::Start);
-        if inline {
-            c.text(
-                &values[i].percentage(values[0], d.language.words()),
-                Point::new(left, next),
-                LABEL,
-                &t.secondary,
-                Anchor::Start,
-            );
+fn funnel(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let values = chart::values(diagram);
+    let names: Vec<_> = diagram.nodes.iter().map(|node| fonts.wrap(&node.title, NAME, 264.0)).collect();
+    let share = |value: Quantity| value.percentage(values[0], diagram.language.words());
+    let labels: Vec<_> = values.iter().map(|&value| format!("{} · {}", diagram.written(value), share(value))).collect();
+    let half = |value: Quantity| REACH * value.value() / values[0].value();
+    // Quantities stay beside the names when one of them has no room in its bar.
+    let is_inside = values.iter().all(|&value| {
+        fonts.width(&diagram.written(value), NAME) + 32.0 <= 2.0 * REACH * value.value() / values[0].value()
+    });
+    let widest = names.iter().map(|lines| fonts.widest(lines, NAME)).fold(0.0, f64::max);
+    let tallest = names.iter().map(|lines| lines.len() as f64 * NAME.line_height).fold(28.0, f64::max);
+    let pitch = tallest + 64.0;
+    let height = pitch - BAR_GAP;
+
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, 700.0 + widest.max(fonts.widest(&labels, LABEL)));
+    let x = MARGIN + REACH;
+    for (i, (node, &value)) in diagram.nodes.iter().zip(values).enumerate() {
+        let y = top + i as f64 * pitch;
+        let middle = y + height / 2.0;
+        let (fill, ink, inside) = if node.highlighted {
+            (theme.accent.as_str(), &theme.accent, &theme.on_accent)
         } else {
-            c.text(&labels[i], Point::new(left, next), LABEL, &t.secondary, Anchor::Start);
+            (shade(theme, i, values.len()), &theme.ink, &theme.ink)
+        };
+        let half = half(value);
+        if half > 0.0 {
+            canvas.rect(Rect::new(x - half, y, 2.0 * half, height), 5.0, fill, None);
         }
+        // The bar keeps its exact width, and a line tells the thinnest ones from a zero.
+        if half > 0.0 && half < 0.5 {
+            canvas.gap(Point::new(x, y), Point::new(x, y + height), ink, 1.5);
+        }
+        if is_inside {
+            let at = Point::new(x, middle + NAME.drop());
+            canvas.text(&diagram.written(value), at, NAME, inside, Anchor::Middle);
+        }
+        canvas.gap(Point::new(x + half + 10.0, middle), Point::new(x + LEAD, middle), &theme.outline, 1.5);
+        let first = middle + NAME.drop() - NAME.rise(names[i].len()) / 2.0 - 14.0;
+        let next = canvas.lines(&names[i], Point::new(x + NAMES, first), NAME, ink, Anchor::Start);
+        let detail = if is_inside { &share(value) } else { &labels[i] };
+        canvas.text(detail, Point::new(x + NAMES, next), LABEL, &theme.secondary, Anchor::Start);
     }
-    Ok(c.finish(d, Size { width, height: top + h * names.len() as f64 - 8.0 + MARGIN }))
+    let height = top + pitch * values.len() as f64 - BAR_GAP + MARGIN;
+    Ok(canvas.finish(diagram, Size { width, height }))
 }
