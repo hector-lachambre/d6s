@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import DiagramTransition from './DiagramTransition';
-import { mountPlayer } from '../player';
+import { mountPlayer } from '../src/film/player';
 import { asset } from '../src/paths.ts';
 import Copy from './Copy';
 import Source from './Source';

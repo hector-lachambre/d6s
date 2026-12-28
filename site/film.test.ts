@@ -3,9 +3,9 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { layoutTimeline } from './layout-motion.ts';
-import { particleTimeline, retainedDots } from './particles.ts';
-import { orderRun, orderHighlights, type Box, type Highlight } from './order-run.ts';
+import { layoutTimeline } from './src/film/layout-motion.ts';
+import { particleTimeline, retainedDots } from './src/film/particles.ts';
+import { orderRun, orderHighlights, type Box, type Highlight } from './src/film/order-run.ts';
 type Layout = [cost: number, bounds: Box, boxes: Box[], links: string[], ...details: unknown[]];
 interface Scene {
   name: string;
