@@ -1,8 +1,10 @@
 //! Each step occupies one column in the lane of its owner.
-use super::{View, caption::Caption, steps::sequence};
+use super::View;
+use super::caption::Caption;
+use super::steps::{Step, numeral, sequence};
 use crate::diagnostic::{Diagnostic, Result};
 use crate::geometry::{Point, Rect, Size};
-use crate::model::Diagram;
+use crate::model::{Diagram, Edge};
 use crate::svg::{Anchor, Canvas, Link, MARGIN};
 use crate::text::{Fonts, LABEL, NAME};
 use crate::theme::Theme;
@@ -19,51 +21,104 @@ pub static VIEW: View = View {
     ..View::new("process", include_str!("../../docs/views/process.md"), render)
 };
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let steps = sequence(d)?;
-    let labels: Vec<_> = steps.iter().map(|s| Caption::new(s.node, f, 168.0)).collect();
-    let gutter = d.groups.iter().map(|l| f.width(&l.title, NAME)).fold(108.0, f64::max) + 52.0;
-    let card = labels.iter().map(|l| l.width).fold(100.0, f64::max) + 36.0;
-    let h = labels.iter().map(|l| l.height).fold(38.0, f64::max) + 36.0;
-    let arrow_label = |edge: &crate::model::Edge| edge.label.as_deref().map_or(0.0, |s| f.width(s, LABEL) + 38.0);
-    let gap = d.edges().map(arrow_label).fold(58.0, f64::max);
-    let mut c = Canvas::new(t, f);
-    let (width, top) = c.header(d, gutter + (card + gap) * steps.len() as f64);
-    let pitch = (width - 2.0 * MARGIN - gutter) / steps.len() as f64;
-    let x = |i: usize| MARGIN + gutter + pitch * (i as f64 + 0.5);
-    let stripe = h + 54.0;
-    let y = |j: usize| top + 54.0 + (j as f64 + 0.5) * stripe;
-    for (i, lane) in d.groups.iter().enumerate() {
-        c.rect(Rect::new(MARGIN, y(i) - stripe / 2.0, width - 2.0 * MARGIN, stripe - 8.0), 8.0, t.group(i % 2), None);
-        let center = MARGIN + gutter / 2.0;
-        if let Some(icon) = &lane.icon {
-            c.icon(icon, Point::new(center, y(i) - 26.0), 32.0, &t.symbol);
-        }
-        c.text(
-            &lane.title,
-            Point::new(center, y(i) + if lane.icon.is_some() { 20.0 } else { 7.0 }),
-            NAME,
-            &t.ink,
-            Anchor::Middle,
-        );
+const TEXT_LIMIT: f64 = 168.0;
+const NARROWEST_LANE_TITLE: f64 = 108.0;
+/// Room for the numbers of the steps, over the lanes.
+const NUMBERS: f64 = 54.0;
+const LANE_GAP: f64 = 8.0;
+const SHORTEST_LINK: f64 = 58.0;
+
+struct Sheet<'a> {
+    diagram: &'a Diagram,
+    steps: &'a [Step<'a>],
+    width: f64,
+    top: f64,
+    gutter: f64,
+    /// Width of a column, and height of a lane with its gap.
+    pitch: f64,
+    lane: f64,
+    card: Size,
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let steps = sequence(diagram)?;
+    let captions: Vec<_> = steps.iter().map(|step| Caption::new(step.node, fonts, TEXT_LIMIT)).collect();
+    let titles = diagram.groups.iter().map(|lane| fonts.width(&lane.title, NAME));
+    let gutter = titles.fold(NARROWEST_LANE_TITLE, f64::max) + 52.0;
+    let card = Size {
+        width: captions.iter().map(|caption| caption.width).fold(100.0, f64::max) + 36.0,
+        height: captions.iter().map(|caption| caption.height).fold(38.0, f64::max) + 36.0,
+    };
+    let labels = diagram.edges().filter_map(|edge| edge.label.as_deref());
+    let gap = labels.map(|label| fonts.width(label, LABEL) + 38.0).fold(SHORTEST_LINK, f64::max);
+    let count = steps.len() as f64;
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, gutter + (card.width + gap) * count);
+    let pitch = (width - 2.0 * MARGIN - gutter) / count;
+    let sheet = Sheet { diagram, steps: &steps, width, top, gutter, pitch, lane: card.height + 54.0, card };
+    sheet.draw_lanes(&mut canvas);
+    for (rank, caption) in captions.iter().enumerate() {
+        sheet.draw_step(&mut canvas, rank, caption);
     }
-    for (i, s) in steps.iter().enumerate() {
-        let p = Point::new(x(i), y(s.node.parent.unwrap()));
-        let active = s.node.highlighted;
-        let ink = if active { &t.accent } else { &t.secondary };
-        c.text(&format!("{:02}", i + 1), Point::new(p.x, top + 26.0), NAME, ink, Anchor::Middle);
-        c.rect(Rect::centered(p, card, h), 9.0, if active { &t.accent } else { &t.surface }, Some((&t.outline, 1.5)));
-        labels[i].draw(&mut c, p, active);
-        if let Some(edge) = s.next {
-            let a = Point::new(p.x + card / 2.0, p.y);
-            let b = Point::new(x(i + 1) - card / 2.0, y(steps[i + 1].node.parent.unwrap()));
-            let mid = (a.x + b.x) / 2.0;
-            let route = if a.y == b.y { vec![a, b] } else { vec![a, Point::new(mid, a.y), Point::new(mid, b.y), b] };
-            c.link(&Link::angular(&route, 12.0, edge.dashed, false));
-            if let Some(label) = &edge.label {
-                c.text(label, Point::new(mid, a.y.min(b.y) - 14.0), LABEL, &t.ink, Anchor::Middle);
+    let height = top + NUMBERS + diagram.groups.len() as f64 * sheet.lane + MARGIN - LANE_GAP;
+    Ok(canvas.finish(diagram, Size { width, height }))
+}
+
+impl Sheet<'_> {
+    /// The middle of a lane, down the page.
+    fn lane_center(&self, lane: usize) -> f64 {
+        self.top + NUMBERS + (lane as f64 + 0.5) * self.lane
+    }
+
+    fn center(&self, step: usize) -> Point {
+        let lane = self.steps[step].node.parent.expect("a step is in a lane");
+        Point::new(MARGIN + self.gutter + self.pitch * (step as f64 + 0.5), self.lane_center(lane))
+    }
+
+    fn draw_lanes(&self, canvas: &mut Canvas) {
+        let theme = canvas.theme;
+        for (i, lane) in self.diagram.groups.iter().enumerate() {
+            let y = self.lane_center(i);
+            let area = Rect::new(MARGIN, y - self.lane / 2.0, self.width - 2.0 * MARGIN, self.lane - LANE_GAP);
+            canvas.rect(area, 8.0, theme.group(i % 2), None);
+            let x = MARGIN + self.gutter / 2.0;
+            if let Some(icon) = &lane.icon {
+                canvas.icon(icon, Point::new(x, y - 26.0), 32.0, &theme.symbol);
             }
+            let title = Point::new(x, y + if lane.icon.is_some() { 20.0 } else { 7.0 });
+            canvas.text(&lane.title, title, NAME, &theme.ink, Anchor::Middle);
         }
     }
-    Ok(c.finish(d, Size { width, height: top + 54.0 + d.groups.len() as f64 * stripe + MARGIN - 8.0 }))
+
+    fn draw_step(&self, canvas: &mut Canvas, rank: usize, caption: &Caption) {
+        let theme = canvas.theme;
+        let step = &self.steps[rank];
+        let center = self.center(rank);
+        let (fill, ink) =
+            if step.node.highlighted { (&theme.accent, &theme.accent) } else { (&theme.surface, &theme.secondary) };
+        canvas.text(&numeral(rank), Point::new(center.x, self.top + 26.0), NAME, ink, Anchor::Middle);
+        let card = Rect::centered(center, self.card.width, self.card.height);
+        canvas.rect(card, 9.0, fill, Some((&theme.outline, 1.5)));
+        caption.draw(canvas, center, step.node.highlighted);
+        if let Some(edge) = step.next {
+            self.draw_link(canvas, edge, center, self.center(rank + 1));
+        }
+    }
+
+    /// Links two steps, with a turn halfway when they are not in the same lane.
+    fn draw_link(&self, canvas: &mut Canvas, edge: &Edge, from: Point, to: Point) {
+        let start = Point::new(from.x + self.card.width / 2.0, from.y);
+        let end = Point::new(to.x - self.card.width / 2.0, to.y);
+        let middle = (start.x + end.x) / 2.0;
+        let route = if start.y == end.y {
+            vec![start, end]
+        } else {
+            vec![start, Point::new(middle, start.y), Point::new(middle, end.y), end]
+        };
+        canvas.link(&Link::angular(&route, 12.0, edge.dashed, false));
+        if let Some(label) = &edge.label {
+            let at = Point::new(middle, start.y.min(end.y) - 14.0);
+            canvas.text(label, at, LABEL, &canvas.theme.ink, Anchor::Middle);
+        }
+    }
 }

@@ -22,92 +22,127 @@ pub(super) struct Step<'a> {
     pub next: Option<&'a Edge>,
 }
 
-pub(super) fn sequence(d: &Diagram) -> Result<Vec<Step<'_>>> {
-    let error = || {
+/// The elements in the order of their links.
+pub(super) fn sequence(diagram: &Diagram) -> Result<Vec<Step<'_>>> {
+    let broken = || {
         Diagnostic::new("this view needs one continuous sequence")
             .help("connect the steps with one-way arrows or omit the view to keep branches and cycles")
     };
-    if let Some(node) = d.nodes.iter().find(|n| !matches!(n.role, Role::Step | Role::Event)) {
+    if let Some(node) = diagram.nodes.iter().find(|node| !matches!(node.role, Role::Step | Role::Event)) {
         return Err(
             Diagnostic::at(node.span, "this view follows steps and events").help("omit the view to keep other shapes")
         );
     }
-    let mut next = vec![None; d.nodes.len()];
-    let mut incoming = vec![false; d.nodes.len()];
-    for edge in d.edges() {
-        let (Endpoint::Node(a), Endpoint::Node(b)) = (edge.from, edge.to) else { return Err(error()) };
-        if edge.both_ways || incoming[b] || next[a].is_some() {
-            return Err(Diagnostic { span: Some(edge.span), ..error() });
+    let mut next = vec![None; diagram.nodes.len()];
+    let mut has_previous = vec![false; diagram.nodes.len()];
+    for edge in diagram.edges() {
+        let (Endpoint::Node(from), Endpoint::Node(to)) = (edge.from, edge.to) else { return Err(broken()) };
+        if edge.both_ways || has_previous[to] || next[from].is_some() {
+            return Err(Diagnostic { span: Some(edge.span), ..broken() });
         }
-        incoming[b] = true;
-        next[a] = Some((b, edge));
+        has_previous[to] = true;
+        next[from] = Some((to, edge));
     }
-    let mut current = incoming.iter().position(|&linked| !linked).ok_or_else(error)?;
-    let mut steps = Vec::new();
-    // With at most one incoming edge, the path from a root can never revisit a node.
-    loop {
-        steps.push(Step { node: &d.nodes[current], next: next[current].map(|(_, edge)| edge) });
-        let Some((id, _)) = next[current] else {
-            break;
-        };
-        current = id;
-    }
-    if steps.len() != d.nodes.len() {
-        return Err(error());
+    let first = has_previous.iter().position(|&has_previous| !has_previous).ok_or_else(broken)?;
+    // Each element has at most one link in, so the way from the first one never comes back.
+    let path = std::iter::successors(Some(first), |&id| next[id].map(|(id, _)| id));
+    let steps: Vec<_> =
+        path.map(|id| Step { node: &diagram.nodes[id], next: next[id].map(|(_, edge)| edge) }).collect();
+    if steps.len() < diagram.nodes.len() {
+        return Err(broken());
     }
     Ok(steps)
 }
 
-fn render(d: &Diagram, t: &Theme, f: &Fonts) -> Result<String> {
-    let steps = sequence(d)?;
-    let mut col = 164.0_f64;
-    let mut c = Canvas::new(t, f);
-    let lines: Vec<_> = steps
-        .iter()
-        .map(|s| {
-            let n = s.node;
-            let title = f.wrap(&n.title, NAME, 208.0);
-            let details = f.wrap(n.description.as_deref().unwrap_or(""), LABEL, 188.0);
-            col = col.max(f.widest(&title, NAME)).max(f.widest(&details, LABEL));
-            if let Some(label) = s.next.and_then(|e| e.label.as_deref()) {
-                col = col.max(f.width(label, LABEL) + 64.0);
-            }
-            (title, details)
-        })
-        .collect();
-    let count = steps.len();
-    let icons = steps.iter().any(|s| s.node.icon.is_some());
-    let (width, top) = c.header(d, (col + 42.0) * count as f64);
-    let x = |i: usize| MARGIN + (i as f64 + 0.5) * (width - 2.0 * MARGIN) / count as f64;
-    let diameter = |i: usize| {
-        let minimum = if steps[i].node.highlighted { 68.0_f64 } else { 58.0_f64 };
-        minimum.max(f.width(&format!("{:02}", i + 1), NAME) + 22.0)
-    };
-    let y = top + if icons { 116.0 } else { 38.0 };
-    let mut bottom = y;
-    for (i, step) in steps.iter().enumerate() {
-        let n = step.node;
-        let (bg, fg) = if n.highlighted { (&t.accent, &t.on_accent) } else { (&t.shape, &t.ink) };
-        if let Some(icon) = &n.icon {
-            c.icon(icon, Point::new(x(i), top + 30.0), 52.0, if n.highlighted { &t.accent } else { &t.symbol });
+/// The number of a step, from 01.
+pub(super) fn numeral(step: usize) -> String {
+    format!("{:02}", step + 1)
+}
+
+const NARROWEST_COLUMN: f64 = 164.0;
+const COLUMN_GAP: f64 = 42.0;
+/// Room for the icons over the line, when a step has one.
+const ICONS: f64 = 78.0;
+const ICON_SIZE: f64 = 52.0;
+const DISC: f64 = 58.0;
+const HIGHLIGHTED_DISC: f64 = 68.0;
+
+/// A step in its column, under its number.
+struct Column<'a> {
+    step: &'a Step<'a>,
+    number: String,
+    title: Vec<String>,
+    details: Vec<String>,
+    diameter: f64,
+}
+
+impl<'a> Column<'a> {
+    fn new(rank: usize, step: &'a Step, fonts: &Fonts) -> Self {
+        let node = step.node;
+        let number = numeral(rank);
+        let smallest = if node.highlighted { HIGHLIGHTED_DISC } else { DISC };
+        Self {
+            step,
+            title: fonts.wrap(&node.title, NAME, 208.0),
+            details: fonts.wrap(node.description.as_deref().unwrap_or(""), LABEL, 188.0),
+            diameter: smallest.max(fonts.width(&number, NAME) + 22.0),
+            number,
         }
-        if let Some(edge) = step.next {
-            c.link(&Link::angular(
-                &[Point::new(x(i) + diameter(i) / 2.0, y), Point::new(x(i + 1) - diameter(i + 1) / 2.0, y)],
-                0.0,
-                edge.dashed,
-                false,
-            ));
-            if let Some(text) = &edge.label {
-                c.text(text, Point::new((x(i) + x(i + 1)) / 2.0, y - 12.0), LABEL, &t.secondary, Anchor::Middle);
-            }
-        }
-        let diameter = diameter(i);
-        c.ellipse(Rect::centered(Point::new(x(i), y), diameter, diameter), bg);
-        c.text(&format!("{:02}", i + 1), Point::new(x(i), y + 8.0), NAME, fg, Anchor::Middle);
-        let baseline = c.lines(&lines[i].0, Point::new(x(i), y + 79.0), NAME, &t.ink, Anchor::Middle);
-        bottom =
-            bottom.max(c.lines(&lines[i].1, Point::new(x(i), baseline + 7.0), LABEL, &t.secondary, Anchor::Middle));
     }
-    Ok(c.finish(d, Size { width, height: bottom + MARGIN - 14.0 }))
+
+    /// Width of its texts, and of the label of the link that leaves it.
+    fn width(&self, fonts: &Fonts) -> f64 {
+        let label = self.step.next.and_then(|edge| edge.label.as_deref());
+        let label = label.map_or(0.0, |label| fonts.width(label, LABEL) + 64.0);
+        fonts.widest(&self.title, NAME).max(fonts.widest(&self.details, LABEL)).max(label)
+    }
+
+    /// Draws the step around the middle of its number, and returns the bottom of its texts.
+    fn draw(&self, canvas: &mut Canvas, Point { x, y }: Point) -> f64 {
+        let theme = canvas.theme;
+        let (fill, ink) =
+            if self.step.node.highlighted { (&theme.accent, &theme.on_accent) } else { (&theme.shape, &theme.ink) };
+        canvas.ellipse(Rect::centered(Point::new(x, y), self.diameter, self.diameter), fill);
+        canvas.text(&self.number, Point::new(x, y + NAME.drop()), NAME, ink, Anchor::Middle);
+        let next = canvas.lines(&self.title, Point::new(x, y + 79.0), NAME, &theme.ink, Anchor::Middle);
+        canvas.lines(&self.details, Point::new(x, next + 7.0), LABEL, &theme.secondary, Anchor::Middle)
+    }
+
+    fn draw_icon(&self, canvas: &mut Canvas, center: Point) {
+        let theme = canvas.theme;
+        let node = self.step.node;
+        if let Some(icon) = &node.icon {
+            let ink = if node.highlighted { &theme.accent } else { &theme.symbol };
+            canvas.icon(icon, center, ICON_SIZE, ink);
+        }
+    }
+}
+
+fn render(diagram: &Diagram, theme: &Theme, fonts: &Fonts) -> Result<String> {
+    let steps = sequence(diagram)?;
+    let columns: Vec<_> = steps.iter().enumerate().map(|(rank, step)| Column::new(rank, step, fonts)).collect();
+    let widest = columns.iter().map(|column| column.width(fonts)).fold(NARROWEST_COLUMN, f64::max);
+    let count = columns.len() as f64;
+    let mut canvas = Canvas::new(theme, fonts);
+    let (width, top) = canvas.header(diagram, (widest + COLUMN_GAP) * count);
+    let has_icons = steps.iter().any(|step| step.node.icon.is_some());
+    let y = top + 38.0 + if has_icons { ICONS } else { 0.0 };
+    let center = |rank: usize| Point::new(MARGIN + (rank as f64 + 0.5) * (width - 2.0 * MARGIN) / count, y);
+    let mut bottom = y;
+    for (rank, column) in columns.iter().enumerate() {
+        let at = center(rank);
+        column.draw_icon(&mut canvas, Point::new(at.x, top + 30.0));
+        if let Some(edge) = column.step.next {
+            let next = center(rank + 1);
+            let start = Point::new(at.x + column.diameter / 2.0, y);
+            let end = Point::new(next.x - columns[rank + 1].diameter / 2.0, y);
+            canvas.link(&Link::angular(&[start, end], 0.0, edge.dashed, false));
+            if let Some(label) = &edge.label {
+                let middle = Point::new((at.x + next.x) / 2.0, y - 12.0);
+                canvas.text(label, middle, LABEL, &theme.secondary, Anchor::Middle);
+            }
+        }
+        bottom = bottom.max(column.draw(&mut canvas, at));
+    }
+    Ok(canvas.finish(diagram, Size { width, height: bottom + MARGIN - 14.0 }))
 }
