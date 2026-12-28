@@ -94,3 +94,64 @@ fn a_theme_only_holds_colours_that_can_be_read() {
     assert!(refused("list", |_| with("ink", "[\"#000000\"]")).contains("not valid"));
     assert!(refused("syntax", |light| format!("{light}\n[")).contains("not valid"));
 }
+
+#[test]
+fn an_address_is_not_an_icon() {
+    let source = r#"architecture "T"
+service a [icon: "data:image/svg+xml;base64,\"/><script>"]"#;
+    assert!(with_icon("address", LOGO, source).unwrap_err().message.contains("the value of `icon` is a word"));
+}
+
+#[test]
+fn an_icon_stays_in_its_place() {
+    let wide = LOGO.replace("</svg>", "<path fill=\"#00ffaa\" d=\"M10 0h30v10h-30z\"/></svg>");
+    let svg = with_icon("wide", &wide, "aws \"T\"\nservice a [icon: \"logos/product.svg\"]").unwrap().svg;
+    assert!(common::background(&svg).pixels().iter().all(|p| (p.red(), p.green(), p.blue()) != (0, 255, 170)));
+}
+
+/// A folder with an icon, and the drawing of a source next to it.
+fn with_icon(name: &str, icon: &str, source: &str) -> d6s::Result<d6s::Compiled> {
+    let folder = std::env::temp_dir().join(format!("d6s-icon-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(folder.join("logos")).unwrap();
+    std::fs::write(folder.join("logos/product.svg"), icon).unwrap();
+    let result = compile(source, &folder, &Options::default());
+    std::fs::remove_dir_all(&folder).unwrap();
+    result
+}
+
+const LOGO: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">
+<style>.a{fill:#ff00aa}</style><rect class=\"a\" id=\"a\" width=\"10\" height=\"10\"/></svg>";
+
+#[test]
+fn an_icon_can_be_a_file() {
+    // An element, a lane and a cell: whatever takes an icon takes a file.
+    for source in [
+        "architecture \"T\"\nservice a [icon: \"logos/product.svg\"]\nservice b\na -> b",
+        "architecture \"T\" [delta]\nservice a [added, icon: \"logos/product.svg\"]\nservice b\na -> b [added]",
+        "aws \"T\"\nservice a [icon: \"logos/product.svg\"]\nservice b [icon: aws/s3]\na -> b",
+        "swimlane \"T\"\nlane l [icon: \"logos/product.svg\"] {\nstep a\nstep b\n}\na -> b",
+        "matrix \"T\"\ncolumn c\nrow r\nr -> c [icon: \"logos/product.svg\"]",
+    ] {
+        let svg = with_icon("kinds", LOGO, source).unwrap_or_else(|error| panic!("{source}: {}", error.message)).svg;
+        assert_eq!(svg.matches("<image ").count(), 1, "{source}");
+        // Its style stays inside of it.
+        assert!(!svg.contains("#ff00aa"), "{source}");
+        let has_its_color =
+            common::background(&svg).pixels().iter().any(|p| (p.red(), p.green(), p.blue()) == (255, 0, 170));
+        assert!(has_its_color, "{source}");
+        assert_eq!(svg, with_icon("windows", &LOGO.replace('\n', "\r\n"), source).unwrap().svg);
+    }
+}
+
+#[test]
+fn an_icon_that_cannot_be_drawn_is_refused_where_it_is_named() {
+    let source = "architecture \"T\"\nservice a\nservice b [icon: \"logos/PATH\"]\na -> b";
+    for (path, content, expected) in [
+        ("other.svg", LOGO, "cannot read the icon `logos/other.svg`"),
+        ("product.svg", "not a drawing", "the icon `logos/product.svg` is not a valid SVG"),
+    ] {
+        let error = with_icon("refused", content, &source.replace("PATH", path)).expect_err(path);
+        assert!(error.message.contains(expected), "{}", error.message);
+        assert_eq!(error.span.expect("the element is known").line, 3);
+    }
+}

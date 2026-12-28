@@ -893,7 +893,7 @@ fn title_from(name: &str) -> String {
 }
 
 fn check_icon(name: &str, span: Span) -> Result<()> {
-    if icons::find(name).is_some() {
+    if icons::is_name(name) {
         return Ok(());
     }
     let error = Diagnostic::at(span, format!("unknown icon `{name}`"));
@@ -910,6 +910,8 @@ fn check_icon(name: &str, span: Span) -> Result<()> {
     } else if let Some(close) = closest(word, icons::aws_names()).or_else(|| icons::aws_renamed(word)) {
         error.help(format!("did you mean `icon: aws/{close}`?"))
     } else {
-        error.help("`d6s icons` lists them, `d6s icons aws` lists the ones of AWS")
+        error.help(
+            "`d6s icons` lists them, `d6s icons aws` those of AWS, and `icon: \"logos/product.svg\"` takes a file",
+        )
     })
 }

@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use crate::diagnostic::{Diagnostic, Result, Span};
 use crate::grammar::{DELTA, DESCRIPTION, Grammar, HIGHLIGHT, LEGEND_DASHED, Meaning, Names, REF};
+use crate::icons;
 use crate::kinds;
 use crate::model::{Change, Diagram};
 use crate::parser;
@@ -497,7 +498,7 @@ impl<'a> Merge<'a> {
         }
         // Another title already says that it is something else.
         if has_new_icon && !has_new_title {
-            let icon = |icon: &Option<String>| Some(icon.as_ref()?.rsplit('/').next()?.replace('-', " "));
+            let icon = |icon: &Option<String>| Some(icons::label(icon.as_ref()?));
             notes.extend(blend(icon(&old.icon).as_deref(), icon(&new.icon).as_deref()));
         }
         notes.extend(match has_new_description {

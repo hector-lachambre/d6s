@@ -1,17 +1,18 @@
 //! What each kind of diagram says about its language: its statements, their options and what its links mean.
 
 use crate::diagnostic::{Result, Span};
+use crate::icons::FILE_EXTENSION;
 use crate::model::{Diagram, Edge, Frame, Group, Role};
 use crate::parser::{self, Builder};
 use crate::source::{Choice, Statement, Value};
 use crate::words::Language;
 
 pub const DESCRIPTION: Choice = Choice::text("description", "A second line under the title, smaller");
-pub const ICON: Choice = Choice::word(
-    "icon",
-    "browser",
-    "An icon of the built-in set, or one of AWS as in `aws/lambda`. `none` removes the usual one",
-);
+pub const ICON: Choice = Choice {
+    name: "icon",
+    value: Value::WordOrFile("browser", FILE_EXTENSION),
+    help: "An icon of the built-in set, one of AWS as in `aws/lambda`, or the path of an SVG file between quotes. `none` removes the usual one",
+};
 pub const HIGHLIGHT: Choice = Choice::flag("highlight", "The one thing the reader should see first");
 /// The element that a field points to, which draws a link.
 pub const REF: Choice =

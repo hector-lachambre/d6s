@@ -1,5 +1,6 @@
 # Checks every change. On main, a change that matters to the users of the tool then becomes a release:
-# version and changelog from the commits (.releaserc.yaml), binaries for every platform, tag and GitHub release.
+# version and changelog from the commits (.releaserc.yaml), binaries for every platform, tag and GitHub release. The site is
+# published from main too, once the same checks have passed.
 name: CI
 
 on:
@@ -33,7 +34,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      # The version is in rust-toolchain.toml.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
@@ -41,7 +43,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: rustup target add wasm32-unknown-unknown
       - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: wasm-bindgen@0.2.130
@@ -50,6 +51,10 @@ jobs:
       - run: npm run typecheck --prefix site
       - run: npm test --prefix site
       - run: npm run test:browser --prefix site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site/out
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
@@ -83,7 +88,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
@@ -165,7 +170,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }} && rustup default stable
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # Its download can hang: the build then starts without it.
         timeout-minutes: 5
@@ -177,6 +182,8 @@ jobs:
         if: ${{ !matrix.cross }}
         run: |
           "$BINARIES/d6s" build examples/*.d6s > /dev/null
+          # The locks skip the search: one example of each kind that has one goes through it.
+          "$BINARIES/d6s" build --recompose examples/{photo-sharing,release-promotion,bike-stations,order-lifecycle,order-pipeline,staff,geometric-shapes}.d6s > /dev/null
           git diff --exit-code --stat -- examples
       - name: Package
         run: |
@@ -236,3 +243,19 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+  site:
+    name: Publish the site
+    needs: [lint, editor, test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
