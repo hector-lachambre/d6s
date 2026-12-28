@@ -26,10 +26,10 @@ use content::Content;
 use fork::Piece;
 
 const VIEW: crate::source::Choice<'static> =
-    crate::source::Choice::one_of("view", &["nested", "org-chart"], "Choose a layout for the same data");
+    crate::source::Choice::one_of("view", &["nested", "org-chart", "file-tree"], "Choose a layout for the same data");
 
 pub static KIND: Kind = Kind {
-    views: &[&super::nested::VIEW, &super::org_chart::VIEW],
+    views: &[&super::nested::VIEW, &super::org_chart::VIEW, &super::file_tree::VIEW],
     name: "tree",
     help: "A hierarchy where each element has one parent",
     page: include_str!("../../../docs/kinds/tree.md"),

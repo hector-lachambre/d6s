@@ -460,3 +460,80 @@ fn a_change_follows_the_branches() {
     colors.dedup();
     assert!(colors.len() >= 3, "{colors:?}");
 }
+
+#[test]
+fn file_tree_preserves_source_order_and_indents_each_level() {
+    let source = r#"tree "Project" [view: file-tree]
+node root "app" {
+  node src "src" {
+    node lib "lib.rs"
+    node main "main.rs"
+  }
+  node manifest "Cargo.toml"
+}"#;
+    let svg = drawn(source).unwrap();
+    let (_, labels) = texts(&svg);
+    let names: Vec<_> = labels.iter().map(|t| t.content.as_str()).collect();
+    assert_eq!(names, ["Project", "app", "src", "lib.rs", "main.rs", "Cargo.toml"]);
+    assert!(labels.windows(2).all(|pair| pair[0].area.bottom() < pair[1].area.top()));
+    let left = |i: usize| labels[i].area.left();
+    assert!(left(1) < left(2) && left(2) < left(3));
+    assert!((left(3) - left(4)).abs() < 3.0 && (left(2) - left(5)).abs() < 3.0);
+}
+
+#[test]
+fn file_tree_defaults_can_be_overridden_or_hidden() {
+    let source = r#"tree "Project" [view: file-tree]
+node root "app" {
+  node empty "assets/"
+  node file ".gitignore"
+}"#;
+    let explicit = source
+        .replace("\"app\"", "\"app\" [icon: folder]")
+        .replace("\"assets/\"", "\"assets/\" [icon: folder]")
+        .replace("\".gitignore\"", "\".gitignore\" [icon: file]");
+    let svg = drawn(source).unwrap();
+    assert!(svg == drawn(&explicit).unwrap());
+    assert!(svg != drawn(&explicit.replace("icon: file", "icon: code")).unwrap());
+    let hidden = drawn(&explicit.replace("icon: file", "icon: none")).unwrap();
+    assert_eq!(hidden.matches("translate(").count(), 2);
+    assert!(hidden.contains(">.gitignore<"));
+}
+
+#[test]
+fn file_tree_keeps_long_names_and_wrapped_notes_clear_in_both_themes() {
+    let starter = d6s::starter_view("tree", "file-tree").unwrap();
+    assert_eq!(starter.trim(), include_str!("../examples/project-files.d6s").trim());
+    let long = "x".repeat(90) + ".rs";
+    let source = starter.replace("render.rs", &long).replace("Draw the map", &"Draw the map in layers. ".repeat(5));
+    for theme in ["light", "dark"] {
+        let svg = drawn(&source.replace("view:", &format!("theme: {theme}, view:"))).unwrap();
+        assert!(svg.contains(&format!(">{long}<")));
+    }
+}
+
+#[test]
+fn only_annotated_names_set_the_file_tree_column() {
+    let source = r#"tree "Site" [view: file-tree]
+node root "site" {
+  node src "src" [description: "Routes"]
+  node page "index.tsx"
+  node data "catalog.ts" [description: "Names"]
+}"#;
+    let column = |source: &str| {
+        let drawing = svg(source);
+        let x = |label: &str| {
+            let line = drawing.lines().find(|line| line.ends_with(&format!(">{label}</text>"))).unwrap();
+            number(line, "x")
+        };
+        assert_eq!(x("Routes"), x("Names"));
+        (x("Routes"), drawing.matches("stroke-dasharray=").count())
+    };
+    let long = source.replace("index.tsx", "privacy-policy-and-cookie-preferences.tsx");
+    let (near, leaders) = column(source);
+    assert_eq!(leaders, 0);
+    assert_eq!(column(&long), (near, 0));
+    let (far, leaders) = column(&long.replace(".tsx\"", ".tsx\" [description: \"Page\"]"));
+    assert!(far > near);
+    assert_eq!(leaders, 2);
+}

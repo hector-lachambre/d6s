@@ -109,6 +109,8 @@ pub struct Node {
     pub title: String,
     pub description: Option<String>,
     pub icon: Option<String>,
+    /// An explicit `icon: none` also suppresses icons supplied by a view.
+    pub icon_hidden: bool,
     pub highlighted: bool,
     /// Nothing when it stays the same.
     pub change: Option<Change>,
@@ -136,6 +138,7 @@ impl Node {
             title,
             description: None,
             icon: None,
+            icon_hidden: false,
             highlighted: false,
             change: None,
             fields: Vec::new(),

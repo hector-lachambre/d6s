@@ -40,5 +40,6 @@ name, and the quantities of a level share a column:
 
 ## Views
 
+- [`view: file-tree`](../views/file-tree.md) for a directory listing with indented files and folders.
 - [`view: nested`](../views/nested.md) for nested groups.
 - [`view: org-chart`](../views/org-chart.md) for organisation chart.

@@ -1,0 +1,21 @@
+tree "Monorepo layout" [view: file-tree]
+
+# The two package manifests have the same filename but distinct node identifiers.
+node root "bookshop" {
+  node packages "packages" {
+    node api "api" [description: "HTTP service"] {
+      node src "src" {
+        node routes "routes" {
+          node search "search.ts" [description: "Search handler"]
+          node validate "validate-search-parameters.ts" [highlight, description: "Query validation"]
+        }
+      }
+      node api-manifest "package.json" [description: "Service dependencies"]
+    }
+    node web "web" [description: "Storefront"] {
+      node public "public/" [description: "Static assets"]
+    }
+  }
+  node manifest "package.json" [description: "Workspace scripts"]
+  node lock "pnpm-lock.yaml"
+}

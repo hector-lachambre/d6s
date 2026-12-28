@@ -262,12 +262,13 @@ fn a_view_keeps_the_same_completions() {
     assert_proposes(
         "|",
         &["tree", "traceability", "matrix"],
-        &["steps", "it-state", "org-chart", "dp-security-matrix"],
+        &["steps", "it-state", "file-tree", "org-chart", "dp-security-matrix"],
     );
-    assert_proposes("tree \"T\" [view: |", &["org-chart", "nested"], &["steps"]);
+    assert_proposes("tree \"T\" [view: |", &["org-chart", "nested", "file-tree"], &["steps"]);
     for (kind, view) in [
         ("architecture", "integration"),
         ("architecture", "lanes"),
+        ("tree", "file-tree"),
         ("tree", "org-chart"),
         ("tree", "nested"),
         ("matrix", "badges"),

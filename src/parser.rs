@@ -294,6 +294,7 @@ impl Builder {
         self.declare(&name, span, Endpoint::Node(self.diagram.nodes.len()))?;
         let title = statement.title(&name)?.unwrap_or_else(|| self.title_from(&name));
         let node = Node {
+            icon_hidden: icon.is_none() && statement.options.has("icon"),
             icon,
             description: statement.options.text("description"),
             highlighted: self.highlight(&statement.options)?,

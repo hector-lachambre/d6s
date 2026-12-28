@@ -2,7 +2,7 @@
 
 A view changes the layout of a diagram. The kind on the first line defines its language.
 For example, the same `tree` of `node` blocks can use the default layout,
-`[view: nested]` or `[view: org-chart]`. The body stays the same.
+`[view: file-tree]`, `[view: nested]` or `[view: org-chart]`. The body stays the same.
 
 Some layouts need a specific structure. A numbered sequence needs a single path.
 If a layout cannot show all the data, the compiler explains why. Remove the view to
@@ -17,6 +17,7 @@ Other comparisons use the default layout.
 | [`layers`](../kinds/layers.md) | [`columns`](columns.md) | Station operations |
 | [`flowchart`](../kinds/flowchart.md) | [`steps`](steps.md) | Preparing a photo essay |
 | [`swimlane`](../kinds/swimlane.md) | [`process`](process.md) | Journal publication |
+| [`tree`](../kinds/tree.md) | [`file-tree`](file-tree.md) | Rust project layout |
 | [`tree`](../kinds/tree.md) | [`nested`](nested.md) | Publishing permissions |
 | [`tree`](../kinds/tree.md) | [`org-chart`](org-chart.md) | Festival production |
 | [`matrix`](../kinds/matrix.md) | [`badges`](badges.md) | Research data access |
