@@ -63,7 +63,7 @@ impl Frame {
 impl Problem<'_> {
     /// Estimated cost of a composition, in the unit of one step away from a straight, forward link.
     pub(super) fn cost(&self, spots: &[Spot], flow: Flow) -> f64 {
-        self.cost_within(spots, flow, f64::INFINITY).expect("no cost is infinite")
+        self.cost_within(spots, flow, f64::INFINITY).unwrap_or_else(|cost| cost)
     }
 
     /// The share of the cost that stands for lengths, bends, crossings and proportions.
@@ -113,8 +113,8 @@ impl Problem<'_> {
         self.diagram.nodes.iter().zip(spots).map(extra).sum()
     }
 
-    /// The cost of a composition, or nothing as soon as it is past `limit`: every term adds to it.
-    pub(super) fn cost_within(&self, spots: &[Spot], flow: Flow, limit: f64) -> Option<f64> {
+    /// The cost of a composition or, as soon as it is past `limit`, what it costs at least: every term adds to it.
+    pub(super) fn cost_within(&self, spots: &[Spot], flow: Flow, limit: f64) -> Result<f64, f64> {
         let turned: Vec<Spot>;
         // From here on, the flow goes along x.
         let read = if flow == Flow::Downward {
@@ -141,6 +141,9 @@ impl Problem<'_> {
                 (_, true) => 8.0 * f64::from(dx),
             };
         }
+        if cost > limit {
+            return Err(cost);
+        }
         cost += 6.0 * self.asymmetry(read);
         cost += self.broken_twins(read)
             + self.uneven_parallels(spots)
@@ -150,6 +153,9 @@ impl Problem<'_> {
             + self.opening(read)
             + self.spine(read)
             + self.unlike_groups(read);
+        if cost > limit {
+            return Err(cost);
+        }
         cost += self.scattering(read)
             + self.climbs(spots)
             + self.misplaced_ends(spots)
@@ -162,6 +168,9 @@ impl Problem<'_> {
         let is_inverted = |&&(child, parent): &&(NodeId, NodeId)| spots[parent].y.0 >= spots[child].y.0;
         cost += INVERTED * self.inherited.iter().filter(is_inverted).count() as f64;
         cost += DISORDER * self.disorder(spots) as f64;
+        if cost > limit {
+            return Err(cost);
+        }
         let joints = Joints::new(&self.links, read);
         let occupancy = Occupancy::new(read);
         // The terms that take the longest come last.
@@ -178,11 +187,11 @@ impl Problem<'_> {
         ];
         for term in terms {
             if cost > limit {
-                return None;
+                return Err(cost);
             }
             cost += term();
         }
-        (cost <= limit).then_some(cost)
+        if cost <= limit { Ok(cost) } else { Err(cost) }
     }
 
     /// Links that cut each other. Two links that share an element meet there, which is no crossing.

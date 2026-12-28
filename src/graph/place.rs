@@ -252,7 +252,7 @@ pub fn compose(problem: &Problem) -> Vec<Candidate> {
 pub fn neighbours(problem: &Problem, origin: &Candidate, count: usize, seed: u64) -> Vec<Candidate> {
     let mut random = Random(0x6E65_6172_0000 + seed);
     let spots: Vec<Spot> = origin.cells.iter().map(Spot::covering).collect();
-    let mut seen = HashSet::from([spots.clone()]);
+    let mut seen = HashSet::from([spot::key(&spots)]);
     let mut found = Vec::new();
     for attempt in 0..count * 12 {
         let mut next = spots.clone();
@@ -260,8 +260,13 @@ pub fn neighbours(problem: &Problem, origin: &Candidate, count: usize, seed: u64
             problem.mutate(&mut next, origin.flow, &mut random);
         }
         let next = normalized(&next);
-        let estimate = problem.cost(&next, origin.flow);
-        if estimate < origin.estimate + NEARBY && seen.insert(next.clone()) {
+        // The same composition always has the same estimate: once is enough, kept or not.
+        if !seen.insert(spot::key(&next)) {
+            continue;
+        }
+        let limit = origin.estimate + NEARBY;
+        let Ok(estimate) = problem.cost_within(&next, origin.flow, limit) else { continue };
+        if estimate < limit {
             found.push(Candidate::new(problem, estimate, origin.lineage, origin.flow, &next));
         }
     }

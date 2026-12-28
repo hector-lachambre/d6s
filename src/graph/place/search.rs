@@ -2,9 +2,10 @@
 
 use std::collections::HashSet;
 
-use super::spot::{Spot, after, exchange, normalized};
+use super::spot::{Spot, after, exchange, key, normalized};
 use super::{KEPT_PER_RESTART, Pool, Problem};
 use crate::graph::analysis::layers;
+use crate::graph::memo::{Known, Memo};
 use crate::graph::random::Random;
 use crate::model::{Flow, NodeId};
 
@@ -42,10 +43,7 @@ impl Problem<'_> {
         const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
         let (columns, rows) = self.bounds(flow);
         let fits = |spot: &Spot| spot.x.0 >= 0 && spot.y.0 >= 0 && spot.x.1 < columns && spot.y.1 < rows;
-        let family = |node: NodeId| {
-            let root = self.hierarchy.root(node);
-            (0..spots.len()).filter(|&other| self.hierarchy.root(other) == root).collect::<Vec<_>>()
-        };
+        let family = |node: NodeId| &self.hierarchy.families[node];
         let node = random.below(spots.len());
         let mut next = spots.to_vec();
         let shift = |next: &mut [Spot], members: &[NodeId], (dx, dy): (i32, i32)| {
@@ -63,7 +61,7 @@ impl Problem<'_> {
                     }
                     _ => around,
                 };
-                shift(&mut next, &family(node), step);
+                shift(&mut next, family(node), step);
             }
             // Trade places with another family.
             5..=6 => {
@@ -73,8 +71,8 @@ impl Problem<'_> {
                     return;
                 }
                 let (dx, dy) = (spots[other].x.0 - spots[node].x.0, spots[other].y.0 - spots[node].y.0);
-                shift(&mut next, &own, (dx, dy));
-                shift(&mut next, &others, (-dx, -dy));
+                shift(&mut next, own, (dx, dy));
+                shift(&mut next, others, (-dx, -dy));
             }
             7 if !self.diagram.groups.is_empty() => {
                 let group = random.below(self.diagram.groups.len());
@@ -192,19 +190,34 @@ impl Problem<'_> {
         let mut best = (cost, current.clone());
         let size = (self.diagram.nodes.len() as f64 / 12.0).max(1.0);
         let steps = (STEPS as f64 * size.powi(3)) as usize;
+        let mut memo = Memo::new();
+        let mut next = current.clone();
         for step in 0..steps {
             let progress = step as f64 / steps as f64;
             let temperature = heat * (1.0 - progress).powi(2) + 0.05;
-            let mut next = current.clone();
+            next.clone_from(&current);
             self.mutate(&mut next, flow, random);
             if next == current {
                 continue;
             }
             // The highest cost that this step accepts.
             let limit = cost - temperature * random.unit().max(f64::MIN_POSITIVE).ln();
-            let penalty = penalty(&next);
-            if let Some(next_cost) = self.cost_within(&next, flow, limit - penalty) {
-                (current, cost) = (next, next_cost + penalty);
+            let key = key(&next);
+            let known = memo.get(key);
+            let penalty = known.map_or_else(|| penalty(&next), |known| known.penalty);
+            let next_cost = match known.map(|known| known.cost) {
+                Some(Ok(cost)) => cost,
+                Some(Err(least)) if least > limit - penalty => continue,
+                _ => {
+                    let cost = self.cost_within(&next, flow, limit - penalty);
+                    memo.insert(key, Known { penalty, cost });
+                    let Ok(cost) = cost else { continue };
+                    cost
+                }
+            };
+            if next_cost <= limit - penalty {
+                std::mem::swap(&mut current, &mut next);
+                cost = next_cost + penalty;
                 if cost < best.0 + 8.0 && progress > 0.5 {
                     pool.push((cost, normalized(&current)));
                 }

@@ -141,13 +141,12 @@ fn is_on(state: Rect, side: Side, end: Point) -> bool {
     beside && away.abs() < 2.0
 }
 
-/// Whether a loop stands between two links that touch the same side of its state.
-fn is_between(state: Rect, side: Side, area: Rect, links: &[&Vec<Point>]) -> bool {
+/// The first and the last end of the links that touch a side of a state.
+fn touched(state: Rect, side: Side, links: &[&Vec<Point>]) -> Option<(f64, f64)> {
     let along = |point: Point| if side.is_horizontal() { point.y } else { point.x };
-    let middle = along(area.center());
     let ends = links.iter().flat_map(|link| [link[0], link[link.len() - 1]]);
-    let own: Vec<f64> = ends.filter(|&end| is_on(state, side, end)).map(along).collect();
-    own.iter().any(|&end| end < middle) && own.iter().any(|&end| end > middle)
+    let own = ends.filter(|&end| is_on(state, side, end)).map(along);
+    own.map(|end| (end, end)).reduce(|(low, high), (end, _)| (low.min(end), high.max(end)))
 }
 
 /// The best free place of a loop around its state.
@@ -168,13 +167,15 @@ fn best_place(state: Rect, label: Size, around: &Surroundings, placed: &[Loop], 
     let mut best: Option<(Side, Loop)> = None;
     for (preference, side) in [Side::Right, Side::Top, Side::Left, Side::Bottom].into_iter().enumerate() {
         let length = if side.is_horizontal() { state.height } else { state.width };
-        let is_shared = near.iter().any(|link| touches(state, side, link));
+        let touched = touched(state, side, &near);
+        let is_shared = touched.is_some();
         let steps = ((length / 2.0 - CORNER - WIDTH / 2.0) / STEP).floor().max(0.0) as i32;
         for shift in (-steps..=steps).map(|step| f64::from(step) * STEP) {
             let line = corners(state, side, shift);
             let own = Loop { line, label: Rect::default(), cost: 0.0 };
             let [area, _] = own.areas();
-            let is_between = is_shared && is_between(state, side, area, &near);
+            let middle = if side.is_horizontal() { area.center().y } else { area.center().x };
+            let is_between = touched.is_some_and(|(first, last)| first < middle && middle < last);
             // Rather on a side without any other link, and never against one when there is room.
             let cost = 4.0 * preference as f64
                 + shift.abs() / 8.0

@@ -12,7 +12,9 @@ impl Point {
     }
 
     pub fn distance(self, other: Point) -> f64 {
-        (self.x - other.x).hypot(self.y - other.y)
+        let (dx, dy) = (self.x - other.x, self.y - other.y);
+        // Most links are upright or flat, and a square root is slow.
+        if dx == 0.0 || dy == 0.0 { dx.abs().max(dy.abs()) } else { dx.hypot(dy) }
     }
 
     /// Distance to the nearest point of the segment `a`-`b`.
@@ -133,6 +135,10 @@ impl Rect {
 
     /// Whether the segment `a`-`b` enters the rectangle (Liang-Barsky clipping).
     pub fn hit_by(self, a: Point, b: Point) -> bool {
+        let is_beside = a.x.max(b.x) <= self.x || a.x.min(b.x) >= self.right();
+        if is_beside || a.y.max(b.y) <= self.y || a.y.min(b.y) >= self.bottom() {
+            return false;
+        }
         let (dx, dy) = (b.x - a.x, b.y - a.y);
         let (mut enter, mut leave) = (0.0_f64, 1.0_f64);
         for (delta, distance) in
@@ -211,13 +217,14 @@ pub fn resample(line: &[Point], step: f64) -> Vec<Point> {
     let mut points = Vec::with_capacity(count + 1);
     let mut segment = 0;
     let mut walked = 0.0;
+    let mut span = line[0].distance(line[1]);
     for i in 0..count {
         let target = total * i as f64 / count as f64;
-        while segment + 2 < line.len() && walked + line[segment].distance(line[segment + 1]) < target {
-            walked += line[segment].distance(line[segment + 1]);
+        while segment + 2 < line.len() && walked + span < target {
+            walked += span;
             segment += 1;
+            span = line[segment].distance(line[segment + 1]);
         }
-        let span = line[segment].distance(line[segment + 1]);
         let t = if span == 0.0 { 0.0 } else { (target - walked) / span };
         points.push(line[segment].lerp(line[segment + 1], t));
     }

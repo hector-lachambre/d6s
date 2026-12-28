@@ -247,7 +247,15 @@ fn diamond_inset(rect: Rect, side: Side, point: Point, has_head: bool) -> f64 {
         let side_of_head = if back > 0.0 { back / 2.0 + HEAD_CLEARANCE } else { 0.0 };
         diamond_depth(rect, side, (shift - side_of_head).max(0.0)) + back
     };
-    (0..=head).map(|back| reach(f64::from(back))).fold(f64::INFINITY, f64::min)
+    let mut least = f64::INFINITY;
+    for back in (0..=head).map(f64::from) {
+        // The edge is never outside the box, so the next ones only stop earlier.
+        if back > least + 1e-6 {
+            break;
+        }
+        least = least.min(reach(back));
+    }
+    least
 }
 
 /// Distance between the bounding box of a diamond and its edge, at `shift` from the middle of a side.
