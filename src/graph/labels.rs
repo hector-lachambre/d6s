@@ -17,6 +17,8 @@ const SYMBOL_CLEARANCE: f64 = 5.0;
 /// Below this distance from a node or a frame, a label starts to look cramped.
 const COMFORT: f64 = 16.0;
 const STRANGER_CLEARANCE: f64 = 16.0;
+/// Space under an element where a text seems to describe it.
+const CAPTION: f64 = 32.0;
 /// Room that a label takes between its own upright link and the next one.
 pub const BESIDE: f64 = SIDE_GAP + STRANGER_CLEARANCE + 1.0;
 /// Distance between two positions tried for a label.
@@ -38,8 +40,14 @@ const BROKEN: f64 = 5.0;
 
 pub struct Obstacles<'a> {
     pub nodes: &'a [Rect],
+    /// The elements whose text is written in the open, under an icon.
+    pub captioned: &'a [Rect],
     pub titles: &'a [Rect],
     pub frames: &'a [Rect],
+    /// The labels that are written once for several links.
+    pub shared: &'a [Shared],
+    /// For each link, the group of the ones that say the same thing: a label close to one of them is theirs too.
+    pub alike: &'a [Option<usize>],
     /// The labels that already have a place.
     pub labels: &'a [Rect],
     /// The symbols at the ends of the links.
@@ -54,6 +62,74 @@ pub struct Obstacles<'a> {
     pub bounds: Rect,
     /// Space to leave between two labels when there is room, side by side and one above the other.
     pub between_labels: Size,
+}
+
+/// A label that several links share, on the line they have in common.
+#[derive(Debug, Clone)]
+pub struct Shared {
+    /// The link it is written for.
+    pub link: usize,
+    /// The others, which go without a label.
+    pub others: Vec<usize>,
+    pub line: Vec<Point>,
+}
+
+/// Finds the labels to write once: those of links that say the same thing on a common line long enough for it.
+pub fn shared(links: &[Vec<Point>], sizes: &[Option<Size>], alike: &[Option<usize>]) -> Vec<Shared> {
+    let mut found: Vec<Shared> = Vec::new();
+    for (link, size) in sizes.iter().enumerate() {
+        let (Some(group), Some(size)) = (alike[link], size) else { continue };
+        if found.iter().any(|shared| shared.others.contains(&link)) {
+            continue;
+        }
+        let holds = |line: &[Point]| {
+            line.windows(2).any(|run| {
+                let (along, across) = ((run[0].x - run[1].x).abs(), (run[0].y - run[1].y).abs());
+                along >= size.width + 2.0 * END || across >= size.height + 2.0 * END
+            })
+        };
+        for is_reversed in [true, false] {
+            let from_end = |link: usize| -> Vec<Point> {
+                let points = links[link].iter().copied();
+                if is_reversed { points.rev().collect() } else { points.collect() }
+            };
+            let (mut line, mut others) = (from_end(link), Vec::new());
+            for other in (link + 1..links.len()).filter(|&other| alike[other] == Some(group)) {
+                let common = common_start(&line, &from_end(other));
+                if holds(&common) {
+                    line = common;
+                    others.push(other);
+                }
+            }
+            if !others.is_empty() {
+                found.push(Shared { link, others, line });
+                break;
+            }
+        }
+    }
+    found
+}
+
+/// The line that two others follow together from their first point.
+fn common_start(a: &[Point], b: &[Point]) -> Vec<Point> {
+    const SAME: f64 = 0.5;
+    let mut at = a[0];
+    let mut common = vec![at];
+    if at.distance(b[0]) > SAME {
+        return common;
+    }
+    let (mut i, mut j) = (1, 1);
+    while let (Some(&next), Some(&other)) = (a.get(i), b.get(j)) {
+        let (long, short) = if at.distance(next) > at.distance(other) { (next, other) } else { (other, next) };
+        if short.distance_to_segment(at, long) > SAME {
+            break;
+        }
+        at = short;
+        common.push(at);
+        i += usize::from(at.distance(next) <= SAME);
+        j += usize::from(at.distance(other) <= SAME);
+    }
+    common
 }
 
 /// A link and the box around it, which spares most of the intersection tests.
@@ -151,6 +227,8 @@ struct Space<'a> {
     frames: Vec<Rect>,
     own: &'a Line<'a>,
     others: Vec<&'a Line<'a>>,
+    /// The links that share its line.
+    partners: Vec<&'a Line<'a>>,
 }
 
 /// A place where a label touches nothing.
@@ -168,8 +246,15 @@ impl<'a> Space<'a> {
         let own = &lines[link];
         let reach = own.bounds.inflate(size.width.max(size.height) + SIDE_GAP + 2.0 * STRANGER_CLEARANCE);
         let near = |rects: &[Rect]| rects.iter().copied().filter(|rect| rect.overlaps(reach)).collect::<Vec<_>>();
-        let others = lines.iter().enumerate().filter(|(other, line)| *other != link && line.bounds.overlaps(reach));
-        let sampled = resample(own.points, SAMPLING);
+        let near_lines = lines.iter().enumerate().filter(|(other, line)| *other != link && line.bounds.overlaps(reach));
+        let is_partner = |(other, _): &(usize, &Line)| {
+            obstacles.alike[link].is_some() && obstacles.alike[link] == obstacles.alike[*other]
+        };
+        let (partners, others): (Vec<_>, Vec<_>) = near_lines.partition(is_partner);
+        // The label of several links stands beside the part that they share, and clear of the whole line.
+        let part = obstacles.shared.iter().find(|shared| shared.link == link);
+        let whole = part.map(|_| (link, own));
+        let sampled = resample(part.map_or(own.points, |shared| &shared.line), SAMPLING);
         Self {
             link,
             size,
@@ -183,7 +268,8 @@ impl<'a> Space<'a> {
             symbols: near(obstacles.symbols),
             frames: near(obstacles.frames),
             own,
-            others: others.map(|(_, line)| line).collect(),
+            others: others.into_iter().map(|(_, line)| line).collect(),
+            partners: partners.into_iter().chain(whole).map(|(_, line)| line).collect(),
         }
     }
 
@@ -246,7 +332,7 @@ impl<'a> Space<'a> {
                 false if self.is_cramped(rect) => 24.0,
                 false => 0.0,
             };
-            let ambiguous = if is_ambiguous { 45.0 } else { 0.0 };
+            let ambiguous = if is_ambiguous || self.is_caption(rect, obstacles.captioned) { 45.0 } else { 0.0 };
             // Inside a group that the link only goes through, the label seems to belong to it.
             let is_in = |frame: &&usize| obstacles.frames[**frame].overlaps(rect);
             let strays = obstacles.foreign[self.link].iter().any(|frame| is_in(&frame));
@@ -292,7 +378,7 @@ impl<'a> Space<'a> {
             return false;
         }
         let near_line = rect.inflate(LINK_CLEARANCE);
-        if self.others.iter().any(|link| link.hits(near_line)) {
+        if self.others.iter().chain(&self.partners).any(|link| link.hits(near_line)) {
             return false;
         }
         !self.touches_frame(rect.inflate(FRAME_CLEARANCE))
@@ -302,6 +388,14 @@ impl<'a> Space<'a> {
     fn is_ambiguous(&self, rect: Rect) -> bool {
         let around = rect.inflate(STRANGER_CLEARANCE);
         self.others.iter().any(|line| line.hits(around))
+    }
+
+    /// Whether the label is right under the text of an icon that its link does not join, where it reads as its next line.
+    fn is_caption(&self, rect: Rect, captioned: &[Rect]) -> bool {
+        let above = Rect::new(rect.x, rect.y - CAPTION, rect.width, CAPTION);
+        let (start, end) = (self.sampled[0], self.sampled[self.sampled.len() - 1]);
+        let is_end = |node: &Rect| [start, end].iter().any(|&point| node.inflate(COMFORT).contains(point));
+        captioned.iter().any(|node| node.bottom() <= rect.y && node.overlaps(above) && !is_end(node))
     }
 
     fn is_cramped(&self, rect: Rect) -> bool {
@@ -491,8 +585,11 @@ mod tests {
     fn an_outcome_starts_at_the_same_distance_from_its_decision_on_every_side() {
         let obstacles = Obstacles {
             nodes: &[],
+            captioned: &[],
             titles: &[],
             frames: &[],
+            shared: &[],
+            alike: &[None],
             labels: &[],
             symbols: &[],
             bare_signs: &[false],

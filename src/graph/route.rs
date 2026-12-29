@@ -15,6 +15,8 @@ use crate::elements::shapes::keeps_own_size;
 use crate::model::{Diagram, Endpoint, Flow, NodeId, Role};
 
 const BEND: u32 = 40;
+/// Bends that the search tells apart when each one costs twice as much as the one before it. The next ones cost the same.
+const ESCALATION: usize = 4;
 const CROSSING: u32 = 160;
 const TURNING: u32 = 20;
 const SHARED_LANE: u32 = 4;
@@ -92,6 +94,8 @@ struct Router<'a> {
     is_branch: bool,
     /// Whether the links keep to the gates.
     gated: bool,
+    /// Whether each bend of a link costs twice as much as the one before it.
+    escalates: bool,
     /// The last searches of each link.
     searched: Vec<Vec<Searched>>,
     scratch: Scratch,
@@ -127,10 +131,10 @@ struct Trunk {
 }
 
 /// What a way of routing the links puts before the rest.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Preference {
-    /// Two links that want the same side of an element settle it in the favour of the first one: this one.
-    first: Option<usize>,
+    /// Two links that want the same side of an element settle it in the favour of the first one: these ones, in order.
+    first: Vec<usize>,
     /// Parallel steps are entered by one side and left by the other, so that no link crosses another between them.
     gated: bool,
 }
@@ -141,15 +145,36 @@ pub fn alternatives(diagram: &Diagram, grid: &TrackGrid, usual: Vec<Route>) -> V
     let turns = |route: &Route| route.directions.windows(2).filter(|pair| pair[0] != pair[1]).count();
     let mut router = Router::new(diagram, grid);
     let mut route = |preference: Preference| router.route(preference);
-    let entered = route(Preference { first: None, gated: true }).filter(|routes| *routes != usual);
+    let entered = route(Preference { first: Vec::new(), gated: true }).filter(|routes| *routes != usual);
     let gated = entered.is_some();
     let base = entered.as_ref().unwrap_or(&usual);
     let detours = (0..base.len()).filter(|&link| turns(&base[link]) > 1);
-    let others: Vec<_> = detours.filter_map(|link| route(Preference { first: Some(link), gated })).collect();
+    let others: Vec<_> = detours.filter_map(|link| route(Preference { first: vec![link], gated })).collect();
     let mut found = vec![usual];
     for routes in entered.into_iter().chain(others) {
         if !found.contains(&routes) {
             found.push(routes);
+        }
+    }
+    found
+}
+
+/// The routes found when each link that turns more than once chooses before the others, and before it the ones of `first`.
+pub fn promotions(
+    diagram: &Diagram,
+    grid: &TrackGrid,
+    routes: &[Route],
+    first: &[usize],
+) -> Vec<(Vec<usize>, Vec<Route>)> {
+    let mut router = Router::new(diagram, grid);
+    let links = (0..routes.len()).filter(|&link| routes[link].bends() > 1 && !first.contains(&link));
+    let mut found: Vec<(Vec<usize>, Vec<Route>)> = Vec::new();
+    for link in links {
+        for order in [[first, &[link]].concat(), [&[link], first].concat()] {
+            let Some(routes) = router.route(Preference { first: order.clone(), gated: false }) else { continue };
+            if !found.iter().any(|(_, known)| *known == routes) {
+                found.push((order, routes));
+            }
         }
     }
     found
@@ -174,7 +199,8 @@ impl Router<'_> {
         let areas: Vec<_> = edges.iter().map(|edge| (router.area(edge.from), router.area(edge.to))).collect();
         // Short links have the least freedom, so they choose first.
         let mut order: Vec<usize> = (0..edges.len()).collect();
-        order.sort_by_key(|&e| (preference.first != Some(e), distance(areas[e].0, areas[e].1), e));
+        let rank = |e: usize| preference.first.iter().position(|&first| first == e).unwrap_or(preference.first.len());
+        order.sort_by_key(|&e| (rank(e), distance(areas[e].0, areas[e].1), e));
 
         let links = node_links(diagram);
         let mut routes: Vec<Option<Route>> = vec![None; edges.len()];
@@ -276,6 +302,7 @@ impl<'a> Router<'a> {
             trunk: None,
             is_branch: false,
             gated: false,
+            escalates: diagram.traits().weights.escalating_bends,
             searched: std::iter::repeat_with(Vec::new).take(links.len()).collect(),
             scratch: Scratch::default(),
         }
@@ -406,9 +433,9 @@ impl<'a> Router<'a> {
             return;
         }
         let is_reached = |sides: &[u32]| sides.iter().any(|&cost| cost != u32::MAX);
-        let tiles = self.scratch.best.chunks(4).zip(&self.usage).enumerate();
-        let surroundings =
-            tiles.filter(|(_, (sides, _))| is_reached(sides)).map(|(tile, (_, &usage))| (tile, usage)).collect();
+        let plane = 4 * self.usage.len();
+        let is_reached = |tile: usize| self.scratch.best.chunks(plane).any(|sides| is_reached(&sides[4 * tile..][..4]));
+        let surroundings = self.usage.iter().copied().enumerate().filter(|&(tile, _)| is_reached(tile)).collect();
         let searched = &mut self.searched[link];
         if searched.len() == REMEMBERED {
             searched.remove(0);
@@ -426,9 +453,11 @@ impl<'a> Router<'a> {
     ) -> Option<Route> {
         let (source, target) = (self.area(from), self.area(to));
         let ends = [source, target];
-        let states = self.width * self.height * 4;
+        // A state is a tile and a direction, and the bends on the way to it when their number matters.
+        let plane = self.width * self.height * 4;
+        let levels = if self.escalates { ESCALATION } else { 1 };
         let Scratch { mut best, mut previous, mut goals, mut queue } = std::mem::take(&mut self.scratch);
-        for list in [&mut best, &mut previous, &mut goals] {
+        for (list, states) in [(&mut best, plane * levels), (&mut previous, plane * levels), (&mut goals, plane)] {
             list.clear();
             list.resize(states, u32::MAX);
         }
@@ -474,13 +503,19 @@ impl<'a> Router<'a> {
             if cost > best[state] {
                 continue;
             }
-            let direction = Side::ALL[state % 4];
-            let (x, y) = (state / 4 % self.width, state / 4 / self.width);
+            let (level, place) = (state / plane, state % plane);
+            // With fewer bends and a lower cost, another way already does better from here.
+            if (0..level).any(|fewer| best[fewer * plane + place] <= cost) {
+                continue;
+            }
+            let direction = Side::ALL[place % 4];
+            let (x, y) = (place / 4 % self.width, place / 4 / self.width);
             for next in Side::ALL {
                 if next == direction.opposite() {
                     continue;
                 }
-                let turn = if next == direction { 0 } else { BEND + self.turn_cost(x, y) };
+                let turn = if next == direction { 0 } else { (BEND << level) + self.turn_cost(x, y) };
+                let level = if next == direction { level } else { (level + 1).min(levels - 1) };
                 let turn = turn + self.pass_cost(x, y, direction, next);
                 let arrival = goals[index(x, y, next)];
                 if arrival != u32::MAX && goal.is_none_or(|(total, ..)| cost + turn + arrival < total) {
@@ -495,7 +530,7 @@ impl<'a> Router<'a> {
                     + self.enter_cost(nx, ny, next)
                     + self.wander_cost(nx, ny, next, ends)
                     + excursion(nx, ny);
-                let state_next = index(nx, ny, next);
+                let state_next = level * plane + index(nx, ny, next);
                 if total < best[state_next] {
                     best[state_next] = total;
                     previous[state_next] = state as u32;
@@ -509,10 +544,10 @@ impl<'a> Router<'a> {
             let mut directions = vec![last];
             let mut state = state as u32;
             while state != u32::MAX {
-                let at = state as usize;
+                let at = state as usize % plane;
                 tiles.push((at / 4 % self.width, at / 4 / self.width));
                 directions.push(Side::ALL[at % 4]);
-                state = previous[at];
+                state = previous[state as usize];
             }
             (tiles, directions)
         });

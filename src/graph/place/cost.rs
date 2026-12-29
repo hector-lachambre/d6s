@@ -565,7 +565,7 @@ impl Problem<'_> {
         for (frame, cover) in self.frames.iter().zip(&covers) {
             let strangers = frame.outsiders.iter().filter(|&&node| cover.overlaps(spots[node])).count();
             let overlaps = frame.unrelated.iter().filter(|&&other| cover.overlaps(covers[other])).count();
-            cost += 90.0 * (strangers + overlaps) as f64;
+            cost += self.profile.intrusion * (strangers + overlaps) as f64;
             cost += 15.0 * f64::from(holes(&frame.direct, *cover, spots));
             let members: i32 = frame.members.iter().map(|&node| spots[node].area()).sum();
             cost += 1.2 * f64::from(cover.area() - members);

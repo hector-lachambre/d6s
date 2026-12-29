@@ -3,6 +3,7 @@
 mod analysis;
 mod audit;
 mod bands;
+mod compact;
 mod ends;
 mod families;
 mod labels;
@@ -19,6 +20,7 @@ mod route;
 mod tracks;
 mod trunks;
 
+pub use compact::Spacing;
 use ends::Ends;
 use families::{Families, Kinship};
 pub use lanes::{flow as lane_flow, phases_are_mixed};
@@ -36,8 +38,8 @@ use crate::diagnostic::{Diagnostic, Result};
 use crate::drawing::geometry::{Point, Rect, Side, Size, corner_radii, rounded};
 use crate::drawing::svg::END_RUN;
 use crate::elements::loops::{self, Loop, Surroundings};
-use crate::elements::pool;
 use crate::elements::table::{SYMBOL, SYMBOL_INK};
+use crate::elements::{pool, shapes};
 use crate::model::{Cells, Diagram, Edge, Endpoint, Flow, GroupId, LinkStyle, NodeId};
 use layout::{Dimensioner, Layout, Slack};
 use needs::Needs;
@@ -86,7 +88,8 @@ const LARGEST: f64 = 100_000.0;
 #[derive(Debug, Clone)]
 pub enum Path {
     /// Corners to join with straight lines and rounded angles.
-    Angular(Vec<Point>),
+    /// Its corners, and the radius of its bends.
+    Angular(Vec<Point>, f64),
     /// The same, between two entities: straight along the symbols of its ends.
     Relation(Vec<Point>),
     /// Close points of a smooth curve.
@@ -96,14 +99,14 @@ pub enum Path {
 impl Path {
     pub fn points(&self) -> &[Point] {
         match self {
-            Path::Angular(points) | Path::Relation(points) | Path::Curve(points) => points,
+            Path::Angular(points, _) | Path::Relation(points) | Path::Curve(points) => points,
         }
     }
 
     /// The line the reader sees, with its corners rounded.
     pub fn drawn(&self) -> Vec<Point> {
         match self {
-            Path::Angular(corners) => rounded(corners, &corner_radii(corners, BEND_RADIUS, END_RUN)),
+            Path::Angular(corners, radius) => rounded(corners, &corner_radii(corners, *radius, END_RUN)),
             Path::Relation(corners) => rounded(corners, &corner_radii(corners, BEND_RADIUS, SYMBOL)),
             Path::Curve(points) => points.clone(),
         }
@@ -161,7 +164,7 @@ impl Drawing {
                 .links
                 .into_iter()
                 .map(|path| match path {
-                    Path::Angular(points) => Path::Angular(line(points)),
+                    Path::Angular(points, radius) => Path::Angular(line(points), radius),
                     Path::Relation(points) => Path::Relation(line(points)),
                     Path::Curve(points) => Path::Curve(line(points)),
                 })
@@ -173,8 +176,8 @@ impl Drawing {
 
 /// A link with right angles.
 fn angular(diagram: &Diagram, corners: Vec<Point>) -> Path {
-    let Traits { symbol, trunk, .. } = *diagram.traits();
-    if symbol > 0.0 || trunk.is_some() { Path::Relation(corners) } else { Path::Angular(corners) }
+    let Traits { symbol, trunk, bend, .. } = *diagram.traits();
+    if symbol > 0.0 || trunk.is_some() { Path::Relation(corners) } else { Path::Angular(corners, bend) }
 }
 
 /// Finds compositions, from nothing or around one that looks good.
@@ -261,7 +264,11 @@ fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
         drafts
     };
     let mut drafts = match &diagram.grid {
-        Some(cells) => drafts(diagram, needs, vec![place::Candidate::imposed(cells.clone())], f64::INFINITY),
+        Some(cells) => {
+            let imposed = place::Candidate::imposed(cells.clone());
+            let drafts = drafts(diagram, needs, vec![imposed], f64::INFINITY);
+            if diagram.traits().compact.is_some() { reroute(diagram, needs, drafts) } else { drafts }
+        }
         None if diagram.traits().lanes => {
             // Each direction gets its best drawing before they are compared.
             let flows = [Flow::Rightward, Flow::Downward];
@@ -287,6 +294,28 @@ fn draw(diagram: &Diagram, needs: &Needs) -> Result<Drawing> {
         Diagnostic::new("no composition leaves enough room for every link and label")
             .help("shorten the labels, split the diagram in two, or place the elements yourself with `grid`")
     }))
+}
+
+/// Only the ways of the links are left to choose in a composition that the author imposes: each one gets its turn to go
+/// first, as long as the drawing gets better.
+fn reroute(diagram: &Diagram, needs: &Needs, mut drafts: Vec<Draft>) -> Vec<Draft> {
+    let mut first: Vec<usize> = Vec::new();
+    for _ in 0..REFINING_ROUNDS {
+        let Some(best) = drafts.first() else { break };
+        let (score, candidate, grid) = (best.score, best.candidate.clone(), best.grid.clone());
+        let ways = route::promotions(diagram, &grid, &best.routes, &first);
+        let draw = |(order, routes)| {
+            draft_routed(diagram, needs, &candidate, &grid, routes, score).map(|draft| (order, draft))
+        };
+        let better = in_parallel(ways, draw).into_iter().flatten();
+        let Some((order, draft)) = better.min_by(|a, b| a.1.score.total_cmp(&b.1.score)) else { break };
+        if draft.score > score - 0.5 {
+            break;
+        }
+        first = order;
+        drafts.insert(0, draft);
+    }
+    drafts
 }
 
 /// Improves the best drafts by drawing their neighbours for real, until nothing gets better.
@@ -590,14 +619,12 @@ fn confusions(diagram: &Diagram, needs: &Needs, layout: &Layout) -> usize {
 /// Share of the cost that comes from the shape of the drawing alone.
 fn geometry(layout: &Layout, routes: &[Route], profile: &profile::Profile) -> f64 {
     let Size { width, height } = layout.size;
-    // Past two bends, a link weaves through the drawing.
-    let bends = |route: &Route| profile.bend * route.bends() as f64 + 8.0 * route.bends().saturating_sub(2) as f64;
     let length: f64 = layout.links.iter().map(|link| crate::drawing::geometry::length(link)).sum();
     // The page adds its margins and its title.
     let ratio = (width + 96.0) / (height + 176.0);
     let stretch = profile::excess(ratio, profile.ratio);
     CROSSING * layout.crossings as f64
-        + routes.iter().map(bends).sum::<f64>()
+        + routes.iter().map(|route| profile.bends(route.bends())).sum::<f64>()
         + length / 90.0
         + layout.links.iter().map(|link| detour(link) + remoteness(link)).sum::<f64>()
         + 110.0 * stretch
@@ -736,6 +763,18 @@ fn place_labels(
     loops: &[Loop],
     strict: bool,
 ) -> std::result::Result<Vec<Option<Rect>>, Vec<usize>> {
+    place_labels_around(needs, layout, links, loops, &vec![None; links.len()], strict)
+}
+
+/// The same, around the labels that already have their place.
+fn place_labels_around(
+    needs: &Needs,
+    layout: &Layout,
+    links: &[Vec<Point>],
+    loops: &[Loop],
+    kept: &[Option<Rect>],
+    strict: bool,
+) -> std::result::Result<Vec<Option<Rect>>, Vec<usize>> {
     // The header of a lane is kept for its title, even where the title leaves room.
     let titles = match layout.flow {
         Some(flow) => layout.groups.iter().map(|lane| pool::header(*lane, needs.lane_header, flow)).collect(),
@@ -745,19 +784,35 @@ fn place_labels(
         if needs.symbol > 0.0 { links.iter().flat_map(|link| symbols(link)).collect() } else { Vec::new() };
     symbols.extend(links.iter().enumerate().flat_map(|(link, line)| needs.ends.areas(link, line)));
     symbols.extend(loops.iter().flat_map(Loop::areas).map(|area| area.inflate(LOOP_CLEARANCE)));
+    let shared = labels::shared(links, &needs.labels, needs.trunks.alike());
+    let is_silent = |link: usize| shared.iter().any(|shared| shared.others.contains(&link));
+    let written = |sizes: &[Option<Size>]| -> Vec<Option<Size>> {
+        sizes.iter().enumerate().map(|(link, size)| size.filter(|_| !is_silent(link) && kept[link].is_none())).collect()
+    };
+    // A label can stand in the empty part of a box.
+    let filled =
+        |(rect, headroom): (&Rect, &f64)| Rect::new(rect.x, rect.y + headroom, rect.width, rect.height - headroom);
+    let filled: Vec<Rect> = layout.nodes.iter().zip(&needs.headrooms).map(filled).collect();
+    let captioned: Vec<Rect> =
+        filled.iter().zip(&needs.headrooms).filter(|(_, headroom)| **headroom > 0.0).map(|(rect, _)| *rect).collect();
     let obstacles = labels::Obstacles {
-        labels: &loops.iter().map(|own| own.label).collect::<Vec<_>>(),
+        labels: &loops.iter().map(|own| own.label).chain(kept.iter().flatten().copied()).collect::<Vec<_>>(),
         symbols: &symbols,
         bare_signs: &needs.bare_signs,
-        nodes: &layout.nodes,
+        nodes: &filled,
+        captioned: &captioned,
         titles: &titles,
         frames: &layout.groups,
+        shared: &shared,
+        alike: needs.trunks.alike(),
         foreign: &needs.foreign_groups,
         entered: &needs.entered_groups,
         bounds: Rect::new(0.0, 0.0, layout.size.width, layout.size.height),
         between_labels: needs.between_labels,
     };
-    labels::place(links, [&needs.labels, &needs.narrow_labels], &needs.conditions, &obstacles, strict)
+    let sizes = [written(&needs.labels), written(&needs.narrow_labels)];
+    let placed = labels::place(links, [&sizes[0], &sizes[1]], &needs.conditions, &obstacles, strict)?;
+    Ok(placed.into_iter().zip(kept).map(|(label, kept)| label.or(*kept)).collect())
 }
 
 /// Where the symbols at both ends of a relation are drawn.
@@ -914,21 +969,78 @@ fn finish(diagram: &Diagram, needs: &Needs, draft: Draft) -> Result<Drawing> {
     let titles = place_titles(needs, &layout, &lines);
     let drawing = Drawing {
         size: layout.size,
-        nodes: layout.nodes,
-        groups: layout.groups,
+        nodes: layout.nodes.clone(),
+        groups: layout.groups.clone(),
         titles,
         lane_header: needs.lane_header,
         links,
         labels,
         loops,
-        phases: layout.phases,
+        phases: layout.phases.clone(),
         cells: candidate.cells,
     };
+    let compact = compacted(diagram, needs, &layout, &drawing).filter(|own| audit::audit(diagram, own).is_empty());
+    if let Some(compact) = compact {
+        return Ok(compact.enlarged());
+    }
     match audit::audit(diagram, &drawing).into_iter().next() {
         None => Ok(drawing.enlarged()),
         Some(defect) => Err(Diagnostic::new(format!("this composition cannot be drawn cleanly: {defect}"))
             .help("split the diagram in two, or place the elements yourself with `grid`")),
     }
+}
+
+/// The same drawing closed up, for the kinds that ask for it.
+fn compacted(diagram: &Diagram, needs: &Needs, layout: &Layout, drawing: &Drawing) -> Option<Drawing> {
+    let spacing = diagram.traits().compact?;
+    let corners = |path: &Path| match path {
+        Path::Angular(corners, _) | Path::Relation(corners) => Some(corners.clone()),
+        Path::Curve(_) => None,
+    };
+    let visible = |node: NodeId| shapes::visible(&diagram.nodes[node], drawing.nodes[node]);
+    let scene = compact::Scene {
+        nodes: (0..drawing.nodes.len()).map(visible).collect(),
+        middles: drawing.nodes.iter().map(|rect| rect.center()).collect(),
+        groups: drawing.groups.clone(),
+        titles: drawing.titles.clone(),
+        links: drawing.links.iter().map(corners).collect::<Option<_>>()?,
+        labels: drawing.labels.clone(),
+    };
+    let scene = compact::close_up(diagram, &needs.trunks, &spacing, scene);
+    let areas = scene.nodes.iter().chain(&scene.groups).copied().reduce(Rect::union)?;
+    let moved = |(node, rect): (NodeId, &Rect)| {
+        let before = visible(node);
+        rect.translate(scene.nodes[node].x - before.x, scene.nodes[node].y - before.y)
+    };
+    let closed = Drawing {
+        size: Size { width: areas.right(), height: areas.bottom() },
+        nodes: drawing.nodes.iter().enumerate().map(moved).collect(),
+        groups: scene.groups,
+        titles: scene.titles,
+        links: scene.links.into_iter().map(|link| angular(diagram, link)).collect(),
+        labels: scene.labels,
+        ..drawing.clone()
+    };
+    // The labels kept their room, but a better place can be free now. One that has no other stays where it is.
+    let lines: Vec<Vec<Point>> = closed.links.iter().map(Path::drawn).collect();
+    let layout =
+        Layout { size: closed.size, nodes: closed.nodes.clone(), groups: closed.groups.clone(), ..layout.clone() };
+    let mut kept: Vec<Option<Rect>> = vec![None; lines.len()];
+    let mut place = || loop {
+        match place_labels_around(needs, &layout, &lines, &[], &kept, true) {
+            Ok(labels) => return Some(labels),
+            Err(stuck) => {
+                for link in stuck {
+                    kept[link] = Some(closed.labels[link]?);
+                }
+            }
+        }
+    };
+    let labels = place();
+    Some(match labels {
+        Some(labels) => Drawing { titles: place_titles(needs, &layout, &lines), labels, ..closed },
+        None => closed,
+    })
 }
 
 fn crowded(diagram: &Diagram) -> Diagnostic {

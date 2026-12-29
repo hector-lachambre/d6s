@@ -1,6 +1,8 @@
 //! What the engine has to know about a kind of diagram: what it can do for it, and what a good composition is.
 
+use super::BEND_RADIUS;
 use super::analysis::hubs;
+use super::compact::Spacing;
 use super::labels::LABEL_CLEARANCE;
 use super::layout::Frames;
 use crate::drawing::geometry::Size;
@@ -43,6 +45,14 @@ pub struct Traits {
     /// The symbol under which the links that reach the same element merge into a single line. What it points at stands
     /// above what it comes from.
     pub trunk: Option<Tip>,
+    /// Whether the links that say the same thing share a line near the element they lead to, or come from.
+    pub shares_lines: bool,
+    /// How wide a frame opens where a link crosses it.
+    pub doorway: f64,
+    /// Radius of the bends of a link.
+    pub bend: f64,
+    /// The least distances of a drawing that is closed up once it is composed, for the kinds with many nested frames.
+    pub compact: Option<Spacing>,
 }
 
 impl Traits {
@@ -60,6 +70,10 @@ impl Traits {
         outer_labels: false,
         symbol: 0.0,
         trunk: None,
+        shares_lines: false,
+        doorway: 24.0,
+        bend: BEND_RADIUS,
+        compact: None,
     };
 }
 
@@ -75,6 +89,9 @@ pub struct Profile {
     /// Cost of each bend of a drawn link, and of a link whose ends are not in line, before it is drawn.
     pub bend: f64,
     pub askew: f64,
+    /// Whether each bend of a link costs twice as much as the one before it: a single turn is easy to follow, a way that
+    /// keeps turning is not.
+    pub escalating_bends: bool,
     /// Cost of two links that cross, and of a link with an element on its way, before they are drawn.
     pub crossing: f64,
     pub obstacle: f64,
@@ -102,6 +119,8 @@ pub struct Profile {
     pub span: i32,
     /// Cost of a link that enters a narrow group from above, where its title is written.
     pub top_entry: f64,
+    /// Cost of an element inside the frame of a group it does not belong to, and of two such frames that overlap.
+    pub intrusion: f64,
     /// Whether two groups of the same kind should look alike.
     pub alike_groups: bool,
 }
@@ -123,6 +142,7 @@ impl Profile {
         fold: 22.0,
         bend: 9.0,
         askew: 12.0,
+        escalating_bends: false,
         crossing: 45.0,
         obstacle: 35.0,
         interposed: 0.0,
@@ -137,6 +157,7 @@ impl Profile {
         group_vacancy: 800.0,
         span: 4,
         top_entry: 3.0,
+        intrusion: 90.0,
         alike_groups: false,
     };
 
@@ -148,6 +169,16 @@ impl Profile {
         }
         let width = if node.highlighted { self.width / 4.0 } else { self.width };
         width + if is_stretchable(node) { STRETCH } else { DISTORTION }
+    }
+
+    /// What the bends of a drawn link cost together.
+    pub fn bends(&self, count: usize) -> f64 {
+        if self.escalating_bends {
+            // Past eight of them, the way is as bad as it can be.
+            return self.bend * f64::from((1_u32 << count.min(8)) - 1);
+        }
+        // Past two bends, a link weaves through the drawing.
+        self.bend * count as f64 + 8.0 * count.saturating_sub(2) as f64
     }
 
     pub fn of(diagram: &Diagram) -> Self {

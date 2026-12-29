@@ -2,7 +2,7 @@
 
 use super::Kind;
 use crate::drawing::svg::Stroke;
-use crate::graph::{Frames, Profile, Traits};
+use crate::graph::{Frames, Profile, Spacing, Traits};
 use crate::language::grammar::*;
 use crate::model::{Frame, Role};
 
@@ -12,8 +12,31 @@ pub static KIND: Kind = Kind {
     page: include_str!("../../docs/kinds/aws.md"),
     grammar: GRAMMAR,
     traits: Traits {
-        weights: Profile { alike_groups: true, twins: 150.0, ..Profile::STANDARD },
+        weights: Profile {
+            alike_groups: true,
+            twins: 150.0,
+            intrusion: 400.0,
+            askew: 30.0,
+            escalating_bends: true,
+            ..Profile::STANDARD
+        },
         frames: Frames::TIGHT,
+        shares_lines: true,
+        doorway: 12.0,
+        bend: 16.0,
+        compact: Some(Spacing {
+            linked: [40.0, 56.0],
+            elements: [32.0, 36.0],
+            inside: [24.0, 56.0],
+            after: 24.0,
+            outside: 28.0,
+            link: 20.0,
+            links: 16.0,
+            turn: 32.0,
+            text: 10.0,
+            stranger: 22.0,
+            dashed: 16.0,
+        }),
         ..Traits::STANDARD
     },
     ..Kind::GRAPH

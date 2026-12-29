@@ -22,6 +22,29 @@ fn can_merge(diagram: &Diagram, edge: &Edge) -> bool {
     shapes::is_decision(diagram, edge.to) && edge.label.is_none() && !edge.both_ways
 }
 
+/// The links that say the same thing of the same element, each group named after its first link. A link only joins others
+/// at one of its ends, where it has the most: at both, the reader could follow a way that does not exist.
+fn alike(edges: &[&Edge]) -> Vec<Option<usize>> {
+    let says_the_same = |a: &Edge, b: &Edge| {
+        (&a.label, a.dashed, a.change) == (&b.label, b.dashed, b.change) && !a.both_ways && !b.both_ways
+    };
+    let arrives = |a: &Edge, b: &Edge| a.to == b.to && says_the_same(a, b);
+    let leaves = |a: &Edge, b: &Edge| a.from == b.from && says_the_same(a, b);
+    let count = |edge: &Edge, is_alike: &dyn Fn(&Edge, &Edge) -> bool| {
+        edges.iter().filter(|other| is_alike(edge, other)).count()
+    };
+    let arriving: Vec<bool> = edges.iter().map(|edge| count(edge, &arrives) >= count(edge, &leaves)).collect();
+    let first = |(at, edge): (usize, &&Edge)| {
+        let is_alike = |other: usize| {
+            arriving[other] == arriving[at]
+                && if arriving[at] { arrives(edge, edges[other]) } else { leaves(edge, edges[other]) }
+        };
+        let members = (0..edges.len()).filter(|&other| is_alike(other));
+        (members.clone().count() > 1).then(|| members.clone().next()).flatten()
+    };
+    edges.iter().enumerate().map(first).collect()
+}
+
 /// The links that share a line, each group named after its first link.
 #[derive(Debug, Clone)]
 pub struct Trunks {
@@ -44,12 +67,18 @@ impl Trunks {
             };
             edges.iter().map(first).collect()
         };
-        Self { branches: groups(is_branch), merges: groups(can_merge) }
+        let merges = if diagram.traits().shares_lines { alike(&edges) } else { groups(can_merge) };
+        Self { branches: groups(is_branch), merges }
     }
 
     /// The trunk that a link is a branch of.
     pub fn of(&self, link: usize) -> Option<usize> {
         self.branches[link]
+    }
+
+    /// For each link, the group of the ones that say the same thing.
+    pub fn alike(&self) -> &[Option<usize>] {
+        &self.merges
     }
 
     /// Whether two links are branches of the same trunk.

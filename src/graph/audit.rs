@@ -22,9 +22,11 @@ pub fn audit(diagram: &Diagram, drawing: &Drawing) -> Vec<String> {
         format!("{} -> {}", end(edges[link].from), end(edges[link].to))
     };
 
-    for (a, rect) in drawing.nodes.iter().enumerate() {
-        for (b, other) in drawing.nodes.iter().enumerate().skip(a + 1) {
-            if rect.overlaps(*other) {
+    // The empty part of a box can lie over another one.
+    let visible = |node: usize| shapes::visible(&diagram.nodes[node], drawing.nodes[node]);
+    for a in 0..drawing.nodes.len() {
+        for b in a + 1..drawing.nodes.len() {
+            if visible(a).overlaps(visible(b)) {
                 defects.push(format!("`{}` and `{}` overlap", name(a), name(b)));
             }
         }
@@ -52,9 +54,10 @@ pub fn audit(diagram: &Diagram, drawing: &Drawing) -> Vec<String> {
             }
         }
     }
+    let filled: Vec<Rect> = (0..drawing.nodes.len()).map(visible).collect();
     for (link, label) in drawing.labels.iter().enumerate() {
         let Some(label) = label else { continue };
-        if touches_anything(link, *label, drawing, edges[link].has_bare_sign()) {
+        if touches_anything(link, *label, drawing, &filled, edges[link].has_bare_sign()) {
             defects.push(format!("the label of `{}` touches something", link_name(link)));
         }
     }
@@ -77,11 +80,11 @@ fn core(rect: Rect, share: f64) -> Rect {
     Rect::centered(rect.center(), rect.width * share, rect.height * share)
 }
 
-fn touches_anything(link: usize, label: Rect, drawing: &Drawing, is_on_its_link: bool) -> bool {
+fn touches_anything(link: usize, label: Rect, drawing: &Drawing, nodes: &[Rect], is_on_its_link: bool) -> bool {
     let near = label.inflate(3.0);
     let others = drawing.labels.iter().enumerate().filter(|(other, _)| *other != link).filter_map(|(_, label)| *label);
     let mut links = drawing.links.iter().enumerate().filter(|(other, _)| !(is_on_its_link && *other == link));
-    drawing.nodes.iter().chain(&drawing.titles).copied().chain(others).any(|rect| near.overlaps(rect))
+    nodes.iter().chain(&drawing.titles).copied().chain(others).any(|rect| near.overlaps(rect))
         || links.any(|(_, path)| near.hit_by_line(&path.drawn()))
         || drawing.groups.iter().any(|frame| near.hit_by_line(&frame.outline()))
 }

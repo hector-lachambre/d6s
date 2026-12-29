@@ -25,3 +25,19 @@ region paris "Region eu-west-3" {
 client -> api     "HTTPS"
 api    -> orders
 ```
+
+## Reading the links
+
+Links that reach the same element with the same text and the same style share a line where they run together, and the text is
+written once when that line is long enough for it:
+
+```
+daily  -> bucket "writes"
+weekly -> bucket "writes"
+audit  -> bucket "reads"    # another operation: a line of its own
+```
+
+The same goes for the links that leave one element. Give an operation the same wording everywhere, and the drawing gets lighter.
+
+The compiler closes the drawing up once it is composed, so an imposed `grid` sets the order of the rows and the columns, not the
+distances. For a large architecture, try without a `grid` first: the compiler also compares the ways the links can take.

@@ -15,8 +15,6 @@ const FRAME_RADIUS: f64 = 32.0;
 const FRAME_WIDTH: f64 = 1.5;
 /// The icon in the corner of an AWS group.
 pub const FRAME_ICON: f64 = 36.0;
-/// Opening of a frame where a link goes through.
-const DOORWAY: f64 = 24.0;
 /// Space left on each side of a link that passes over another.
 pub const BRIDGE: f64 = 8.0;
 /// Height of a capital letter of a name.
@@ -61,7 +59,7 @@ pub fn render(
     }
     painter.draw_frames(&mut canvas);
     let backdrop = |point: Point| painter.backdrop(point);
-    open_doorways(&mut canvas, &painter.drawing, &backdrop);
+    open_doorways(&mut canvas, &painter.drawing, diagram.traits().doorway, &backdrop);
     if diagram.traits().trunk.is_some() {
         paint_joined(&mut canvas, diagram, &painter.drawing, &backdrop);
     } else {
@@ -135,8 +133,8 @@ impl<'a> Painter<'a> {
             let edge = self.edges[link];
             let (color, width) = self.stroke(edge);
             canvas.edge(link, self.diagram, [(edge.from, edge.to)], |canvas| match &links[link] {
-                Path::Angular(corners) => {
-                    let line = Link::angular(corners, BEND_RADIUS, edge.dashed, edge.both_ways);
+                Path::Angular(corners, radius) => {
+                    let line = Link::angular(corners, *radius, edge.dashed, edge.both_ways);
                     canvas.link_in(&line, &color, width);
                 }
                 Path::Curve(points) => {
@@ -335,12 +333,12 @@ fn meetings<'a>(a: &'a [Point], b: &'a [Point]) -> impl Iterator<Item = (Point, 
 }
 
 /// Opens each frame where a link crosses it.
-fn open_doorways<'t>(canvas: &mut Canvas, drawing: &Drawing, backdrop: &impl Fn(Point) -> &'t str) {
+fn open_doorways<'t>(canvas: &mut Canvas, drawing: &Drawing, doorway: f64, backdrop: &impl Fn(Point) -> &'t str) {
     for path in &drawing.links {
         for frame in &drawing.groups {
             for (point, _) in meetings(path.points(), &frame.outline()) {
                 let upright = (point.x - frame.x).abs() < 0.5 || (point.x - frame.right()).abs() < 0.5;
-                let (dx, dy) = if upright { (0.0, DOORWAY / 2.0) } else { (DOORWAY / 2.0, 0.0) };
+                let (dx, dy) = if upright { (0.0, doorway / 2.0) } else { (doorway / 2.0, 0.0) };
                 let outside = Point::new(
                     if upright { point.x + 2.0 * (point.x - frame.center().x).signum() } else { point.x },
                     if upright { point.y } else { point.y + 2.0 * (point.y - frame.center().y).signum() },
