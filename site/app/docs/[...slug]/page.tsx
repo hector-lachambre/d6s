@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { pages, readPage } from '../../../src/docs.ts';
+import { references } from '../../../src/metadata.ts';
 import ManualPage from '../../../components/ManualPage';
 
 export const dynamicParams = false;
@@ -16,8 +17,11 @@ async function resolvePage(params: Params) {
 }
 
 export async function generateMetadata({ params }: { params: Params }) {
-  const { title, text } = readPage(await resolvePage(params));
-  return { title, description: text.slice(0, 160) };
+  const page = await resolvePage(params);
+  const entry = references[page.path];
+  if (entry) return { title: { absolute: entry.title }, description: entry.description };
+  const { title, description } = readPage(page);
+  return { title: page.path.startsWith('kinds/') ? { absolute: title + ' as code | d6s' } : title, description };
 }
 
 export default async function Reference({ params }: { params: Params }) {

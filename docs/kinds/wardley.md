@@ -1,4 +1,6 @@
-# Wardley map
+# Wardley maps
+
+A `wardley` map places the components that meet a need by their visibility to the user and their stage of evolution.
 
 ![Rail journey planning](../../examples/rail-planning.svg)
 

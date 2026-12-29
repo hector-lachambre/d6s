@@ -1,4 +1,4 @@
-# Trees
+# Tree diagrams
 
 A `tree` shows a hierarchy where each element has one parent: an organisation, the breakdown of a cost or of a project, the
 folders of a repository.

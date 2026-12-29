@@ -1,4 +1,6 @@
-# Dependency graph
+# Dependency graphs
+
+A `dependency` graph shows which modules or packages import which others, and which of them are external.
 
 ![Editor packages](../../examples/editor-packages.svg)
 

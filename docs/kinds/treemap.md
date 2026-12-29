@@ -1,5 +1,7 @@
 # Treemaps
 
+A `treemap` shows the share of each part in a whole as a rectangle, such as the size of the modules in a bundle.
+
 ![JavaScript bundle size](../../examples/bundle-size.svg)
 
 ```

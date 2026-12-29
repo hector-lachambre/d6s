@@ -1,4 +1,6 @@
-# Service blueprint
+# Service blueprints
+
+A `service-blueprint` shows what a customer does at each stage of a service, and the work behind it that they do not see.
 
 ![Click and collect](../../examples/click-and-collect.svg)
 

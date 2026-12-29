@@ -1,4 +1,6 @@
-# Packet structure
+# Packet diagrams
+
+A `packet` diagram shows the structure of a binary format: the fields of a header, their position and their size in bits.
 
 ![Telemetry frame header](../../examples/frame-header.svg)
 

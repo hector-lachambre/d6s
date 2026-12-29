@@ -1,4 +1,6 @@
-# Matrix
+# Matrix diagrams
+
+A `matrix` crosses two lists and says what links them, such as the responsibilities of each team for each task.
 
 ![Release responsibilities](../../examples/release-ownership.svg)
 

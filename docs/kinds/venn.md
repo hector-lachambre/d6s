@@ -1,4 +1,6 @@
-# Venn diagram
+# Venn diagrams
+
+A `venn` diagram shows what two or three sets have in common, and what belongs to only one of them.
 
 ![Community workshop](../../examples/shared-workshop.svg)
 

@@ -1,4 +1,6 @@
-# Kanban board
+# Kanban boards
+
+A `kanban` board shows the work of a team as cards, with one column for each stage.
 
 ![Field guide publication](../../examples/publication-board.svg)
 

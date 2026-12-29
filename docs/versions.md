@@ -1,4 +1,4 @@
-# Two versions in one drawing
+# Version comparison
 
 With `delta` on its first line, a diagram shows two versions in one drawing: what is added, removed and changed, and what stays.
 It is available for `architecture`, `flowchart`, `aws`, `sequence`, `entities`, `swimlane`, `states`, `layers` and `tree`.

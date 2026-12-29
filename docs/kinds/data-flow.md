@@ -1,4 +1,6 @@
-# Data flow
+# Data flow diagrams
+
+A `data-flow` diagram follows data from its sources to the reports that use it, with one lane for each responsible team.
 
 ![Station occupancy](../../examples/sensor-data-flow.svg)
 

@@ -67,7 +67,7 @@ npm run test:browser --prefix site  # requires Google Chrome
 python3 -m http.server 3000 --bind 127.0.0.1 --directory site/out
 ```
 
-GitHub Pages sets `NEXT_PUBLIC_BASE_PATH` to the repository path for both the build
-and tests. The workflow publishes the entire `site/out` directory, including the route
+The site is served at the root of [d6s.lantia.dev](https://d6s.lantia.dev/), the custom domain of GitHub Pages. To serve it
+under a path, set `NEXT_PUBLIC_BASE_PATH` for both the build and the tests. The workflow publishes the entire `site/out` directory, including the route
 payloads and the `_next` assets. Local links use `next/link`. Use the `asset` helper
 for public files and requests that need the project prefix.

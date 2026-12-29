@@ -1,4 +1,6 @@
-# Schedule network
+# Schedule network diagrams
+
+A `schedule-network` diagram shows the tasks of a project, their durations and dependencies, and computes the critical path.
 
 ![Exhibition opening](../../examples/exhibition-schedule.svg)
 

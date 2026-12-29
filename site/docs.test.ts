@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SearchEntry } from './src/docs';
 import { examples } from './src/catalog.ts';
+import { references } from './src/metadata.ts';
 import { siteUrl, doc as docPath } from './src/paths.ts';
 
 const root = join(import.meta.dirname, 'out');
@@ -35,6 +36,27 @@ test('every diagram type and view has a searchable reference page', () => {
   assert.ok(read('docs/kinds/index.html').includes('/docs/kinds/pyramid/'));
   assert.ok(read('docs/language/index.html').includes('data-icon="gateway"'));
   assert.ok(read('docs/language/index.html').includes('<span>EBNF</span>'));
+});
+
+test('every page describes itself to search engines and is in the sitemap', () => {
+  const sitemap = read('sitemap.xml');
+  const descriptions = new Set<string>();
+  const paths = ['index.html', 'playground/index.html', ...manual];
+  for (const path of paths) {
+    const html = read(path);
+    const url = siteUrl + path.replace(/index\.html$/, '');
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? '';
+    assert.match(description, /^.{50,170}\.$/, path);
+    assert.equal(html.match(/<title>/g)?.length, 1, path);
+    descriptions.add(description);
+    assert.ok(html.includes('<link rel="canonical" href="' + url + '"/>'), path);
+    assert.ok(html.includes('<meta property="og:image" content="' + siteUrl + 'assets/brand/social-preview.png"/>'), path);
+    assert.ok(sitemap.includes('<loc>' + url + '</loc>'), path);
+  }
+  assert.equal(descriptions.size, paths.length);
+  for (const path of Object.keys(references)) assert.ok(paths.includes('docs/' + path + '/index.html'), path);
+  assert.equal(sitemap.match(/<loc>/g)?.length, paths.length);
+  assert.ok(read('robots.txt').includes('Sitemap: ' + siteUrl + 'sitemap.xml'));
 });
 
 test('LLM references include annotated examples, all reference pages and working absolute links', () => {

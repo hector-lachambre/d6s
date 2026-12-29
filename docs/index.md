@@ -4,7 +4,7 @@ Write a short description of a photo sharing service, then compile it into an SV
 
 ![Photo sharing](../examples/photo-sharing.svg)
 
-[Open the playground](https://hector-lachambre.github.io/d6s/playground/) to try d6s in your browser. Select **Examples** and search for “Photo sharing” to follow along. Press **Ctrl+Space** in the editor for suggestions. Choose **Export** to save the source, SVG or PNG.
+[Open the playground](https://d6s.lantia.dev/playground/) to try d6s in your browser. Select **Examples** and search for “Photo sharing” to follow along. Press **Ctrl+Space** in the editor for suggestions. Choose **Export** to save the source, SVG or PNG.
 
 The compiler runs locally. **Share** copies a URL containing the entire source, including comments. Anyone with the link can read it.
 

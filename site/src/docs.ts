@@ -36,11 +36,26 @@ export function headingText(line: string) {
   return line.replace(/^## /, '').replace(/[\x60*_]/g, '');
 }
 
+const plain = (markdown: string) => markdown.replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1').replace(/[`#|]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Search engines show about 160 characters: keep the whole sentences of the introduction that fit.
+function summary(body: string) {
+  const introduction = body.split('\n\n', 1)[0].replaceAll('`', '');
+  let text = '';
+  for (const [sentence] of plain(introduction).matchAll(/\S.*?[.!?](?=\s|$)/g)) {
+    const longer = (text + ' ' + sentence).trim();
+    if (longer.length > 160) break;
+    text = longer;
+  }
+  return text;
+}
+
 export function readPage(page: Page) {
   const { path } = page;
   if (path === 'kinds') {
     const toc = Object.keys(groups).map(text => ({ id: slug(text), text }));
-    return { file: 'kinds/README', body: '', title: page.label, toc, text: Object.keys(groups).join(' ') };
+    return { file: 'kinds/README', body: '', title: page.label, toc, text: Object.keys(groups).join(' '),
+      description: 'All the diagram types of d6s, with a drawing and an example source for each: software, cloud, processes, planning and charts.' };
   }
   const file = path === 'views' ? 'views/README' : path || 'index';
   const raw = readFileSync('../docs/' + file + '.md', 'utf8').replaceAll('\r\n', '\n');
@@ -52,8 +67,7 @@ export function readPage(page: Page) {
     const text = headingText(heading);
     return { id: slug(text), text };
   });
-  const text = body.replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1').replace(/[`#|]/g, ' ').replace(/\s+/g, ' ').trim();
-  return { file, title, body, text, toc };
+  return { file, title, body, text: plain(body), toc, description: summary(body) };
 }
 
 // Rooted paths are application routes. Relative paths point to static files.

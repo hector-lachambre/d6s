@@ -8,7 +8,7 @@
 A deterministic compiler that turns a text file into a finished diagram, in SVG and PNG.
 The name is short for *diagrams*: d, six letters, s.
 
-[Open the playground](https://hector-lachambre.github.io/d6s/playground/) · [Read the documentation](https://hector-lachambre.github.io/d6s/docs/)
+[Open the playground](https://d6s.lantia.dev/playground/) · [Read the documentation](https://d6s.lantia.dev/docs/)
 
 [![CI](https://github.com/hector-lachambre/d6s/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hector-lachambre/d6s/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hector-lachambre/d6s?color=244EDD)](https://github.com/hector-lachambre/d6s/releases/latest)
@@ -262,7 +262,7 @@ An extension installed this way does not update itself: install the file of the 
 
 - [Using d6s with LLMs](docs/llms.md)
 - [Language](docs/language.md): statements, options, icons, grid, numbers, themes and [formal grammar](docs/language.md#formal-grammar)
-- [Two versions in one drawing](docs/versions.md): the `delta` option and `d6s diff`
+- [Version comparison](docs/versions.md): the `delta` option and `d6s diff`
 - [Composition](docs/composition.md): lock file, spacing and steps of the compiler
 
 ## Limits

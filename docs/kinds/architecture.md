@@ -1,6 +1,6 @@
 # Architecture diagrams
 
-Services, stores and queues, what they send to each other, and the groups they belong to.
+An `architecture` diagram shows the services, stores and queues of a system, what they send to each other and the groups they belong to.
 
 | Kind | Elements | Composition |
 |---|---|---|

@@ -1,4 +1,6 @@
-# Waterfall chart
+# Waterfall charts
+
+A `waterfall` chart shows how gains and losses lead from a first total to the last one.
 
 ![Library collection](../../examples/library-collection.svg)
 

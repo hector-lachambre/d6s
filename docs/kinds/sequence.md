@@ -1,6 +1,6 @@
 # Sequence diagrams
 
-The messages appear in the order of the source, and the participants in the order they are declared.
+A `sequence` diagram shows the messages that people, services and stores exchange, in the order of time. The messages appear in the order of the source, and the participants in the order they are declared.
 
 | Kind | Elements | Composition |
 |---|---|---|

@@ -1,4 +1,6 @@
-# Scatter plot
+# Scatter plots
+
+A `scatter` plot places each item by two measurements, to show how one varies with the other.
 
 ![Electric bicycle range](../../examples/bicycle-range.svg)
 

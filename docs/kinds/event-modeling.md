@@ -1,4 +1,6 @@
-# Event modeling
+# Event modeling diagrams
+
+An `event-modeling` diagram shows how a system works over time: the commands, the events they produce and the views they update.
 
 ![Conference booking](../../examples/conference-booking.svg)
 

@@ -1,4 +1,6 @@
-# Line chart
+# Line charts
+
+A `line` chart shows how one or more quantities change over time.
 
 ![Regional train ridership](../../examples/train-ridership.svg)
 

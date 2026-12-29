@@ -1,4 +1,4 @@
-# State machines
+# State diagrams
 
 A `states` diagram shows the life of one object: its states, and what makes it go from one to another.
 

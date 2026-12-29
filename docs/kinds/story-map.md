@@ -1,4 +1,6 @@
-# User story map
+# User story maps
+
+A `story-map` arranges user stories under the activities they support, and splits them into releases.
 
 ![Library self-service](../../examples/library-releases.svg)
 

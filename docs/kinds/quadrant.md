@@ -1,4 +1,4 @@
-# Quadrants
+# Quadrant charts
 
 A `quadrant` diagram places items on two axes: priorities by effort and value, risks by likelihood and impact.
 

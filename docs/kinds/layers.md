@@ -1,4 +1,4 @@
-# Layers
+# Layer diagrams
 
 A `layers` diagram shows what a system stands on: each layer uses the one under it.
 
