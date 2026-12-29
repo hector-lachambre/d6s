@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.1](https://github.com/hector-lachambre/d6s/compare/v0.23.0...v0.23.1) (2026-12-29)
+
+### Performance Improvements
+
+* compile diagrams with less than half of the work ([b560882](https://github.com/hector-lachambre/d6s/commit/b56088272ec0c9d2df3dbacb83d82b0bb0a042c2))
+
 ## [0.23.0](https://github.com/hector-lachambre/d6s/compare/v0.22.0...v0.23.0) (2026-12-28)
 
 ### Features
