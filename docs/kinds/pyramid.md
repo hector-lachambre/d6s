@@ -1,4 +1,6 @@
-# Pyramid and funnel
+# Pyramid and funnel diagrams
+
+A `pyramid` diagram shows the levels of a hierarchy, or a funnel with the share that remains at each stage.
 
 ## Pyramid
 

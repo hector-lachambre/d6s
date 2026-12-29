@@ -1,4 +1,4 @@
-# Swimlanes
+# Swimlane diagrams
 
 A `swimlane` diagram shows a process that goes through several people, teams or systems, with one lane for each.
 

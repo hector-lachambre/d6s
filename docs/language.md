@@ -1,5 +1,7 @@
 # Language
 
+The d6s language describes a diagram in plain text: its type, its elements, their groups and the links between them.
+
 A source starts with the kind of the diagram and its title. Every line that follows is a statement, and all of them have the same
 form:
 

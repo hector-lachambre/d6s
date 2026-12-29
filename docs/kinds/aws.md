@@ -1,8 +1,8 @@
 # AWS diagrams
 
-In an `aws` diagram each service is its official icon with its name underneath, and the groups have their official frames:
-`cloud`, `account`, `region`, `zone`, `vpc`, `public-subnet`, `private-subnet`, `security-group`, `auto-scaling-group`,
-`instance`, `data-center`, `server`, plus `group` for anything else.
+An `aws` diagram draws an AWS architecture with the official icons of the services and the official frames of the groups.
+Each service has its name under its icon. The groups are `cloud`, `account`, `region`, `zone`, `vpc`, `public-subnet`,
+`private-subnet`, `security-group`, `auto-scaling-group`, `instance`, `data-center`, `server`, plus `group` for anything else.
 
 | Kind | Elements | Composition |
 |---|---|---|

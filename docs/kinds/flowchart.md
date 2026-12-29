@@ -1,6 +1,6 @@
 # Flowcharts
 
-Steps and decisions, from one event to another.
+A `flowchart` shows the steps and the decisions of a process, from one event to another.
 
 | Kind | Elements | Composition |
 |---|---|---|

@@ -1,4 +1,6 @@
-# Database schema
+# Database schema diagrams
+
+A `db-schema` diagram shows the tables of a database, their columns and types, and the foreign keys between them.
 
 ![Bookstore schema](../../examples/bookstore-schema.svg)
 

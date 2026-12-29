@@ -1,5 +1,7 @@
 # Radar charts
 
+A `radar` chart compares a few profiles on the same set of measurements, with one axis for each.
+
 ![Camera profiles](../../examples/camera-profiles.svg)
 
 ```

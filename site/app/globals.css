@@ -32,6 +32,22 @@ html:has(.manual) { scroll-padding-top: 104px }
   color-scheme: dark;
   view-transition-name: none;
 }
+.not-found {
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  align-content: center;
+  justify-items: start;
+  width: min(560px, 90%);
+  min-height: 100vh;
+  margin-inline: auto;
+  color: #edf5ff;
+  font: 17px/1.6 Inter, sans-serif;
+}
+.not-found h1 { margin: 12px 0 0; font-size: 36px; line-height: 1.2; letter-spacing: -.03em }
+.not-found p { margin: 0; color: #b4c6da }
+.not-found nav { display: flex; flex-wrap: wrap; gap: 12px 28px }
+.not-found nav a { color: #7eb0ff }
 header .wordmark { display: flex; flex: none; align-items: center }
 header .section-title {
   color: #edf5ff;

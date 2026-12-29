@@ -1,4 +1,6 @@
-# Fishbone diagram
+# Fishbone diagrams
+
+A `fishbone` diagram, or Ishikawa diagram, sorts the possible causes of a problem into categories.
 
 ![Dispatch delays](../../examples/dispatch-delays.svg)
 

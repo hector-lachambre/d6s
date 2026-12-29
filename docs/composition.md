@@ -1,5 +1,8 @@
 # Composition
 
+The composition is the place of each element in a diagram. d6s compares many and keeps the best one, which a lock file or a
+`grid` then fixes.
+
 ## Lock file
 
 The first compilation writes the composition it found in `diagram.d6s.lock`, next to the source. Commit it: the next

@@ -1,4 +1,6 @@
-# Cycle
+# Cycle diagrams
+
+A `loop` diagram shows stages that repeat, such as a release cycle, with the last one leading back to the first.
 
 ![Release cycle](../../examples/delivery-cycle.svg)
 

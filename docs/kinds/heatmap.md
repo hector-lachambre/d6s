@@ -1,4 +1,6 @@
-# Heatmap
+# Heatmaps
+
+A `heatmap` compares values across two dimensions, such as the visitors of a museum by day and by hour.
 
 ![Museum attendance](../../examples/museum-attendance.svg)
 

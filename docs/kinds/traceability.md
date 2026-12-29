@@ -1,4 +1,6 @@
-# Traceability
+# Traceability diagrams
+
+A `traceability` diagram follows each record or requirement from its origin to what is made of it, and shows the missing links.
 
 ![Retail data lineage](../../examples/data-lineage.svg)
 

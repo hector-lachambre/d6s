@@ -1,6 +1,6 @@
-# Data models
+# Entity-relationship diagrams
 
-An `entities` diagram shows tables, or only the names of the entities for a conceptual model.
+An `entities` diagram shows the tables of a data model and their relationships, or only the names of the entities for a conceptual model.
 
 | Kind | Elements | Composition |
 |---|---|---|

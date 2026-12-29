@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { examples, exampleGroups } from '../src/catalog.ts';
+import { home } from '../src/metadata.ts';
 import { asset, siteUrl } from '../src/paths.ts';
 import Contours from '../components/Contours';
 import Wordmark from '../components/Wordmark';
@@ -9,19 +10,15 @@ import Install from '../components/Install';
 import '../film.css';
 import '../page.css';
 
-export const metadata = {
-  description: 'Compile text into SVG and PNG diagrams with d6s. Watch the layout engine compare arrangements, explore diagram types and build your first diagram.',
-  openGraph: {
-    title: 'd6s | Diagrams as code',
-    description: 'Write plain text, compare layouts and compile diagrams to SVG and PNG.',
-    images: [siteUrl + 'assets/brand/social-preview.png'],
-  },
-  twitter: { card: 'summary_large_image' },
-};
+export const metadata = home;
+
+// Gives search engines the name to show above the results.
+const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'd6s', url: siteUrl };
 
 export default function Home() {
   const source = examples.find(example => example.file === 'order-processing')!.source;
   return <div id="top" className="landing" data-animation="film" data-layout="site" data-palette="dark">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website) }} />
     <Link className="skip" href="/#main">Skip to content</Link>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" className="symbols" aria-hidden="true">
       <defs>

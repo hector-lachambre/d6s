@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { examples, readExample } from '../../src/catalog.ts';
+import { playground } from '../../src/metadata.ts';
 import { asset } from '../../src/paths';
 import Playground from './Playground';
 import './playground.css';
 
 export const metadata = {
-  title: { absolute: 'Playground | d6s' },
-  description: 'Edit d6s diagrams, preview changes and export SVG or PNG in your browser.',
+  title: { absolute: playground.title },
+  description: playground.description,
 };
 
 // Keep the gallery examples first, followed by the rest of the compiler's reference drawings.

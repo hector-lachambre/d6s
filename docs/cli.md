@@ -1,6 +1,6 @@
 # Command line
 
-Run `d6s --help` to list commands or `d6s build --help` to see the options for one command.
+The `d6s` command checks and compiles diagrams, from a terminal or a CI job. Run `d6s --help` to list commands or `d6s build --help` to see the options for one command.
 
 ## Start a diagram
 

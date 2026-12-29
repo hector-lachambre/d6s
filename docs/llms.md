@@ -4,8 +4,8 @@ Give your assistant the diagram type, the facts it should show and a working exa
 
 ## Reference files
 
-- [llms.txt](https://hector-lachambre.github.io/d6s/llms.txt) lists the diagram types, views and annotated sources. Use it to find a single example that matches the task.
-- [llms-full.txt](https://hector-lachambre.github.io/d6s/llms-full.txt) contains the language guide, CLI commands and all type and view references in one Markdown file. Attach it when the assistant cannot open links.
+- [llms.txt](https://d6s.lantia.dev/llms.txt) lists the diagram types, views and annotated sources. Use it to find a single example that matches the task.
+- [llms-full.txt](https://d6s.lantia.dev/llms-full.txt) contains the language guide, CLI commands and all type and view references in one Markdown file. Attach it when the assistant cannot open links.
 
 For a small context window, attach just the relevant `.d6s` example. The [diagram gallery](kinds/README.md) shows the available layouts.
 

@@ -1,4 +1,6 @@
-# User journey
+# User journey maps
+
+A `journey` map follows a person through the stages of an experience: what they do, where they do it and how they feel.
 
 ![Taking the night train](../../examples/rail-journey.svg)
 

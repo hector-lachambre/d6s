@@ -1,4 +1,6 @@
-# Deployment diagram
+# Deployment diagrams
+
+A `deployment` diagram shows where each part of a system runs: networks, machines, replicas and the external systems they reach.
 
 ![Forecast service](../../examples/forecast-infrastructure.svg)
 
