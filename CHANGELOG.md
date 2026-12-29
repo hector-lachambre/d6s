@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.24.0](https://github.com/hector-lachambre/d6s/compare/v0.23.1...v0.24.0) (2026-12-29)
+
+### Features
+
+* **aws:** draw denser diagrams with straighter links ([40d36cd](https://github.com/hector-lachambre/d6s/commit/40d36cd450858225f4117e7456e76bfd9009405b))
+
 ## [0.23.1](https://github.com/hector-lachambre/d6s/compare/v0.23.0...v0.23.1) (2026-12-29)
 
 ### Performance Improvements
