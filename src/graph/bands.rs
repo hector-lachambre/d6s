@@ -734,7 +734,7 @@ impl<'a> Bands<'a> {
 }
 
 /// Removes the points where a line goes straight on.
-fn straight(points: &mut Vec<Point>) {
+pub fn straight(points: &mut Vec<Point>) {
     let mut at = 1;
     while at + 1 < points.len() {
         let [before, point, after] = [points[at - 1], points[at], points[at + 1]];

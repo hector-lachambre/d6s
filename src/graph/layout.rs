@@ -553,7 +553,18 @@ impl<'a> Dimensioner<'a> {
         let apart = slack.apart[first.link].max(slack.apart[second.link]);
         let Some(end) = self.shared_end(a, b) else { return apart };
         let texts = self.needs.ends.between(first.link, second.link, first.horizontal);
-        apart.max(self.port_gap(end, first.horizontal)).max(texts)
+        apart.max(self.port_gap(end, first.horizontal)).max(texts).min(self.widest_gap(end, first.horizontal))
+    }
+
+    /// The links beside an icon all reach the icon: lower, they would run into its text.
+    fn widest_gap(&self, end: Endpoint, horizontal: bool) -> f64 {
+        match end {
+            Endpoint::Node(node) if horizontal && self.diagram.nodes[node].role == Role::Icon => {
+                let count = self.ports[&end][usize::from(horizontal)];
+                (shapes::ICON - 8.0) / count.saturating_sub(1).max(1) as f64
+            }
+            _ => f64::INFINITY,
+        }
     }
 
     /// The links of a side are spread along it, as far as the element is wide enough.
