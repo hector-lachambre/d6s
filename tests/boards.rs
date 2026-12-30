@@ -90,7 +90,7 @@ fn blocked_cards_keep_the_status_above_the_details() {
             let input = format!(
                 r#"kanban "Release" [{options}]
 column review "Final acceptance testing" [limit: 1] {{
-  card docs [state: blocked{highlight}, description: "Pending approval"]
+  card docs "Docs" [state: blocked{highlight}, description: "Pending approval"]
   card build [state: blocked]
   card reviewnotes [state: waiting]
   card signoff [state: done]
@@ -99,12 +99,17 @@ column review "Final acceptance testing" [limit: 1] {{
             let svg = drawn(&input).unwrap();
             let label = if options.contains("language: fr") { "Bloqué" } else { "Blocked" };
             let (_, texts) = common::texts(&svg);
-            let badges: Vec<_> = texts.iter().filter(|t| t.content == label).collect();
-            assert_eq!(badges.len(), 2);
+            let statuses: Vec<_> = texts.iter().filter(|t| t.content == label).collect();
+            assert_eq!(statuses.len(), 2);
+            let title = texts.iter().find(|t| t.content == "Docs").unwrap();
             let reason = texts.iter().find(|t| t.content == "Pending approval").unwrap();
-            assert!(badges[0].area.bottom() < reason.area.top());
-            assert_eq!(badges[0].color, badges[1].color);
-            assert_ne!(badges[0].color, reason.color);
+            assert!(title.area.bottom() < statuses[0].area.top());
+            assert!(statuses[0].area.bottom() < reason.area.top());
+            let expected = if highlight.is_empty() { &statuses[1].color } else { &title.color };
+            assert_eq!(&statuses[0].color, expected);
+            assert_ne!(statuses[0].color, reason.color);
+            let waiting = drawn(&input.replace("state: blocked", "state: waiting")).unwrap();
+            assert_eq!(svg.matches("<rect ").count(), waiting.matches("<rect ").count());
             assert_eq!(svg.matches("<ellipse ").count(), 2);
             assert!(svg.contains(">4 / 1 !<"));
         }

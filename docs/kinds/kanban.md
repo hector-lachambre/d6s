@@ -31,4 +31,6 @@ column finished "Published" {
 
 Write a column for each state and put the cards inside braces. A column can be empty.
 Its header shows the count and optional work in progress limit. Exceeding the limit is visible on the board.
-A card can be marked `blocked`, `waiting` or `done`. The status appears above the description, which can name the owner or explain a delay. A theme can set the optional `blocked` colour for the badge. It defaults to `removed` and needs a contrast of at least 4.5:1 against `canvas`.
+A card can be marked `blocked`, `waiting` or `done`. The status icon and label appear above the description, which can name the owner or explain a delay.
+
+The optional `blocked` theme colour defaults to `removed` and needs a contrast of at least 4.5:1 against `canvas`. If the contrast against the card background is lower than 4.5:1, the icon and label use the card title colour.
