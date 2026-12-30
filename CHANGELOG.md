@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.24.1](https://github.com/hector-lachambre/d6s/compare/v0.24.0...v0.24.1) (2026-12-30)
+
+### Bug Fixes
+
+* remove the outline from blocked Kanban statuses ([13a6f0e](https://github.com/hector-lachambre/d6s/commit/13a6f0eaffdede78ce70968310824452bd31bb62))
+
 ## [0.24.0](https://github.com/hector-lachambre/d6s/compare/v0.23.1...v0.24.0) (2026-12-29)
 
 ### Features
