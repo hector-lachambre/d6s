@@ -35,7 +35,6 @@
 <path d="M680 218L936 218" stroke="#C6D4E1" stroke-width="1.5" stroke-linecap="butt"/>
 <rect x="678" y="232" width="260" height="118" rx="8" fill="#FFFFFF" stroke="#C6D4E1" stroke-width="1.5"/>
 <text x="696" y="266" font-size="22" font-weight="600" fill="#15253B">Clear image rights</text>
-<rect x="688" y="276" width="110.98" height="28" rx="7" fill="#FFFFFF" stroke="#B4281E" stroke-width="1.4"/>
 <ellipse cx="705" cy="290" rx="9" ry="9" fill="#B4281E"/>
 <path d="M701 290L709 290" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="butt"/>
 <text x="722" y="296" font-size="18" font-weight="500" fill="#B4281E">Blocked</text>

@@ -208,17 +208,12 @@ impl<'a> Sheet<'a> {
         let next = canvas.lines(&self.title, Point::new(left, area.y + 34.0), NAME, ink, Anchor::Start);
         let mut baseline = next + 2.0;
         if let Some((status, name)) = self.status {
-            let color =
-                if status == Status::Blocked { theme.blocked.as_ref().unwrap_or(&theme.removed) } else { secondary };
-
+            let color = if status == Status::Blocked { theme.blocked_ink(fill, ink) } else { secondary };
             let center = Point::new(left + 9.0, baseline - LABEL.drop());
             match status {
                 Status::Blocked => {
-                    let width = canvas.fonts.width(name, LABEL) + SIGN + 16.0;
-                    let badge = Rect::new(left - 8.0, baseline - 20.0, width, 28.0);
-                    canvas.rect(badge, 7.0, &theme.canvas, Some((color, 1.4)));
                     canvas.ellipse(Rect::new(left, center.y - 9.0, 18.0, 18.0), color);
-                    canvas.gap(Point::new(left + 5.0, center.y), Point::new(left + 13.0, center.y), &theme.canvas, 2.5);
+                    canvas.gap(Point::new(left + 5.0, center.y), Point::new(left + 13.0, center.y), fill, 2.5);
                 }
                 Status::Waiting => canvas.icon("clock", center, 21.0, color),
                 Status::Done => canvas.icon("check", center, 22.0, color),

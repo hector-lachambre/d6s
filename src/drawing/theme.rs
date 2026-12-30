@@ -78,6 +78,12 @@ impl Theme {
         &self.groups[depth.min(self.groups.len() - 1)]
     }
 
+    /// The status colour is validated on the canvas, but a card can have a different fill.
+    pub fn blocked_ink<'a>(&'a self, fill: &str, fallback: &'a str) -> &'a str {
+        let color = self.blocked.as_ref().unwrap_or(&self.removed);
+        if contrast(color, fill).is_some_and(|ratio| ratio >= MINIMAL_CONTRAST) { color } else { fallback }
+    }
+
     /// Interpolate between an empty cell and the accent. Check contrast after rounding each channel.
     pub fn heat(&self, ratio: f64) -> (String, &str) {
         let mix = |i| {
